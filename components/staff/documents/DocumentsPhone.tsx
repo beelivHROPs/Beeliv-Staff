@@ -29,13 +29,14 @@ const GROUP_LABEL: Record<DocumentGroup, string> = {
   other: "Requested by Beeliv",
 };
 
-const WORD: Record<DocumentStatus, { word: string; dot: string }> = {
-  required: { word: "Needed", dot: "bg-(--ap-warn)" },
-  uploaded: { word: "Uploaded", dot: "bg-(--ap-violet)" },
-  "under-review": { word: "Under review", dot: "bg-(--ap-violet)" },
-  verified: { word: "Verified", dot: "bg-(--ap-ok)" },
-  "update-required": { word: "Update needed", dot: "bg-(--ap-warn)" },
-  expired: { word: "Expired", dot: "bg-(--ap-rose)" },
+/** Status shown as a highlighted pill (tinted background + dot) so it reads at a glance. */
+const WORD: Record<DocumentStatus, { word: string; dot: string; pill: string }> = {
+  required: { word: "Needed", dot: "bg-(--ap-warn)", pill: "bg-(--ap-warn-bg) text-(--ap-warn)" },
+  uploaded: { word: "Uploaded", dot: "bg-(--ap-violet)", pill: "bg-(--ap-tint) text-(--ap-violet)" },
+  "under-review": { word: "Under review", dot: "bg-(--ap-violet)", pill: "bg-(--ap-tint) text-(--ap-violet)" },
+  verified: { word: "Verified", dot: "bg-(--ap-ok)", pill: "bg-(--ap-ok-bg) text-(--ap-ok)" },
+  "update-required": { word: "Update needed", dot: "bg-(--ap-warn)", pill: "bg-(--ap-warn-bg) text-(--ap-warn)" },
+  expired: { word: "Expired", dot: "bg-(--ap-rose)", pill: "bg-(--ap-rose-bg) text-(--ap-rose)" },
 };
 
 export const needsAction = (d: StaffDocument) => d.status === "required" || d.status === "update-required" || d.status === "expired";
@@ -85,7 +86,7 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { do
           <b className="block text-[17px] text-(--ap-ink)">{doc.name}</b>
           <span className="block truncate text-[14px] text-(--ap-ink-2)">{detail}</span>
           {urgent ? null : (
-            <span className="mt-0.5 flex items-center gap-1.5 text-[14px] font-semibold text-(--ap-ink-2)">
+            <span className={`mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold ${w.pill}`}>
               <span className={`size-2 rounded-full ${w.dot}`} aria-hidden="true" />
               {w.word}
             </span>
