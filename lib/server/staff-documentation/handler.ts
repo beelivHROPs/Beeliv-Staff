@@ -1,5 +1,5 @@
 /** HTTP edge for Staff documentation: method, origin, content-type and body-size checks, then the service. POST only, never cached. */
-import { clientCompletion, completeUpload, getChecklist, getUploadStatus, hrCompletion, hrDecide, hrOpen, hrQueue, requestSlotUpload } from "./service";
+import { clientCompletion, completeUpload, getChecklist, getUploadStatus, hrCompletion, hrDecide, hrOpen, hrQueue, ownOpen, requestSlotUpload } from "./service";
 import type { DocErrorCode, DocFailure, DocResult, StaffDocDependencies } from "./types";
 
 export const MAX_BODY_BYTES = 4_000;
@@ -8,9 +8,10 @@ const MESSAGES: Record<DocErrorCode, string> = {
   invalid_request: "Check the details and try again.", conflict: "This request conflicts with an earlier one. Reload before trying again.",
   stale: "This changed since you opened it. Reload and try again.", not_found: "That was not found.", rate_limited: "Too many requests. Please wait before trying again.",
   expired: "This timed out. Start again.", limit_reached: "That limit has been reached.", outcome_unknown: "We could not confirm this. Check before trying again.",
+  not_ready: "Your file is still going through its safety check. Try again in a minute.",
 };
 const STATUS: Record<DocErrorCode, number> = {
-  unavailable: 503, unauthenticated: 401, forbidden: 403, invalid_request: 400, conflict: 409, stale: 409, not_found: 404, rate_limited: 429, expired: 410, limit_reached: 429, outcome_unknown: 503,
+  unavailable: 503, unauthenticated: 401, forbidden: 403, invalid_request: 400, conflict: 409, stale: 409, not_found: 404, rate_limited: 429, expired: 410, limit_reached: 429, outcome_unknown: 503, not_ready: 409,
 };
 const HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -43,7 +44,7 @@ async function readJson(request: Request): Promise<unknown> {
 type Action = (raw: unknown, deps: StaffDocDependencies) => Promise<DocResult<{ value: unknown }>>;
 /** The whole public command surface per session type. No action takes a person id except the HR and Client completion lists. */
 export const STAFF_DOC_OWN_ACTIONS: Record<string, Action> = {
-  "checklist-get": getChecklist, "slot-request": requestSlotUpload, complete: completeUpload, status: getUploadStatus,
+  "checklist-get": getChecklist, "slot-request": requestSlotUpload, complete: completeUpload, status: getUploadStatus, "own-open": ownOpen,
 };
 export const STAFF_DOC_HR_ACTIONS: Record<string, Action> = {
   "hr-queue": hrQueue, "hr-open": hrOpen, "hr-decide": hrDecide, completion: hrCompletion,

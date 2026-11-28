@@ -18,6 +18,7 @@ export function staffDocGateway(port: StaffDocRpcPort): StaffDocGateway {
         ...(a.query.search ? { search: a.query.search } : {}), page: a.query.page, pageSize: a.query.pageSize,
       },
     }),
+    ownOpen: (a) => port.rpc("staff_doc_owner_open", { ...who(a), p_slot: a.slot }),
     hrOpen: (a) => port.rpc("staff_doc_hr_open", { ...who(a), p_version_id: a.versionId, p_reason_code: a.reason }),
     hrDecide: (a) => port.rpc("staff_doc_hr_decide", {
       ...who(a), p_request_id: a.requestId, p_fingerprint: a.fingerprint, p_version_id: a.command.versionId, p_decision: a.command.decision,

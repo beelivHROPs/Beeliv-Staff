@@ -130,6 +130,8 @@ export function createMemoryStaffDocGateway(opts: {
       }
       return OK({ items: rows.slice((q.page - 1) * q.pageSize, q.page * q.pageSize), total: rows.length, page: q.page, pageSize: q.pageSize });
     },
+    // Offline model: owner view is proven against the real database function, not here.
+    ownOpen: async () => NO("not_found"),
     hrOpen: async (a: { actorUid: string; sessionId: string; versionId: string; reason: OpenReason }) => {
       calls++; const ad = adm(a); if (!ad) return NO("no_access");
       if (!cap(a.actorUid)) return NO("rate_limited");
