@@ -6,6 +6,7 @@ import { ActionPill, Disc, HERO_SURFACE, HeroDeco, LIFT, StateCard } from "../ki
 import { StatusMark, FilterField, FilterSection, FiltersButton } from "@/components/admin/standard";
 import { ANY, type FilterDef } from "@/components/admin/listKit";
 import { SearchBar } from "@/components/shared/search/SearchCard";
+import { useIsPhone } from "@/components/applicant/motion";
 import { dueLabel, displayName, greetingForNow } from "@/lib/staff/format";
 import { useSopLibrary, useStaffProfile, useTraining } from "@/lib/staff/hooks";
 import { SOP_STATUS_LABEL, byDue, categoryCounts, continueItem, isOpenItem, readSummary, safeHttpsUrl, sopStatus } from "@/lib/staff/sops/derive";
@@ -188,6 +189,7 @@ export function SopsBody() {
   const lib = useSopLibrary();
   const training = useTraining();
   const profile = useStaffProfile();
+  const phone = useIsPhone();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<string>(ANY);
   const [kind, setKind] = useState<string>(ANY);
@@ -262,10 +264,12 @@ export function SopsBody() {
         <SearchBar
           hideAfter
           className=""
+          pill={!phone}
+          pillKit="st"
           search={{ value: q, onChange: setQ, label: "Search your SOPs", placeholder: "Search SOPs" }}
           settleKey={`${status}|${kind}|${cat ?? ""}`}
           filterSlot={
-          <FiltersButton active={active} resultCount={shown.length} onClear={clear}>
+          <FiltersButton active={active} resultCount={shown.length} onClear={clear} triggerLabel={phone ? undefined : "Filter"} triggerClassName={phone ? undefined : "st-sbar-fbtn"}>
             {({ sheet }) => (
               <>
                 <FilterSection title="Status">

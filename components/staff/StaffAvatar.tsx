@@ -37,10 +37,13 @@ export function StaffAvatar({ photoUrl, size = 38, className = "" }: { name?: st
   const src = staffMode() === "mock" ? (photo ?? photoUrl) : (photoUrl ?? own);
   const ring = "shadow-[0_0_0_2px_#fff,0_0_0_3.5px_rgba(193,172,117,.75),0_4px_10px_rgba(41,32,82,.22)]";
 
+  const fallback = withUniqueIds(staffSvg(PERSON_SVG), uid);
   if (src) {
+    // The default avatar shows underneath until the photo has fully loaded, then the photo fades in (never a half-drawn image).
     return (
-      <span aria-hidden="true" className={`inline-flex shrink-0 overflow-hidden rounded-full ${ring} ${className}`} style={{ width: size, height: size }}>
-        <Image src={src} alt="" width={size} height={size} unoptimized className="size-full object-cover" />
+      <span aria-hidden="true" className={`relative inline-flex shrink-0 overflow-hidden rounded-full bg-(--ap-tint) ${ring} ${className}`} style={{ width: size, height: size }}>
+        <span className="absolute inset-0 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: fallback }} />
+        <Image key={src} src={src} alt="" width={size} height={size} unoptimized decoding="async" onLoad={(e) => e.currentTarget.classList.remove("opacity-0")} className="relative size-full object-cover opacity-0 transition-opacity duration-200" />
       </span>
     );
   }
@@ -49,7 +52,7 @@ export function StaffAvatar({ photoUrl, size = 38, className = "" }: { name?: st
       aria-hidden="true"
       className={`inline-flex shrink-0 overflow-hidden rounded-full bg-(--ap-tint) [&>svg]:size-full ${ring} ${className}`}
       style={{ width: size, height: size }}
-      dangerouslySetInnerHTML={{ __html: withUniqueIds(staffSvg(PERSON_SVG), uid) }}
+      dangerouslySetInnerHTML={{ __html: fallback }}
     />
   );
 }
