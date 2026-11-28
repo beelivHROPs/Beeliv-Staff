@@ -3,6 +3,8 @@
 import { useId } from "react";
 import Image from "next/image";
 import { PERSON_SVG, useAvatarState, withUniqueIds } from "@/lib/applicant/avatar";
+import { useOwnPhoto } from "@/lib/staff/own-photo";
+import { staffMode } from "@/lib/staff/mode";
 
 /**
  * Staff avatar: the person's photo (from the backend, or the one they
@@ -29,8 +31,10 @@ function staffSvg(svg: string): string {
 
 export function StaffAvatar({ photoUrl, size = 38, className = "" }: { name?: string; photoUrl?: string | null; size?: number; className?: string }) {
   const { photo } = useAvatarState();
+  const own = useOwnPhoto();
   const uid = useId();
-  const src = photo ?? photoUrl;
+  // Live: the person's real DP (lib/staff/own-photo.ts). Prototype: the browser-only photo, as before.
+  const src = staffMode() === "mock" ? (photo ?? photoUrl) : (photoUrl ?? own);
   const ring = "shadow-[0_0_0_2px_#fff,0_0_0_3.5px_rgba(193,172,117,.75),0_4px_10px_rgba(41,32,82,.22)]";
 
   if (src) {

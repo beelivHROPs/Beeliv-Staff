@@ -26,10 +26,10 @@ async function call<T>(action: string, body: Record<string, unknown> = {}): Prom
   return ok.value as T;
 }
 
-export async function getLiveStaffDocuments(): Promise<StaffDocument[]> {
+export async function getLiveStaffDocuments(includeProfilePhoto = false): Promise<StaffDocument[]> {
   const checklist = await call<OwnChecklistDto>("checklist-get");
   if (!Array.isArray(checklist.items)) throw new Error("Documents are temporarily unavailable.");
-  return checklist.items.filter(item => item.slot !== PROFILE_PHOTO).map(item => {
+  return checklist.items.filter(item => includeProfilePhoto || item.slot !== PROFILE_PHOTO).map(item => {
     if (!SLOTS.has(item.slot) || !Object.hasOwn(STATES, item.state) || typeof item.label !== "string") throw new Error("Documents are temporarily unavailable.");
     return {
       id: item.slot, name: item.label, group: item.slot === "medical-fitness" ? "certificates" : "identity",
@@ -57,7 +57,7 @@ export async function sendLiveStaffDocument(slot: string, file: File): Promise<S
   }).catch(() => { throw new Error("The upload didn't finish. Check your internet connection, then refresh your documents before trying again."); });
   if (!upload.ok) throw new Error("We could not confirm the upload. Refresh your documents before trying again.");
   await call("complete", { requestId: crypto.randomUUID(), uploadId: grant.uploadId });
-  const result = (await getLiveStaffDocuments()).find(item => item.id === slot);
+  const result = (await getLiveStaffDocuments(true)).find(item => item.id === slot);
   if (!result) throw new Error("Refresh your documents to check the upload.");
   return result;
 }

@@ -10,7 +10,7 @@
  * Sensitive inputs go to the transport body only; this file never logs, keeps or echoes them.
  * Only relative imports so it can be unit-tested offline.
  */
-import { liveAttendanceHistory, liveCancelLeave, liveCheck, liveHomeShifts, liveLeaveRequests, liveRequestLeave, liveSchedule, liveToday } from "../workforce-live";
+import { liveAttendanceHistory, liveCancelLeave, liveCheck, liveHomeShifts, liveLeaveBalance, liveLeaveRequests, liveRequestLeave, liveSchedule, liveToday } from "../workforce-live";
 import type { AdapterEvent, StaffAdapter } from "../adapter";
 import { liveAssignments } from "../assignment-live";
 import { liveAcknowledgeRecord, liveStaffRecords } from "../warnings-live";
@@ -65,7 +65,7 @@ async function getEntitlements(): Promise<Entitlements> {
  * "onboarding" only while a profile item is still open (otherwise "active"). Everything else is empty.
  */
 async function getStaffHome(): Promise<StaffHome> {
-  const [checklist, today, shifts, who, placed] = await Promise.all([
+  const [checklist, today, shifts, who, placed, balance] = await Promise.all([
     enrollmentCall<EnrollmentChecklist>("checklist-get"),
     // Shifts and attendance are real (workforce-shifts-attendance.sql); if they can't load, Home still opens with none.
     liveToday().catch(() => ({ state: "no-shift" as const, shift: null, checkedInAt: null, checkedOutAt: null, attentionReason: null })),
@@ -74,6 +74,8 @@ async function getStaffHome(): Promise<StaffHome> {
     enrollmentCall<ProfileWire>("profile-get").catch(() => null),
     // Own current placement (day1-assignment-client-shifts.sql); if it can't load, Home shows "No assignment yet".
     liveAssignments().catch(() => null),
+    // This year's annual leave balance (leave-balance.sql); none if it can't load.
+    liveLeaveBalance().catch(() => null),
   ]);
   const onboarding = onboardingFromChecklist(checklist);
   const open = onboarding.some((i) => !i.done);
@@ -86,7 +88,7 @@ async function getStaffHome(): Promise<StaffHome> {
     upcoming: shifts.upcoming,
     recentAttendance: shifts.recentAttendance,
     leave: [],
-    leaveSummary: null,
+    leaveSummary: balance,
     learning: [],
     learningSummary: null,
     announcements: [],
