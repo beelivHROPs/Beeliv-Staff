@@ -6,7 +6,9 @@ const STATES: Record<OwnSlotDto["state"], DocumentStatus> = {
   requested: "required", checking: "under-review", available: "under-review", verified: "verified",
   "update-required": "update-required", rejected: "update-required", expired: "expired",
 };
-const SLOTS = new Set(["passport-photo", "nin-copy", "medical-fitness"]);
+const SLOTS = new Set(["passport-photo", "profile-photo", "nin-copy", "medical-fitness"]);
+/** Set from Profile, not a document Beeliv asks for: kept off the Documents page. */
+const PROFILE_PHOTO = "profile-photo";
 
 async function call<T>(action: string, body: Record<string, unknown> = {}): Promise<T> {
   let response: Response;
@@ -27,7 +29,7 @@ async function call<T>(action: string, body: Record<string, unknown> = {}): Prom
 export async function getLiveStaffDocuments(): Promise<StaffDocument[]> {
   const checklist = await call<OwnChecklistDto>("checklist-get");
   if (!Array.isArray(checklist.items)) throw new Error("Documents are temporarily unavailable.");
-  return checklist.items.map(item => {
+  return checklist.items.filter(item => item.slot !== PROFILE_PHOTO).map(item => {
     if (!SLOTS.has(item.slot) || !Object.hasOwn(STATES, item.state) || typeof item.label !== "string") throw new Error("Documents are temporarily unavailable.");
     return {
       id: item.slot, name: item.label, group: item.slot === "medical-fitness" ? "certificates" : "identity",
@@ -72,4 +74,17 @@ export async function openOwnStaffDocument(slot: string): Promise<OpenGrant> {
     ["application/pdf", "image/jpeg", "image/png"].includes(grant.mediaType);
   if (!ok) throw new Error("We couldn't open this document. Please try again in a moment.");
   return grant;
+}
+
+export type OwnPhotoState = "none" | "checking" | "waiting-approval" | "approved" | "needs-new";
+/** The person's own profile photo state, from the same checklist (only the state; the picture opens via openOwnStaffDocument). */
+export async function getOwnProfilePhotoState(): Promise<OwnPhotoState> {
+  const checklist = await call<OwnChecklistDto>("checklist-get");
+  const item = Array.isArray(checklist.items) ? checklist.items.find(i => i.slot === PROFILE_PHOTO) : undefined;
+  if (!item) return "none";
+  if (item.incoming?.status === "checking" || item.incoming?.status === "awaiting-bytes" || item.state === "checking") return "checking";
+  if (item.state === "verified") return "approved";
+  if (item.state === "available") return "waiting-approval";
+  if (item.state === "update-required" || item.state === "rejected") return "needs-new";
+  return "none";
 }
