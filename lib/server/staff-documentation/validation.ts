@@ -79,6 +79,13 @@ export function validateQueue(raw: unknown): Checked<QueueQuery> {
   return { ok: true, value: { state: state as QueueQuery["state"], slot: slot as QueueQuery["slot"], clientId: (clientId as string).toLowerCase(), search: (search as string).trim(), page: page as number, pageSize: pageSize as number } };
 }
 
+/** Owner view: only a slot name. The session decides whose file it is. */
+export function validateOwnOpen(raw: unknown): Checked<{ slot: SlotKey }> {
+  if (!exact(raw, ["slot"])) return bad("request");
+  const def = STAFF_DOC_SLOTS.find((s) => s.slot === raw.slot);
+  return def ? { ok: true, value: { slot: def.slot } } : bad("request");
+}
+
 export function validateOpen(raw: unknown): Checked<OpenCommand> {
   if (!exact(raw, ["versionId", "reason"]) || !uuid(raw.versionId) || typeof raw.reason !== "string" || !(OPEN_REASONS as readonly string[]).includes(raw.reason)) return bad("request");
   return { ok: true, value: { versionId: raw.versionId.toLowerCase(), reason: raw.reason as OpenCommand["reason"] } };

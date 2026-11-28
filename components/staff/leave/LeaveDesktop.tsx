@@ -108,7 +108,7 @@ export function LeaveDesktop({ requests, status, retry, onOpen, onRequest }: { r
             </thead>
             <tbody className="tabular-nums">
               {requests.map((r) => (
-                <tr key={r.id} className="border-b border-(--ap-line-2) last:border-b-0 hover:bg-(--ap-tint-soft)">
+                <tr key={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer border-b border-(--ap-line-2) last:border-b-0 hover:bg-(--ap-tint-soft)">
                   <td className="px-5 py-3 font-bold text-(--ap-ink)">{r.type}</td>
                   <td className="py-3 text-(--ap-ink-2)">{rangeLabel(r)}</td>
                   <td className="py-3 text-(--ap-ink-2)">{dayMonth(r.submittedAt.slice(0, 10))}</td>

@@ -18,6 +18,7 @@ import { CircleCheck } from "../icons";
 import { ActionPill, Disc, LIFT, PANEL, PASTEL, Sk, StateCard, confirmAction } from "../kit";
 import { ACCEPT, FORMATS } from "./file-rules";
 import { staffMode } from "@/lib/staff/mode";
+import { OwnDocumentViewer } from "./OwnDocumentViewer";
 
 const GROUP_LABEL: Record<DocumentGroup, string> = {
   identity: "Personal / Identity",
@@ -57,6 +58,8 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { do
   const stored = useDemoFileMeta(staffMode() === "mock" ? fileKey : null);
   const meta = stored?.sample && !doc.fileName ? null : stored;
   const [viewing, setViewing] = useState(false);
+  const live = staffMode() !== "mock";
+  const canViewLive = live && (doc.hasCurrentFile ?? false);
   const urgent = needsAction(doc);
   const label = doc.status === "required" ? "Upload" : doc.requestNote && urgent ? "Respond to request" : urgent ? "Upload new" : "Replace";
   const w = WORD[doc.status];
@@ -103,6 +106,10 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { do
               <Download className="size-5" aria-hidden="true" />
             </button>
           </>
+        ) : canViewLive ? (
+          <ActionPill icon={Eye} variant="outline" compact arrow={false} onClick={() => setViewing(true)} ariaLabel={`View ${doc.name}`} className="min-w-0 flex-1 min-[768px]:flex-none">
+            View
+          </ActionPill>
         ) : null}
       </div>
       <input
@@ -117,6 +124,7 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { do
           e.target.value = "";
         }}
       />
+      {viewing && canViewLive ? <OwnDocumentViewer slot={doc.id} title={doc.name} onClose={() => setViewing(false)} /> : null}
       {viewing && meta ? <DocumentPreviewDialog fileKey={fileKey} title={doc.name} ownerName={ownerName} label={doc.name} onClose={() => setViewing(false)} /> : null}
     </li>
   );

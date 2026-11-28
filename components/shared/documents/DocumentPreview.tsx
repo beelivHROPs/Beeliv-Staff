@@ -177,7 +177,7 @@ export function DocumentPreviewPanel({ fileKey, canReplace, onReplaced, ownerNam
   );
 }
 
-function PdfView({ url, title }: { url: string; title: string }) {
+export function PdfView({ url, title }: { url: string; title: string }) {
   // Browsers that cannot show PDFs inline get a plain link instead of a blank frame.
   const canEmbed = typeof navigator === "undefined" || (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false;
   if (!canEmbed) {
@@ -196,7 +196,7 @@ function PdfView({ url, title }: { url: string; title: string }) {
   return <iframe title={title} src={`${url}#toolbar=0&navpanes=0&view=FitH`} className="block h-full min-h-[360px] w-full border-0 bg-white" />;
 }
 
-function ImageView({ url, alt }: { url: string; alt: string }) {
+export function ImageView({ url, alt }: { url: string; alt: string }) {
   const [zoom, setZoom] = useState(false);
   return (
     <button
@@ -211,7 +211,7 @@ function ImageView({ url, alt }: { url: string; alt: string }) {
   );
 }
 
-function Notice({ icon: Icon, title, detail, action }: { icon: typeof FileText; title: string; detail?: string; action?: ReactNode }) {
+export function Notice({ icon: Icon, title, detail, action }: { icon: typeof FileText; title: string; detail?: string; action?: ReactNode }) {
   return (
     <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 p-6 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-white text-(--ap-violet)">
@@ -227,6 +227,15 @@ function Notice({ icon: Icon, title, detail, action }: { icon: typeof FileText; 
 /* ---------------- dialog ---------------- */
 
 export function DocumentPreviewDialog({ title, onClose, ...panel }: PreviewProps & { title: string; onClose: () => void }) {
+  return (
+    <PreviewDialogShell title={title} onClose={onClose}>
+      <DocumentPreviewPanel {...panel} fill className="min-h-0 flex-1" />
+    </PreviewDialogShell>
+  );
+}
+
+/** The approved viewer frame (title, close, Esc, focus trap). Live viewers put their own panel inside. */
+export function PreviewDialogShell({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const isClient = useIsClient();
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -290,7 +299,7 @@ export function DocumentPreviewDialog({ title, onClose, ...panel }: PreviewProps
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <DocumentPreviewPanel {...panel} fill className="min-h-0 flex-1" />
+        {children}
       </div>
     </div>,
     document.body,

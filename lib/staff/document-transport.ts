@@ -1,5 +1,5 @@
 import type { StaffDocument, DocumentStatus } from "./types";
-import type { OwnChecklistDto, OwnSlotDto, UploadGrant } from "../server/staff-documentation/types";
+import type { OpenGrant, OwnChecklistDto, OwnSlotDto, UploadGrant } from "../server/staff-documentation/types";
 import { errorFromReply, networkError } from "../shared/error-messages";
 
 const STATES: Record<OwnSlotDto["state"], DocumentStatus> = {
@@ -58,4 +58,18 @@ export async function sendLiveStaffDocument(slot: string, file: File): Promise<S
   const result = (await getLiveStaffDocuments()).find(item => item.id === slot);
   if (!result) throw new Error("Refresh your documents to check the upload.");
   return result;
+}
+
+/** A 60-second private link to the person's own current file for one slot (any review status). Checked before use. */
+export async function openOwnStaffDocument(slot: string): Promise<OpenGrant> {
+  if (!SLOTS.has(slot)) throw new Error("That document was not found.");
+  const grant = await call<OpenGrant>("own-open", { slot });
+  const url = new URL(grant.url);
+  const ok = url.origin === "https://lrkeihyqeuuxscmjxtqn.supabase.co" && url.protocol === "https:" && !url.username && !url.password && !url.hash &&
+    /^\/storage\/v1\/object\/sign\/staff-document-clean\/[a-f0-9-]{36}\/source\.(pdf|jpg|jpeg|png)$/.test(url.pathname) &&
+    !!url.searchParams.get("token") && [...url.searchParams.keys()].every((key) => key === "token") &&
+    Number.isFinite(Date.parse(grant.expiresAt)) && Date.parse(grant.expiresAt) > Date.now() && Date.parse(grant.expiresAt) <= Date.now() + 125000 &&
+    ["application/pdf", "image/jpeg", "image/png"].includes(grant.mediaType);
+  if (!ok) throw new Error("We couldn't open this document. Please try again in a moment.");
+  return grant;
 }

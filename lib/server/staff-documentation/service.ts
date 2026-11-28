@@ -8,7 +8,7 @@ import {
   isId, projectChecklist, projectClientCompletion, projectHrCompletion, projectQueue, projectUploadStatus,
 } from "./project";
 import {
-  plain, validateComplete, validateCompletion, validateDecide, validateEmpty, validateOpen, validateQueue, validateSlotRequest, validateStatus, type Checked,
+  plain, validateComplete, validateCompletion, validateDecide, validateEmpty, validateOpen, validateOwnOpen, validateQueue, validateSlotRequest, validateStatus, type Checked,
 } from "./validation";
 import type {
   AdminIdentity, ClientCompletionDto, ClientIdentity, DecisionReceiptDto, DocErrorCode, DocFailure, DocResult, HrCompletionDto, HrQueueDto, OpenGrant, OwnChecklistDto,
@@ -18,7 +18,7 @@ import type {
 /** Database reason -> safe public code. Anything unknown becomes `unavailable`; database text is never forwarded. */
 const REASONS: Readonly<Record<string, DocErrorCode>> = {
   no_access: "forbidden", not_found: "not_found", invalid_request: "invalid_request", conflict: "conflict", stale: "stale", rate_limited: "rate_limited",
-  expired: "expired", limit_reached: "limit_reached", unavailable: "unavailable",
+  expired: "expired", limit_reached: "limit_reached", unavailable: "unavailable", not_ready: "not_ready",
 };
 const fail = (code: DocErrorCode, extra: Partial<DocFailure> = {}): DocFailure => ({ ok: false, code, ...extra });
 type Value<T> = Promise<DocResult<{ value: T }>>;
@@ -158,6 +158,30 @@ export async function hrQueue(raw: unknown, deps: StaffDocDependencies): Value<H
   const who = await admin(deps, "read"); if (bad(who)) return who;
   const q = await limited(deps, who.uid); if (q) return q;
   return read(() => deps.gateway.hrQueue({ actorUid: who.uid, sessionId: who.sessionId, query: c.value }), (d) => projectQueue(d, c.value.pageSize));
+}
+
+/** The person's own current file (any review status): authorize + audit in the database, then a 60-second read grant to the clean copy. */
+export async function ownOpen(raw: unknown, deps: StaffDocDependencies): Value<OpenGrant> {
+  const c = checked(validateOwnOpen(raw)); if (bad(c)) return c;
+  const who = await staff(deps, "read"); if (bad(who)) return who;
+  if (!deps.storageEnabled) return fail("unavailable");
+  const q = await limited(deps, who.uid); if (q) return q;
+  let reply: RpcReply | undefined;
+  try { reply = await deps.gateway.ownOpen({ actorUid: who.uid, sessionId: who.sessionId, slot: c.value.slot }); } catch { return fail("unavailable"); }
+  return grantRead(interpret(reply), deps, (g) => g.slot === c.value.slot);
+}
+
+/** Shared by HR and owner open: check what the database returned, then sign a short read link. */
+async function grantRead(got: Record<string, unknown> | DocFailure | null, deps: StaffDocDependencies, matches: (g: Record<string, unknown>) => boolean): Value<OpenGrant> {
+  if (bad(got)) return got;
+  if (!got || !matches(got) || got.bucket !== CLEAN || typeof got.objectKey !== "string" || !KEY.test(got.objectKey)
+    || typeof got.mediaType !== "string" || !MEDIA.includes(got.mediaType) || !Number.isSafeInteger(got.sizeBytes) || (got.sizeBytes as number) < 1 || (got.sizeBytes as number) > 5_000_000) return fail("unavailable");
+  try {
+    const signed = await deps.storage.signRead({ bucket: CLEAN, objectKey: got.objectKey, expiresInSeconds: 60 });
+    const url = new URL(signed.url), expires = time(signed.expiresAt), now = deps.now().getTime();
+    if (url.origin !== deps.storageOrigin || url.protocol !== "https:" || url.username || url.password || !Number.isFinite(expires) || expires <= now || expires > now + 120_000) return fail("unavailable");
+    return { ok: true, value: { url: url.toString(), expiresAt: new Date(expires).toISOString(), mediaType: got.mediaType, sizeBytes: got.sizeBytes as number } };
+  } catch { return fail("unavailable"); }
 }
 
 /** Authorize + audit in the database, then ask the storage layer for a short-lived read grant. The grant is not a DTO. */
