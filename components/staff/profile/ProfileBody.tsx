@@ -22,7 +22,8 @@ import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 import { errorMessage } from "@/lib/shared/error-messages";
-import { getOwnProfilePhotoState, openOwnStaffDocument, sendLiveStaffDocument, type OwnPhotoState } from "@/lib/staff/document-transport";
+import { getOwnProfilePhotoState, sendLiveStaffDocument, type OwnPhotoState } from "@/lib/staff/document-transport";
+import { compressPhoto, settleOwnPhoto, setRecentOwnPhoto, useOwnPhoto } from "@/lib/staff/own-photo";
 
 /**
  * Staff Profile (brief section 13). Fields are split three ways:
@@ -78,56 +79,60 @@ function PhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: string | 
 }
 
 const PHOTO_NOTE: Record<OwnPhotoState, string> = {
-  none: "Add a clear photo of your face. Beeliv checks it before clients see it.",
-  checking: "Running a quick safety check on your photo.",
-  "waiting-approval": "Waiting for Beeliv to approve it. Beeliv HR can already see it.",
-  approved: "Approved. Beeliv and your clients see this photo.",
-  "needs-new": "Beeliv asked for a different photo. Please choose a new one.",
+  none: "Add a clear photo of your face.",
+  checking: "Saved. It shows everywhere in a few seconds.",
+  "waiting-approval": "This is your photo on Beeliv.",
+  approved: "This is your photo on Beeliv.",
+  "needs-new": "Please choose a different photo.",
 };
 
 /**
- * LIVE profile photo (lead 2026-11-28): uploaded like a document (virus scan, then Beeliv HR approves),
- * shown to Beeliv after the scan and to clients only once approved. Until a profile photo exists, Beeliv
- * shows the passport photograph instead. There is no "remove" yet: a new photo replaces the old one.
+ * LIVE profile photo = a DP (lead 2026-11-28: like WhatsApp; no approval). Shows at once everywhere (lib/staff/own-photo.ts)
+ * while it uploads and passes the automatic virus scan in the background. A new photo replaces the old one.
  */
 function LivePhotoControl({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<OwnPhotoState | null>(null);
-  const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const url = useOwnPhoto();
 
   useEffect(() => {
     let live = true;
+    let timer: number | undefined;
     void getOwnProfilePhotoState()
-      .then(async (st) => {
+      .then((st) => {
         if (!live) return;
         setState(st);
-        if (st === "none" || st === "checking") return;
-        const grant = await openOwnStaffDocument("profile-photo").catch(() => null);
-        if (live && grant) setUrl(grant.url);
+        // While the scan runs, look again shortly; once it is clean, switch every avatar to the server copy.
+        if (st === "checking") timer = window.setTimeout(() => setAttempt((n) => n + 1), 5_000);
+        else if (st !== "none") settleOwnPhoto();
       })
       .catch(() => live && setState("none"));
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
   }, [attempt]);
 
   async function onPhoto(file: File | undefined) {
     if (!file) return;
-    if (file.type !== "image/jpeg" && file.type !== "image/png") return void toast.add({ title: "Choose a JPG or PNG photo", type: "error" });
-    if (file.size > 5_000_000) return void toast.add({ title: "That photo is over 5 MB", description: "Choose a smaller photo.", type: "error" });
+    if (!file.type.startsWith("image/")) return void toast.add({ title: "Choose a photo", type: "error" });
+    if (file.size > 20_000_000) return void toast.add({ title: "That photo is too large", description: "Choose a photo under 20 MB.", type: "error" });
+    // Compress first (small square JPEG), show it at once everywhere, then upload in the background.
+    const compressed = await compressPhoto(file).catch(() => null);
+    if (!compressed) return void toast.add({ title: "We couldn't read that photo", description: "Try a JPG or PNG.", type: "error" });
+    const small = await readAndResize(compressed).catch(() => null);
+    if (small) setRecentOwnPhoto(small);
     setBusy(true);
-    const preview = URL.createObjectURL(file);
     try {
-      await sendLiveStaffDocument("profile-photo", file);
-      setUrl(preview);
+      await sendLiveStaffDocument("profile-photo", compressed);
       setState("checking");
-      toast.add({ title: "Photo uploaded", description: "Beeliv will check it before clients see it.", type: "success" });
-      window.setTimeout(() => setAttempt((n) => n + 1), 90_000);
+      toast.add({ title: "Profile photo updated", type: "success" });
+      setAttempt((n) => n + 1);
     } catch (e) {
-      URL.revokeObjectURL(preview);
       toast.add({ title: "We couldn't upload your photo", description: errorMessage(e, "Please try again."), type: "error" });
+      settleOwnPhoto();
     } finally {
       setBusy(false);
     }
@@ -149,7 +154,7 @@ function LivePhotoControl({ name }: { name: string }) {
         </button>
         <PhotoSourceDialog open={open} onOpenChange={setOpen} onFile={(f) => void onPhoto(f)} currentPhoto={url} />
       </div>
-      {state ? <p className="max-w-[200px] text-center text-[12.5px] leading-snug text-white/85">{busy ? "Uploading..." : PHOTO_NOTE[state]}</p> : null}
+      {state && !url ? <p className="max-w-[200px] text-center text-[12.5px] leading-snug text-white/85">{busy ? "Uploading..." : PHOTO_NOTE[state]}</p> : null}
     </div>
   );
 }

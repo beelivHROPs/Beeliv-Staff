@@ -114,6 +114,13 @@ export async function liveLeaveRequests(): Promise<LeaveRequest[]> {
   const r = await leaveCall("leave-mine", {});
   return (Array.isArray(r.items) ? r.items : []).map(leaveItem).filter((x): x is LeaveRequest => !!x);
 }
+/** This year's ANNUAL leave balance from the server (leave-balance.sql); null until Beeliv's database sends one. */
+export async function liveLeaveBalance(): Promise<{ remaining: number; used: number; unit: "days" } | null> {
+  const r = await leaveCall("leave-mine", {});
+  const b = rec(r.balance);
+  if (!b || !Number.isSafeInteger(b.left) || !Number.isSafeInteger(b.taken)) return null;
+  return { remaining: b.left as number, used: b.taken as number, unit: "days" };
+}
 export async function liveRequestLeave(input: LeaveRequestInput): Promise<LeaveRequest> {
   // Attachments are not stored yet; the request itself is recorded.
   const r = await leaveCall("leave-request", { type: input.type, startDate: input.startDate, endDate: input.endDate, reason: input.reason });
