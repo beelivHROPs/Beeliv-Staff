@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "@/components/applicant/icons";
+import { Calendar, ChevronRight } from "@/components/applicant/icons";
+import { ListSearchBar, QuickChips } from "@/components/shared/search/ListSearchBar";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { dayNumber, formatDateTimeClock, weekday, dayMonth } from "@/lib/staff/format";
 import type { AttendanceRecord } from "@/lib/staff/types";
@@ -87,7 +88,7 @@ export function HistoryList({ records }: { records: AttendanceRecord[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1 min-[1000px]:max-w-[560px]">
+      <div className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1 min-[768px]:hidden">
         <div>
           <label htmlFor="att-month" className="mb-1.5 block text-[14px] text-(--ap-muted)">
             Month
@@ -115,11 +116,41 @@ export function HistoryList({ records }: { records: AttendanceRecord[] }) {
         </div>
       </div>
 
-      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]" aria-label="Summary for the selected period">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] min-[768px]:hidden" aria-label="Summary for the selected period">
         <Dot tone="ok">{counts.recorded} recorded</Dot>
         <Dot tone="warn">{counts.attention} needs a look</Dot>
         <Dot tone="mute">{counts.noShift} no shift</Dot>
       </p>
+
+      {/* Desktop: the approved Jobs-style list top (Month | period summary, then Quick status chips). No search on this page. */}
+      <div className="flex flex-col gap-4 max-[767px]:hidden">
+        <ListSearchBar
+          kit="st"
+          label="Filter attendance history"
+          leading={{ label: "Month", icon: <Calendar className="size-[18px] shrink-0 text-(--ap-violet)" aria-hidden="true" />, value: month, options: [{ value: "all", label: "All records" }, ...months.map((m) => ({ value: m, label: monthLabel(m) }))], onChange: pick }}
+          middle={
+            <span className="flex flex-wrap items-center gap-x-5 gap-y-1 font-normal" aria-label="Summary for the selected period">
+              <Dot tone="ok">{counts.recorded} recorded</Dot>
+              <Dot tone="warn">{counts.attention} needs a look</Dot>
+              <Dot tone="mute">{counts.noShift} no shift</Dot>
+            </span>
+          }
+        />
+        <QuickChips<StatusFilter>
+          kit="st"
+          label="Filter by status"
+          value={filter}
+          onChange={(v) => {
+            setFilter(v);
+            setShown(PAGE);
+          }}
+          options={[
+            { key: "all", label: "All", count: inMonth.length },
+            { key: "recorded", label: "Recorded", count: counts.recorded },
+            { key: "attention", label: "Needs attention", count: counts.attention },
+          ]}
+        />
+      </div>
 
       {page.length === 0 ? (
         <StateCard icon={History} title="No records here" text="Nothing matches this month and status. Try another month or choose All." />

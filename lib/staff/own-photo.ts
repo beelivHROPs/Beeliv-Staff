@@ -11,6 +11,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { staffMode } from "./mode";
 
 const RECENT_KEY = "bv-staff-recent-photo";
+const LINK_KEY = "bv-staff-photo-link";
 const REFRESH_MS = 50 * 60 * 1000;
 let url: string | null = null;
 let loadedAt = 0;
@@ -36,6 +37,13 @@ export function refreshOwnPhoto(force = false): Promise<void> {
     .then((j: { ok?: boolean; url?: unknown } | null) => {
       loadedAt = Date.now();
       const server = j?.ok && typeof j.url === "string" && /^https:\/\//.test(j.url) ? j.url : null;
+      // Keep the same link for the session so the browser reuses the downloaded picture instead of fetching it again.
+      try {
+        if (server) window.sessionStorage.setItem(LINK_KEY, JSON.stringify({ url: server, at: loadedAt }));
+        else window.sessionStorage.removeItem(LINK_KEY);
+      } catch {
+        /* storage off */
+      }
       const recent = readRecent();
       // Keep showing the photo just chosen until the server has a newer clean copy (the scan takes a few seconds).
       if (server && !recent) url = server;
@@ -64,6 +72,7 @@ export function setRecentOwnPhoto(dataUrl: string) {
 export function settleOwnPhoto() {
   try {
     window.sessionStorage.removeItem(RECENT_KEY);
+    window.sessionStorage.removeItem(LINK_KEY);
   } catch {
     /* nothing to clear */
   }
@@ -84,10 +93,18 @@ export function useOwnPhoto(): string | null {
     if (!hydrated) {
       hydrated = true;
       const recent = readRecent();
-      if (recent) {
-        url = recent;
-        emit();
+      let cached: { url?: unknown; at?: unknown } | null = null;
+      try {
+        cached = JSON.parse(window.sessionStorage.getItem(LINK_KEY) ?? "null");
+      } catch {
+        cached = null;
       }
+      if (recent) url = recent;
+      else if (cached && typeof cached.url === "string" && typeof cached.at === "number" && Date.now() - cached.at < REFRESH_MS) {
+        url = cached.url;
+        loadedAt = cached.at; // still fresh: no new request this page load
+      }
+      if (url) emit();
     }
     void refreshOwnPhoto();
   }, []);
