@@ -3,7 +3,7 @@
 import { saveProfile, useApplicantStore } from "@/lib/applicant/service";
 import { PhotoSourceDialog } from "@/components/shared/PhotoSourceDialog";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Camera, Check, Files, LockKeyhole, Pencil, Settings } from "@/components/applicant/icons";
 import { ActionPill, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, confirmAction } from "../kit";
 import { PhoneInput } from "@/components/applicant/form-fields";
@@ -22,6 +22,7 @@ import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { getOwnProfilePhotoState, openOwnStaffDocument, sendLiveStaffDocument, type OwnPhotoState } from "@/lib/staff/document-transport";
 
 /**
  * Staff Profile (brief section 13). Fields are split three ways:
@@ -73,6 +74,87 @@ const GRID = "grid grid-cols-2 gap-x-5 gap-y-4 max-[640px]:grid-cols-1";
  * decision for the backend - see docs/architecture/rbac.md (TBD).
  */
 function PhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+  return staffMode() === "mock" ? <PrototypePhotoControl name={name} avatarUrl={avatarUrl} /> : <LivePhotoControl name={name} />;
+}
+
+const PHOTO_NOTE: Record<OwnPhotoState, string> = {
+  none: "Add a clear photo of your face. Beeliv checks it before clients see it.",
+  checking: "Running a quick safety check on your photo.",
+  "waiting-approval": "Waiting for Beeliv to approve it. Beeliv HR can already see it.",
+  approved: "Approved. Beeliv and your clients see this photo.",
+  "needs-new": "Beeliv asked for a different photo. Please choose a new one.",
+};
+
+/**
+ * LIVE profile photo (lead 2026-11-28): uploaded like a document (virus scan, then Beeliv HR approves),
+ * shown to Beeliv after the scan and to clients only once approved. Until a profile photo exists, Beeliv
+ * shows the passport photograph instead. There is no "remove" yet: a new photo replaces the old one.
+ */
+function LivePhotoControl({ name }: { name: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<OwnPhotoState | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    void getOwnProfilePhotoState()
+      .then(async (st) => {
+        if (!live) return;
+        setState(st);
+        if (st === "none" || st === "checking") return;
+        const grant = await openOwnStaffDocument("profile-photo").catch(() => null);
+        if (live && grant) setUrl(grant.url);
+      })
+      .catch(() => live && setState("none"));
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  async function onPhoto(file: File | undefined) {
+    if (!file) return;
+    if (file.type !== "image/jpeg" && file.type !== "image/png") return void toast.add({ title: "Choose a JPG or PNG photo", type: "error" });
+    if (file.size > 5_000_000) return void toast.add({ title: "That photo is over 5 MB", description: "Choose a smaller photo.", type: "error" });
+    setBusy(true);
+    const preview = URL.createObjectURL(file);
+    try {
+      await sendLiveStaffDocument("profile-photo", file);
+      setUrl(preview);
+      setState("checking");
+      toast.add({ title: "Photo uploaded", description: "Beeliv will check it before clients see it.", type: "success" });
+      window.setTimeout(() => setAttempt((n) => n + 1), 90_000);
+    } catch (e) {
+      URL.revokeObjectURL(preview);
+      toast.add({ title: "We couldn't upload your photo", description: errorMessage(e, "Please try again."), type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-2">
+      <div className="relative">
+        <StaffAvatar name={name} photoUrl={url} size={96} />
+        <button
+          type="button"
+          title={url ? "Change photo" : "Add photo"}
+          disabled={busy}
+          onClick={() => setOpen(true)}
+          className="absolute -right-1 -bottom-1 flex size-11 cursor-pointer items-center justify-center rounded-full border-[3px] border-white bg-(--staff-fill,#5b45bf) text-white shadow-[0_4px_10px_rgba(37,0,68,0.25)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+        >
+          <Camera className="size-[18px]" aria-hidden="true" />
+          <span className="sr-only">{url ? "Change photo" : "Add photo"}</span>
+        </button>
+        <PhotoSourceDialog open={open} onOpenChange={setOpen} onFile={(f) => void onPhoto(f)} currentPhoto={url} />
+      </div>
+      {state ? <p className="max-w-[200px] text-center text-[12.5px] leading-snug text-white/85">{busy ? "Uploading..." : PHOTO_NOTE[state]}</p> : null}
+    </div>
+  );
+}
+
+function PrototypePhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
   const [open, setOpen] = useState(false);
   // The photo from the application journey is the one shown (shared store); only "Change photo" is offered here.
   const { photo } = useAvatarState();
