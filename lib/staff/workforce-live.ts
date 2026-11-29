@@ -75,10 +75,10 @@ export async function liveToday(): Promise<TodayAttendance> {
   return { state, shift: current, checkedInAt: current.checkIn, checkedOutAt: current.checkOut, attentionReason };
 }
 
-export async function liveCheck(kind: "in" | "out"): Promise<TodayAttendance> {
+export async function liveCheck(kind: "in" | "out", reason?: string): Promise<TodayAttendance> {
   const today = await liveToday();
   if (!today.shift) throw new Error("You have no shift right now.");
-  await call(kind === "in" ? "check-in" : "check-out", { shiftId: today.shift.id });
+  await call(kind === "in" ? "check-in" : "check-out", { shiftId: today.shift.id, ...(kind === "out" && reason ? { reason } : {}) });
   return liveToday();
 }
 

@@ -65,7 +65,7 @@ export const getNotifications = async () => [...(staffMode() === "live" ? [] : r
 
 // Actions
 export const checkIn = () => adapter.checkIn();
-export const checkOut = () => adapter.checkOut();
+export const checkOut = (reason?: string) => adapter.checkOut(reason);
 export const requestLeave = (input: LeaveRequestInput) => adapter.requestLeave(input);
 export const cancelLeaveRequest = (id: string) => adapter.cancelLeaveRequest(id);
 export const uploadStaffDocument = (documentId: string, file: File) => adapter.uploadStaffDocument(documentId, file);
