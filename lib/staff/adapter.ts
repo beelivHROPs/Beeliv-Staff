@@ -66,7 +66,8 @@ export interface StaffAdapter {
 
   // Actions (the backend decides whether each is allowed and returns the new state)
   checkIn(): Promise<TodayAttendance>;
-  checkOut(): Promise<TodayAttendance>;
+  /** `reason` is required by the server when checking out before the shift ends. */
+  checkOut(reason?: string): Promise<TodayAttendance>;
   requestLeave(input: LeaveRequestInput): Promise<LeaveRequest>;
   cancelLeaveRequest(id: string): Promise<LeaveRequest>;
   uploadStaffDocument(documentId: string, file: File): Promise<StaffDocument>;

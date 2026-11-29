@@ -86,7 +86,34 @@ export function HomeHero({ home }: { home: StaffHome }) {
 }
 
 /** Confirm, then record a check-in or check-out. Shared by the desktop hero card and the phone Today card. */
+/** True while today's shift is still running (Lagos time), so checking out now counts as leaving early. */
+function beforeShiftEnd(shift: StaffHome["today"]["shift"]): boolean {
+  if (!shift?.date || !shift.endTime) return false;
+  const end = Date.parse(`${shift.date}T${shift.endTime.slice(0, 5)}:00+01:00`) + (shift.endTime <= shift.startTime ? 86_400_000 : 0);
+  return Number.isFinite(end) && Date.now() < end;
+}
+
 export async function runClock(kind: "in" | "out", shift: StaffHome["today"]["shift"]) {
+  if (kind === "out" && beforeShiftEnd(shift)) {
+    let reason = "";
+    const early = await confirmAction({
+      tone: "caution",
+      icon: LogOut,
+      title: "Leaving early?",
+      description: shift ? `Your shift ends at ${formatClock(shift.endTime)}. Add a short reason and Beeliv will see it with your check-out.` : "Add a short reason and Beeliv will see it with your check-out.",
+      confirmLabel: "Check out",
+      cancelLabel: "Stay on shift",
+      input: { label: "Reason", placeholder: "For example: Manager sent me home early", min: 3, max: 300, onChange: (v) => (reason = v) },
+    });
+    if (!early) return;
+    try {
+      await withStaffPreloader("check-out", () => checkOut(reason.trim()));
+      toast.add({ title: "You're checked out", description: "Marked as left early.", type: "success" });
+    } catch (e) {
+      toast.add({ title: "We couldn't record that", description: errorMessage(e), type: "error" });
+    }
+    return;
+  }
   const ok = await confirmAction({
     tone: "neutral",
     icon: kind === "in" ? LogIn : LogOut,
