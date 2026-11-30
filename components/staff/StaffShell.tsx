@@ -19,7 +19,7 @@ import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { Bell, ChevronLeft, Moon, Sun, BriefcaseBusiness, ChevronDown, LogOut, MapPin, Menu, Settings, UserRound, X } from "@/components/applicant/icons";
@@ -37,8 +37,11 @@ import { displayName } from "@/lib/staff/format";
 import { fromStaff } from "@/lib/notifications/adapters";
 import { NotificationPopoverBody } from "@/components/shared/notifications/NotificationRow";
 import { markNotificationRead } from "@/lib/staff/service";
+import { useLiveNotifications } from "@/lib/notifications/live";
+import type { SharedNotification } from "@/lib/notifications/types";
+import { staffMode } from "@/lib/staff/mode";
 import { useTodayAttendance, useCurrentAssignment, useEntitlements, useNavCounts, useNotifications, useStaffProfile } from "@/lib/staff/hooks";
-import type { AccountStatus, Notification, StaffProfile } from "@/lib/staff/types";
+import type { AccountStatus, StaffProfile } from "@/lib/staff/types";
 import { HomeGate } from "./home/HomeStates";
 import { BottomNavBar, BottomNavButton, BottomNavLink } from "@/components/applicant/BottomNav";
 import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
@@ -67,7 +70,12 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
   const { data: notes } = useNotifications();
   const { data: counts } = useNavCounts();
   const { data: ent } = useEntitlements();
-  const unread = (notes ?? []).filter((n) => !n.read).length;
+  // Live (real staff member): the bell reads the real Talent notifications; sample mode keeps the sample ones.
+  const live = staffMode() === "live";
+  const liveBell = useLiveNotifications("talent", live);
+  const unread = live ? liveBell.unread : (notes ?? []).filter((n) => !n.read).length;
+  const bellItems = useMemo(() => (live ? liveBell.items : (notes ?? []).map(fromStaff)), [live, liveBell.items, notes]);
+  const openNote = live ? liveBell.markRead : markNotificationRead;
   const moreActive = MORE_ROUTES.some((href) => isNavActive(pathname, href));
   const title = STAFF_NAV.find((i) => i.href !== "/staff" && isNavActive(pathname, i.href))?.label ?? "";
   const noStaff = ent !== null && !ent.staff;
@@ -84,7 +92,7 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
         <Sidebar pathname={pathname} counts={counts ?? {}} profile={profile} />
 
         <div className="relative min-w-0">
-          <DesktopTopbar unread={unread} notes={notes ?? []} profile={profile} />
+          <DesktopTopbar unread={unread} items={bellItems} onOpenNote={openNote} profile={profile} />
           <MobileTopbar unread={unread} title={title} profile={profile} pathname={pathname} />
 
           <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1176px] px-[18px] pt-1.5 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[72px] min-[1361px]:pb-20">
@@ -286,9 +294,8 @@ function BellDot({ unread, size = "size-[19px]" }: { unread: number; size?: stri
   );
 }
 
-function NotificationsPopover({ unread, notes }: { unread: number; notes: Notification[] }) {
+function NotificationsPopover({ unread, items, onOpenNote }: { unread: number; items: SharedNotification[]; onOpenNote: (id: string) => unknown }) {
   const [open, setOpen] = useState(false);
-  const items = notes.map(fromStaff);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="relative inline-flex size-11 items-center justify-center rounded-xl text-(--ap-ink-2) hover:bg-(--ap-line-2)" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
@@ -301,7 +308,7 @@ function NotificationsPopover({ unread, notes }: { unread: number; notes: Notifi
           viewAllHref={STAFF_NOTIFICATIONS_HREF}
           onNavigate={() => setOpen(false)}
           onOpen={(n) => {
-            if (n.readAt === null) void markNotificationRead(n.id);
+            if (n.readAt === null) void onOpenNote(n.id);
           }}
         />
       </PopoverContent>
@@ -429,13 +436,13 @@ function DarkModeRow() {
   );
 }
 
-function DesktopTopbar({ unread, notes, profile }: { unread: number; notes: Notification[]; profile: StaffProfile | null }) {
+function DesktopTopbar({ unread, items, onOpenNote, profile }: { unread: number; items: SharedNotification[]; onOpenNote: (id: string) => unknown; profile: StaffProfile | null }) {
   return (
     <header style={{ viewTransitionName: "ap-topbar" }} className="sticky top-0 z-20 hidden h-[72px] items-center gap-4 border-b border-(--ap-line) bg-white/92 px-7 backdrop-blur-md min-[768px]:flex">
       <div className="mx-auto flex w-full max-w-[1120px] items-center gap-4">
         <SearchBox />
         <div className="ml-auto flex items-center gap-2">
-          <NotificationsPopover unread={unread} notes={notes} />
+          <NotificationsPopover unread={unread} items={items} onOpenNote={onOpenNote} />
           <OutletChip />
           <ProfileMenu profile={profile} />
         </div>
