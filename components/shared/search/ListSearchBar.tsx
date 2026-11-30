@@ -99,7 +99,7 @@ export interface QuickOption<K extends string> {
 /** "Quick:" status chips: the chosen one solid brand colour, the others white with a border. */
 export function QuickChips<K extends string>({ kit, label, options, value, onChange, className = "" }: { kit: ListKit; label: string; options: QuickOption<K>[]; value: K; onChange: (k: K) => void; className?: string }) {
   return (
-    <div role="group" aria-label={label} className={`${kit}-quick ap-scrollbar-none ${className}`}>
+    <div role="group" aria-label={label} className={`${kit}-quick pill-row ${className}`}>
       <small aria-hidden="true">Quick:</small>
       {options.map((o) => {
         const on = o.key === value;
