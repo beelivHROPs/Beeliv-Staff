@@ -4,11 +4,16 @@
  * Applicant notifications: the shared notification set (components/shared/notifications), the same
  * design every Beeliv app uses. This file only maps the Applicant data onto it and keeps the Applicant
  * behaviour: opening marks read, delete asks first, "Mark all read".
+ * LIVE (a real applicant): the same screen reads the real Talent bell (lib/notifications/live.ts). Opening marks read
+ * and follows the link; there is no delete (the server keeps the list; read items are cleared after 90 days).
  */
 import { useMemo } from "react";
 import { toast } from "@/components/ui/toast";
 import { NotificationList } from "@/components/shared/notifications/NotificationList";
-import { deleteNotification, markAllNotificationsRead, markNotificationRead, useApplicantStore } from "@/lib/applicant/service";
+import { deleteNotification, markAllNotificationsRead, markNotificationRead, useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
+import { NotificationError, NotificationSkeleton } from "@/components/shared/notifications/NotificationStates";
+import { useLiveNotifications } from "@/lib/notifications/live";
+import { errorMessage } from "@/lib/shared/error-messages";
 import { formatDateShort, formatTime } from "@/lib/applicant/time";
 import type { AppNotification, Interview } from "@/lib/applicant/types";
 import { fromApplicant } from "@/lib/notifications/adapters";
@@ -27,7 +32,13 @@ function detailFor(n: AppNotification, interviews: Interview[]) {
   return `${n.detail.replace(/\.$/, "")} on ${wd}, ${formatDateShort(iv.scheduledAt)} at ${formatTime(iv.scheduledAt)}.`;
 }
 
+const EMPTY_TEXT = "Updates about your applications, interviews and documents will show up here.";
+
 export function NotificationsBody() {
+  return useIsLiveApplicant() ? <LiveNotificationsBody /> : <SampleNotificationsBody />;
+}
+
+function SampleNotificationsBody() {
   const store = useApplicantStore();
   const { shared, labels } = useMemo(() => {
     const labels = new Map<string, string>();
@@ -45,7 +56,7 @@ export function NotificationsBody() {
         wide
         tiles
         items={shared}
-        emptyText="Updates about your applications, interviews and documents will show up here."
+        emptyText={EMPTY_TEXT}
         actionLabelFor={(n) => labels.get(n.id)}
         onOpen={(n) => {
           if (n.readAt === null) void markNotificationRead(n.id);
@@ -67,6 +78,45 @@ export function NotificationsBody() {
           toast.add({ title: "Notification deleted" });
         }}
       />
+    </div>
+  );
+}
+
+/** Live: the real Talent notifications, in the same heading and list as the sample screen. */
+function LiveNotificationsBody() {
+  const live = useLiveNotifications("talent");
+
+  async function markAll() {
+    try {
+      await live.markAllRead();
+      toast.add({ title: "All notifications marked as read" });
+    } catch (e) {
+      toast.add({ title: "We couldn't update your notifications", description: errorMessage(e), type: "error" });
+    }
+  }
+
+  return (
+    <div>
+      <PageHeading title="Notifications" />
+      {live.status === "loading" ? (
+        <NotificationSkeleton />
+      ) : live.status === "error" || live.status === "restricted" ? (
+        <NotificationError onRetry={live.retry} restricted={live.status === "restricted"} />
+      ) : (
+        <NotificationList
+          wide
+          tiles
+          items={live.items}
+          emptyText={EMPTY_TEXT}
+          onOpen={(n) => {
+            if (n.readAt === null) void live.markRead(n.id);
+          }}
+          onMarkAllRead={markAll}
+          hasMore={live.hasMore}
+          loadingMore={live.loadingMore}
+          onLoadMore={() => void live.loadMore()}
+        />
+      )}
     </div>
   );
 }

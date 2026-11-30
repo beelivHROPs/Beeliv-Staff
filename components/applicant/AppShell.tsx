@@ -35,6 +35,7 @@ import { personaNames, promoImage, useAvatarState } from "@/lib/applicant/avatar
 import { getProfile, markNotificationRead, setMode, unreadNotificationsCount, useApplicantStore, useApplicantNames, useIsLiveApplicant } from "@/lib/applicant/service";
 import { NotificationPopoverBody } from "@/components/shared/notifications/NotificationRow";
 import { fromApplicant } from "@/lib/notifications/adapters";
+import { useLiveNotifications } from "@/lib/notifications/live";
 import type { PrototypeMode } from "@/lib/applicant/types";
 import { isNavActive, MORE_ROUTES, NAV_ITEMS } from "./nav";
 import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
@@ -73,7 +74,10 @@ function fallbackTitle(pathname: string): string {
 export function AppShell({ children,liveVacancies=false }: { children: React.ReactNode;liveVacancies?:boolean }) {
   const pathname = usePathname();
   const store = useApplicantStore();
-  const unread = unreadNotificationsCount(store.notifications);
+  // Live (real applicant): the bell reads the real Talent notifications; sample mode keeps the sample ones.
+  const live = useIsLiveApplicant();
+  const liveBell = useLiveNotifications("talent", live);
+  const unread = live ? liveBell.unread : unreadNotificationsCount(store.notifications);
   const moreActive = MORE_ROUTES.some((href) => isNavActive(pathname, href));
   // Re-apply saved Larger text / Reduce motion on every page load, not just on Settings.
   useEffect(() => applyDisplaySettings(), []);
@@ -263,7 +267,10 @@ function SearchBox() {
 function NotificationsPopover({ unread }: { unread: number }) {
   const store = useApplicantStore();
   const [open, setOpen] = useState(false);
-  const items = store.notifications.map(fromApplicant);
+  // Live: the same shared store as the shell (no second request).
+  const live = useIsLiveApplicant();
+  const liveBell = useLiveNotifications("talent", live);
+  const items = live ? liveBell.items : store.notifications.map(fromApplicant);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="relative inline-flex size-11 items-center justify-center rounded-xl text-(--ap-ink-2) hover:bg-(--ap-line-2)" aria-label="Notifications">
@@ -282,7 +289,7 @@ function NotificationsPopover({ unread }: { unread: number }) {
           viewAllHref="/applicant/notifications"
           onNavigate={() => setOpen(false)}
           onOpen={(n) => {
-            if (n.readAt === null) void markNotificationRead(n.id);
+            if (n.readAt === null) void (live ? liveBell.markRead(n.id) : markNotificationRead(n.id));
           }}
         />
       </PopoverContent>
