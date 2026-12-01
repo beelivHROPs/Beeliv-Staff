@@ -72,12 +72,15 @@ export function DocumentationSubmitted({
   company,
   submittedLabel,
   justNow,
+  live = false,
 }: {
   applicationId: string;
   role: string;
   company: string;
   submittedLabel: string;
   justNow: boolean;
+  /** Real submission: the preview-only line about NIN and bank details is not shown. */
+  live?: boolean;
 }) {
   return (
     <div>
@@ -97,9 +100,9 @@ export function DocumentationSubmitted({
           </span>
           <span className={CHIP.mute}>Submitted {submittedLabel}</span>
         </div>
-        <p className={`${justNow ? "ap-seq" : ""} ap-sm max-w-[54ch]`} style={justNow ? seq(1060) : undefined}>
+        {live ? null : <p className={`${justNow ? "ap-seq" : ""} ap-sm max-w-[54ch]`} style={justNow ? seq(1060) : undefined}>
           Your NIN and bank details weren&apos;t saved or sent in this preview.
-        </p>
+        </p>}
         <div className={`${justNow ? "ap-seq" : ""} mt-2 flex w-full flex-wrap justify-center gap-2.5 max-[767px]:[&>a]:flex-1`} style={justNow ? seq(1140) : undefined}>
           <Link href={`/applicant/applications/${applicationId}`} className={`${BTN} ap-btn-p !text-white ${FOCUS}`}>
             View application progress

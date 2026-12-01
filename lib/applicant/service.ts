@@ -128,7 +128,12 @@ async function refreshLiveApplications(): Promise<void> {
   const r = await liveApi.listMine(1, 50);
   if (!r.ok) return;
   const blank = blankForm(state.profile);
-  const submitted = r.value.items.map((d) => liveApi.fromApplicationDto(d, state.profile.id, blank));
+  const submitted = r.value.items.map((d) => {
+    const x = liveApi.fromApplicationDto(d, state.profile.id, blank);
+    return x.lifecycle === "submitted" && x.stage === 3
+      ? { ...x, next: { label: "Complete your documentation", detail: "Check your documents, accept the terms and sign.", ctaLabel: "Open documentation", href: `/applicant/applications/${x.id}/documentation`, tone: "warn" as const } }
+      : x;
+  });
   const drafts = state.applications.filter((a) => a.lifecycle === "draft" && !submitted.some((x) => x.id === a.id));
   setState({ ...state, applications: [...drafts, ...submitted] });
   await refreshLiveOffers();
