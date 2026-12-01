@@ -68,7 +68,7 @@ export function LeaveDesktop({ requests, status, retry, onOpen, onRequest }: { r
                   <b className="text-[30px] leading-none text-(--ap-ink) tabular-nums">{s.remaining}</b>
                 </Ring>
                 <p className="leading-snug">
-                  <b className="block text-[18px] text-(--ap-ink)">{s.unit} left</b>
+                  <b className="block text-[18px] text-(--ap-ink)">{s.unit} of annual leave left</b>
                   <span className="text-[14px] text-(--ap-ink-2) tabular-nums">
                     {s.used} taken · {total} in total
                   </span>
