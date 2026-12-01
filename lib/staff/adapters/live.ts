@@ -18,6 +18,7 @@ import { enrollmentCall, enrollmentWrite, StaffNotConnectedError } from "../enro
 import { onboardingFromChecklist, type EnrollmentChecklist } from "../onboarding-checklist";
 import type { AccessibilityInput, AccountStatus, Entitlements, StaffProfile, BankDetailsInput, NextOfKinInput, NinInput, StaffEmployer, StaffEmployment, StaffHome, StaffPersonalDetails, StaffSensitiveStatus } from "../types";
 
+import { liveOpenSop, liveSignSop, liveSops, toAssignment } from "../sops/live";
 import { getLiveStaffDocuments, sendLiveStaffDocument } from "../document-transport";
 const listeners = new Set<(event: AdapterEvent) => void>();
 const emit = (e: AdapterEvent) => listeners.forEach((l) => l(e));
@@ -113,8 +114,8 @@ export const liveStaffAdapter: StaffAdapter = {
   getAttendanceHistory: () => liveAttendanceHistory(),
   getLeaveRequests: () => liveLeaveRequests(),
   getStaffDocuments: getLiveStaffDocuments,
-  getSOPs: () => nothingYet(),
-  getSopLibrary: () => nothingYet(),
+  getSOPs: async () => (await liveSops()).map(toAssignment),
+  getSopLibrary: () => liveSops(),
   getTraining: () => nothingYet(),
   getStaffRecords: () => liveStaffRecords(),
   getAnnouncements: () => nothingYet(),
@@ -132,8 +133,8 @@ export const liveStaffAdapter: StaffAdapter = {
   acknowledgeAgreement: () => notConnected(),
   startTraining: () => notConnected(),
   completeTraining: () => notConnected(),
-  acknowledgeSOP: () => notConnected(),
-  openSop: () => notConnected(),
+  acknowledgeSOP: (id) => wrote(() => liveSignSop(id)),
+  openSop: (id) => wrote(() => liveOpenSop(id)),
   completeSOP: () => notConnected(),
   saveSOPProgress: () => notConnected(),
   markNotificationRead: () => notConnected(),

@@ -9,7 +9,6 @@ import { ComingSoonScreen } from "@/components/shared/ComingSoonScreen";
  * These approved screens have no backend yet. Real today: Home, My Assignment, Profile, Documents, Schedule, Attendance, Leave, Warnings & Records, Notifications, Settings, Help, Search.
  */
 const SOON: { prefix: string; title: string }[] = [
-  { prefix: "/staff/sops-training", title: "SOPs & Training" },
   { prefix: "/staff/forms", title: "Forms & tests" },
   { prefix: "/staff/application-history", title: "Application history" },
 ];
