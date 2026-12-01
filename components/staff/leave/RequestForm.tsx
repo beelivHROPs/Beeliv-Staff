@@ -7,6 +7,7 @@ import { DatePicker } from "@/components/applicant/form-fields";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { FieldError, useFlagInvalid } from "@/components/applicant/form-feedback";
 import { toast } from "@/components/ui/toast";
+import { staffMode } from "@/lib/staff/mode";
 import { requestLeave } from "@/lib/staff/service";
 import { ACCEPT, fileProblem, FORMATS } from "../documents/file-rules";
 import { ActionPill, confirmAction } from "../kit";
@@ -58,6 +59,16 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
     if (!start) next.start = "Choose the first day.";
     if (!end) next.end = "Choose the last day.";
     else if (start && end < start) next.end = "The last day can't be before the first day.";
+    // The same limits the database enforces, shown on the field they belong to.
+    const day = (offset: number, from = new Date(Date.now() + 3_600_000).toISOString().slice(0, 10)) => {
+      const d = new Date(`${from}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + offset);
+      return d.toISOString().slice(0, 10);
+    };
+    if (start && type === "Sick leave" && start < day(-7)) next.start = "Sick leave can start at most 7 days ago.";
+    else if (start && type !== "Sick leave" && start < day(0)) next.start = "This leave can't start in the past.";
+    else if (start && start > day(365)) next.start = "Choose a date within the next year.";
+    if (start && end && end > day(59, start)) next.end = "One request can cover at most 60 days.";
     if (errors.file) next.file = errors.file;
     setErrors(next);
     if (Object.keys(next).length) {
@@ -97,7 +108,8 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
       <Field label="Reason (optional)" htmlFor={`${P}-reason`}>
         <textarea id={`${P}-reason`} rows={3} maxLength={500} className="ap-input" placeholder="Anything Beeliv should know" value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
-      <Field label="Attachment (optional)" hint={FORMATS}>
+      {/* Live has nowhere to keep a leave attachment yet, so it is not offered there (it would be lost). */}
+      {staffMode() === "live" ? null : <Field label="Attachment (optional)" hint={FORMATS}>
         {file ? (
           <div className="flex items-center gap-2.5 rounded-2xl border border-(--ap-line) bg-(--ap-surface,#fff) py-1.5 pr-1.5 pl-3.5">
             <Check className="size-4 shrink-0 text-(--ap-ok)" aria-hidden="true" />
@@ -113,7 +125,7 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
         )}
         <input ref={picker} type="file" accept={ACCEPT} className="hidden" tabIndex={-1} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
         <FieldError id={`${P}-file-err`}>{errors.file}</FieldError>
-      </Field>
+      </Field>}
       <ActionPill type="submit" icon={Plus} variant="dark" loading={busy} fit className="max-[767px]:w-full">
         {busy ? "Sending..." : "Send request"}
       </ActionPill>
