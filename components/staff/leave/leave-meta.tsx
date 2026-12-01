@@ -17,4 +17,4 @@ export function rangeLabel(l: Pick<LeaveRequest, "startDate" | "endDate">): stri
 }
 
 /** The leave types the database accepts (docs/contracts/workforce-leave.sql). Adding one needs a database change first. */
-export const LEAVE_TYPE_OPTIONS: string[] = ["Annual leave", "Sick leave", "Emergency / family leave"];
+export const LEAVE_TYPE_OPTIONS: string[] = ["Annual leave", "Sick leave", "Emergency / family leave", "Personal leave", "Other"];
