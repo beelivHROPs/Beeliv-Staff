@@ -8,12 +8,12 @@
  * The applicant area never disappears; staff access is added to the same account.
  */
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BriefcaseBusiness, Calendar, Check, ChevronLeft, Download, Eye, FileText, MapPin, Sparkles, UserRound, Users } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
-import { acceptOffer, confirmPlacement, declineOffer, useApplicantStore } from "@/lib/applicant/service";
+import { acceptOffer, confirmPlacement, declineOffer, isLiveApplicant, LiveApplicationFailure, markOfferSeen, useApplicantStore } from "@/lib/applicant/service";
 import { STAFF_HUB_HOST } from "@/lib/applicant/staff-access";
 import { formatDate } from "@/lib/applicant/time";
 import { OfferAcceptedDialog } from "./OfferAcceptedDialog";
@@ -24,7 +24,7 @@ import { CARD } from "./SectionCard";
 import { Reveal } from "./motion";
 
 const NEXT_STEPS = [
-  { title: "Accept your offer", sub: "Right here, once you've read the offer letter." },
+  { title: "Accept your offer", sub: "Right here, once you've read it." },
   { title: "Onboarding", sub: "Beeliv confirms your placement and anything still needed." },
   { title: "Staff access added", sub: "Added to this same account — no new sign-up." },
   { title: "Open your Staff Hub", sub: `At ${STAFF_HUB_HOST} — your schedule, attendance and more.` },
@@ -38,6 +38,10 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
   // "Offer accepted" pop-up, opened once right after accepting.
   const [celebrate, setCelebrate] = useState(false);
   const nextSteps = useRef<HTMLElement>(null);
+  const unseen = offer?.unseen === true;
+  useEffect(() => {
+    if (unseen) void markOfferSeen(applicationId);
+  }, [unseen, applicationId]);
 
   const back = (
     <Link href={`/applicant/applications/${applicationId}`} className="mb-1.5 inline-flex items-center gap-1.5 py-1 text-sm font-bold text-(--ap-violet) max-[1100px]:min-h-11">
@@ -73,11 +77,16 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
       title: `Accept the ${offer!.role} offer?`,
       description: `You're accepting the role at ${offer!.outlet}. Beeliv will start your onboarding.`,
       points: ["Your applicant account and history stay exactly as they are.", "Staff access is added to this same account once your placement is confirmed."],
-      acknowledge: "I have read the offer letter",
+      acknowledge: isLiveApplicant() ? "I have read this offer" : "I have read the offer letter",
       confirmLabel: "Accept offer",
     });
     if (!ok) return;
-    await withPreloader("accept-offer", { role: offer!.role, company: offer!.outlet }, () => acceptOffer(applicationId));
+    try {
+      await withPreloader("accept-offer", { role: offer!.role, company: offer!.outlet }, () => acceptOffer(applicationId));
+    } catch (e) {
+      toast.add({ title: "Your answer wasn't saved", description: e instanceof LiveApplicationFailure ? e.message : "Please try again.", type: "error" });
+      return;
+    }
     setCelebrate(true);
   }
 
@@ -91,12 +100,17 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
     const ok = await confirmAction({
       tone: "danger",
       title: "Decline this offer?",
-      description: "This can't be undone. The application will be closed, and your profile stays in the Beeliv talent pool for other roles.",
+      description: isLiveApplicant() ? "This can't be undone. Beeliv is told that you declined." : "This can't be undone. The application will be closed, and your profile stays in the Beeliv talent pool for other roles.",
       confirmLabel: "Decline offer",
       cancelLabel: "Keep the offer",
     });
     if (!ok) return;
-    await declineOffer(applicationId, "");
+    try {
+      await declineOffer(applicationId, "");
+    } catch (e) {
+      toast.add({ title: "Your answer wasn't saved", description: e instanceof LiveApplicationFailure ? e.message : "Please try again.", type: "error" });
+      return;
+    }
     toast.add({ title: "Offer declined" });
   }
 
@@ -107,6 +121,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
 
   const facts: [string, string, typeof BriefcaseBusiness][] = [
     ["Position", offer.role, BriefcaseBusiness],
+    ...(offer.pay ?? []).map((p) => [p.label, p.value, FileText] as [string, string, typeof BriefcaseBusiness]),
     ["Outlet", offer.outlet, Users],
     ["Location", offer.location, MapPin],
     ["Employment", offer.employmentType, FileText],
@@ -147,7 +162,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
                   offer.status === "pending" ? "ap-chip-warn" : offer.status === "accepted" ? "ap-chip-ok" : "ap-chip-mute"
                 }`}
               >
-                {offer.status === "pending" ? "Awaiting your response" : offer.status === "accepted" ? (placed ? "Placement confirmed" : "Accepted") : "Declined"}
+                {offer.status === "pending" ? "Awaiting your response" : offer.status === "accepted" ? (placed ? "Placement confirmed" : "Accepted") : offer.status === "expired" ? "Expired" : "Declined"}
               </span>
             </div>
 
@@ -163,8 +178,8 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
               ))}
             </dl>
 
-            {/* Offer letter */}
-            <div className="relative mt-5 flex items-center gap-3 rounded-[14px] border border-(--ap-line) bg-[#fbf8fd] p-3.5 max-[640px]:flex-wrap">
+            {/* Offer letter (no file on live yet: nothing is shown rather than a button that does nothing) */}
+            {offer.letterFileName ? <div className="relative mt-5 flex items-center gap-3 rounded-[14px] border border-(--ap-line) bg-[#fbf8fd] p-3.5 max-[640px]:flex-wrap">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-(--ap-violet) shadow-[0_1px_2px_rgba(37,0,68,.06)]">
                 <FileText className="size-5" aria-hidden="true" />
               </span>
@@ -180,7 +195,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
                   <Download className="size-4" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </div> : null}
 
             {/* Actions */}
             {offer.status === "pending" ? (
@@ -195,6 +210,22 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
               </div>
             ) : null}
           </Reveal>
+
+          {offer.status === "accepted" && offer.confirmed && !placed ? (
+            <Reveal as="section" className={`${CARD} flex items-center gap-4 p-5 max-[640px]:flex-col max-[640px]:items-start`}>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-(--ap-ok-bg) text-(--ap-ok)">
+                <Check className="size-6" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <b className="block text-[16px]">Your outlet and start date are confirmed</b>
+                <span className="text-[14px] text-(--ap-muted)">Accept the staff agreements with this same account. Your Staff Hub opens on your start date.</span>
+              </div>
+              <Link href="/staff/setup" className="ap-btn ap-btn-p ap-btn-hero text-white!">
+                <Sparkles className="size-4" aria-hidden="true" />
+                Finish staff setup
+              </Link>
+            </Reveal>
+          ) : null}
 
           {placed ? (
             <Reveal as="section" className={`${CARD} flex items-center gap-4 p-5 max-[640px]:flex-col max-[640px]:items-start`}>
@@ -217,7 +248,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
               <EmptyState
                 icon={FileText}
                 title="You declined this offer"
-                description="This application is closed. Your profile stays in the Beeliv talent pool, so you can still be considered for other roles."
+                description={isLiveApplicant() ? "Beeliv has been told. You can still apply for other roles." : "This application is closed. Your profile stays in the Beeliv talent pool, so you can still be considered for other roles."}
                 action={
                   <Link href="/applicant/jobs" className="ap-btn ap-btn-s ap-btn-sm mt-1">
                     Browse jobs

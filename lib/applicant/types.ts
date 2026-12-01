@@ -93,9 +93,18 @@ export type Offer = {
   resumptionDate: string;
   reportingTo?: string;
   letterFileName: string;
-  status: "pending" | "accepted" | "declined";
+  status: "pending" | "accepted" | "declined" | "expired";
   respondedAt: string | null;
   declineReason?: string;
+  /** Live only (docs/contracts/offers.sql). */
+  id?: string;
+  revision?: number;
+  unseen?: boolean;
+  client?: string;
+  pay?: { label: string; value: string }[];
+  /** Beeliv confirmed the outlet and start date: staff setup can be finished. */
+  confirmed?: boolean;
+  staffAccess?: boolean;
 };
 
 export type EmploymentEntry = {

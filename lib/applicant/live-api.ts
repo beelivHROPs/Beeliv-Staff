@@ -4,7 +4,7 @@
  * Live Applicant applications: the browser side of /api/applications/[action] (lib/server/applications).
  * Same-origin JSON only; the server derives who is signed in, owner, status and stage. Nothing here is authority.
  */
-import type { Application, ApplicationLifecycle, ApplyFormData, Interview } from "./types";
+import type { Application, ApplicationLifecycle, ApplyFormData, Interview, Offer } from "./types";
 import { explainError, NETWORK_MESSAGE } from "../shared/error-messages";
 
 export type LiveApplicationError = { code: string; message: string };
@@ -192,7 +192,8 @@ export function fromApplicationDto(
     location: d.location,
     employmentType: d.employmentType,
     lifecycle: d.lifecycle,
-    stage: Math.max(0, Math.min(STAGE_SLOTS - 1, d.stage)),
+    // Database stage 4 is "waiting for the Head of Operations", which applicants see as Selection/Approval.
+    stage: d.stage === 4 ? 5 : Math.max(0, Math.min(STAGE_SLOTS - 1, d.stage)),
     stageDates,
     submittedAt: d.submittedAt,
     updatedAt: d.updatedAt,
@@ -237,6 +238,46 @@ export function readMine(applicationId: string) {
 }
 
 export type { DraftDto, ApplicantApplicationDto };
+
+/* ---------- offers (offers.sql): the person's own sent offers. Internal pay lines are never in the reply. ---------- */
+type LooseRec = Record<string, unknown>;
+async function offerCall(action: "list" | "view" | "accept" | "decline", body: LooseRec): Promise<{ ok: true; value: LooseRec } | { ok: false; code: string }> {
+  try {
+    const res = await fetch(`/api/applicant/offers/${action}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = (await res.json()) as LooseRec;
+    return j.ok === true ? { ok: true, value: j } : { ok: false, code: typeof j.reason === "string" ? j.reason : "unavailable" };
+  } catch {
+    return { ok: false, code: "unavailable" };
+  }
+}
+export type LiveOffer = { applicationId: string; offer: Offer };
+function toOffer(raw: unknown): LiveOffer | null {
+  const o = (raw && typeof raw === "object" ? raw : {}) as LooseRec;
+  const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : "");
+  if (!s("id") || !s("applicationId")) return null;
+  const status = s("status");
+  return {
+    applicationId: s("applicationId"),
+    offer: {
+      id: s("id"), revision: Number(o.revision) || 1, unseen: status === "sent", client: s("client"), sentAt: s("sentAt"), respondBy: s("expiresOn") || null, role: s("role"),
+      outlet: [s("outlet"), s("client")].filter(Boolean).join(", "), location: s("location"), employmentType: s("employmentType"), resumptionDate: s("startDate"), reportingTo: s("reportingTo") || undefined, letterFileName: "",
+      status: status === "accepted" || status === "declined" || status === "expired" ? status : "pending", respondedAt: s("respondedAt") || null, declineReason: s("declineReason") || undefined,
+      pay: (Array.isArray(o.pay) ? o.pay : []).map((p) => ({ label: String((p as LooseRec).label ?? ""), value: String((p as LooseRec).value ?? "") })), confirmed: o.confirmed === true, staffAccess: o.staffAccess === true,
+    },
+  };
+}
+/** Newest first. Null = could not be read (the caller keeps what it has). */
+export async function listMyOffers(): Promise<LiveOffer[] | null> {
+  const r = await offerCall("list", {});
+  return r.ok ? (Array.isArray(r.value.items) ? r.value.items : []).map(toOffer).filter((x): x is LiveOffer => !!x) : null;
+}
+export async function answerOffer(action: "view" | "accept" | "decline", offer: Offer, reason = ""): Promise<{ ok: true; item: LiveOffer } | { ok: false; message: string }> {
+  const r = await offerCall(action, { id: offer.id, revision: offer.revision, ...(reason ? { reason } : {}) });
+  const item = r.ok ? toOffer(r.value.item) : null;
+  if (item) return { ok: true, item };
+  const code = r.ok ? "unavailable" : r.code;
+  return { ok: false, message: code === "expired" ? "This offer has expired. Contact Beeliv if you still want it." : code === "stale" || code === "invalid_transition" ? "This offer changed. Reload the page to see the latest." : "Your answer wasn't saved. Check your connection and try again." };
+}
 
 /* ---------- interviews (recruitment-interviews-phase2.sql): date, time, length, type, place, state ONLY ---------- */
 type ApplicantInterviewDto = {

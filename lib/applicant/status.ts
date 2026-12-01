@@ -21,7 +21,7 @@ export function describeApplicationStatus(app: Application): { label: string; to
     case "in_talent_pool":
       return { label: "Not selected", tone: "mute" };
     case "completed":
-      return { label: "Placed", tone: "ok" };
+      return { label: app.stage < 7 ? "Hired" : "Placed", tone: "ok" };
     case "submitted":
     default: {
       if (app.stage === 4) return { label: "Under verification", tone: app.next?.tone ?? "violet" };
