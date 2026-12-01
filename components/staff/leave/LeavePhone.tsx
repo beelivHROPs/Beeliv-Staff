@@ -49,7 +49,7 @@ function Balance({ onRequest }: { onRequest: () => void }) {
             </span>
           </Ring>
           <div className="min-w-0 leading-snug">
-            <h2 className="text-[18px] font-bold text-(--ap-ink)">Your leave</h2>
+            <h2 className="text-[18px] font-bold text-(--ap-ink)">Annual leave</h2>
             <p className="text-[15px] text-(--ap-ink-2) tabular-nums">
               {s.used} {s.unit} taken
             </p>
@@ -62,7 +62,7 @@ function Balance({ onRequest }: { onRequest: () => void }) {
         <div className="flex items-center gap-4">
           <Disc icon={Sun} size={56} />
           <div className="leading-snug">
-            <h2 className="text-[18px] font-bold text-(--ap-ink)">Your leave</h2>
+            <h2 className="text-[18px] font-bold text-(--ap-ink)">Annual leave</h2>
             <p className="text-[15px] text-(--ap-ink-2)">Your balance appears here once Beeliv confirms your leave arrangements.</p>
           </div>
         </div>
