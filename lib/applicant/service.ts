@@ -131,6 +131,50 @@ async function refreshLiveApplications(): Promise<void> {
   const submitted = r.value.items.map((d) => liveApi.fromApplicationDto(d, state.profile.id, blank));
   const drafts = state.applications.filter((a) => a.lifecycle === "draft" && !submitted.some((x) => x.id === a.id));
   setState({ ...state, applications: [...drafts, ...submitted] });
+  await refreshLiveOffers();
+}
+
+/** Puts one real offer (and what it means for the application and Staff access) into the store. */
+function applyOffer({ applicationId, offer }: liveApi.LiveOffer) {
+  const href = `/applicant/applications/${applicationId}`;
+  const next: Application["next"] =
+    offer.status === "pending" ? { label: "Review your offer", detail: `${offer.role} at ${offer.outlet}`, ctaLabel: "Review offer", href: `${href}/offer`, tone: "warn" }
+    : offer.status !== "accepted" ? null
+    : offer.staffAccess ? { label: "Your Staff Hub is ready", detail: "Staff access is now on your account.", ctaLabel: "Set up Staff Hub", href: "/applicant/staff-access", tone: "ok" }
+    : offer.confirmed ? { label: "Finish your staff setup", detail: "Beeliv confirmed your outlet and start date.", ctaLabel: "Finish staff setup", href: "/staff/setup", tone: "warn" }
+    : { label: "Onboarding in progress", detail: `Beeliv is confirming your placement at ${offer.outlet}.`, ctaLabel: "View progress", href, tone: "info" };
+  patchApp(applicationId, (a) => ({ ...a, offer, next, stage: offer.status === "accepted" ? Math.max(a.stage, 6) : a.stage }));
+  if (offer.staffAccess && offer.status === "accepted" && !state.profile.staffEntitlement.granted) {
+    setState({ ...state, profile: { ...state.profile, staffEntitlement: { granted: true, grantedAt: offer.respondedAt, outletName: offer.outlet, role: offer.role, resumptionDate: offer.resumptionDate } } });
+  }
+}
+async function refreshLiveOffers(): Promise<void> {
+  const items = await liveApi.listMyOffers();
+  if (!items) return;
+  // Newest first from the server: the newest offer of each application is the one shown.
+  const seen = new Set<string>();
+  for (const i of items) {
+    if (seen.has(i.applicationId)) continue;
+    seen.add(i.applicationId);
+    applyOffer(i);
+  }
+}
+/** Live: tells Beeliv the offer was opened (once). Quiet if it fails. */
+export async function markOfferSeen(applicationId: string): Promise<void> {
+  const offer = state.applications.find((a) => a.id === applicationId)?.offer;
+  if (!live || !offer?.id || !offer.unseen) return;
+  const r = await liveApi.answerOffer("view", offer);
+  if (r.ok) applyOffer(r.item);
+}
+async function answerLive(applicationId: string, action: "accept" | "decline", reason: string): Promise<void> {
+  const offer = state.applications.find((a) => a.id === applicationId)?.offer;
+  if (!offer?.id) throw new LiveApplicationFailure("unavailable", "Reload the page to see the latest.");
+  const r = await liveApi.answerOffer(action, offer, reason);
+  if (!r.ok) {
+    void refreshLiveApplications();
+    throw new LiveApplicationFailure("unavailable", r.message);
+  }
+  applyOffer(r.item);
 }
 
 /** The person's real interviews. Not switched on / unavailable -> stays empty (the approved empty state), never sample. */
@@ -825,6 +869,7 @@ export async function markDocumentationSubmitted(applicationId: string): Promise
 }
 
 export async function acceptOffer(applicationId: string): Promise<void> {
+  if (live) return answerLive(applicationId, "accept", "");
   const now = nowIso();
   patchApp(applicationId, (a) => {
     if (!a.offer || a.offer.status !== "pending") return a;
@@ -849,6 +894,7 @@ export async function acceptOffer(applicationId: string): Promise<void> {
 }
 
 export async function declineOffer(applicationId: string, reason: string): Promise<void> {
+  if (live) return answerLive(applicationId, "decline", reason);
   const now = nowIso();
   patchApp(applicationId, (a) => {
     if (!a.offer || a.offer.status !== "pending") return a;
