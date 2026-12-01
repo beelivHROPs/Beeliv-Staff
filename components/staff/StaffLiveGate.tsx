@@ -10,7 +10,6 @@ import { ComingSoonScreen } from "@/components/shared/ComingSoonScreen";
  */
 const SOON: { prefix: string; title: string }[] = [
   { prefix: "/staff/forms", title: "Forms & tests" },
-  { prefix: "/staff/application-history", title: "Application history" },
 ];
 
 export function StaffLiveGate({ live, children }: { live: boolean; children: ReactNode }) {
