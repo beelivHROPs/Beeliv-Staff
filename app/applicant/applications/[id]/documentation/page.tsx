@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DocumentationBody } from "@/components/applicant/documentation/DocumentationBody";
+import { DocumentationEntry } from "@/components/applicant/documentation/DocumentationEntry";
 
 export const metadata: Metadata = { title: "Documentation" };
 
@@ -14,5 +14,5 @@ type Params = Promise<{ id: string }>;
  */
 export default async function ApplicantDocumentationPage({ params }: { params: Params }) {
   const { id } = await params;
-  return <DocumentationBody key={id} applicationId={id} />;
+  return <DocumentationEntry key={id} applicationId={id} />;
 }
