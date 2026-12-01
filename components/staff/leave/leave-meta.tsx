@@ -16,10 +16,5 @@ export function rangeLabel(l: Pick<LeaveRequest, "startDate" | "endDate">): stri
   return l.startDate === l.endDate ? longDate(l.startDate) : `${dayMonth(l.startDate)} - ${dayMonth(l.endDate)}`;
 }
 
-/**
- * DEV FIXTURE - leave types must come from backend configuration after Beeliv
- * confirms them (brief section 9: "do not hard-code ... leave entitlement").
- * These labels only let the form work now; replace with a service call
- * (e.g. getLeaveTypes()) when the backend adapter exists.
- */
-export const LEAVE_TYPE_OPTIONS: string[] = ["Annual leave", "Personal leave", "Sick leave", "Other"];
+/** The leave types the database accepts (docs/contracts/workforce-leave.sql). Adding one needs a database change first. */
+export const LEAVE_TYPE_OPTIONS: string[] = ["Annual leave", "Sick leave", "Emergency / family leave"];
