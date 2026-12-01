@@ -569,7 +569,7 @@ export function hasSubmittedForVacancy(vacancyId: string): boolean {
   return state.applications.some((a) => a.vacancyId === vacancyId && a.lifecycle !== "draft");
 }
 
-function blankForm(profile: ApplicantProfile): ApplyFormData {
+export function blankForm(profile: ApplicantProfile): ApplyFormData {
   return {
     fullName: profile.fullName,
     preferredName: profile.preferredName,

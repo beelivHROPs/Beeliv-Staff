@@ -1,7 +1,13 @@
 "use client";
 
 import { Check } from "@/components/applicant/icons";
-import { useApplicantStore } from "@/lib/applicant/service";
+import { useEffect, useState } from "react";
+import { ComingSoonScreen } from "@/components/shared/ComingSoonScreen";
+import { blankForm, useApplicantStore } from "@/lib/applicant/service";
+import { fromApplicationDto, listMine } from "@/lib/applicant/live-api";
+import type { Application } from "@/lib/applicant/types";
+import { staffMode } from "@/lib/staff/mode";
+import { ErrorPanel } from "../ErrorPanel";
 import { describeApplicationStatus } from "@/lib/applicant/status";
 import { formatDate } from "@/lib/applicant/time";
 import { APPLICATION_STAGES } from "@/lib/applicant/types";
@@ -18,7 +24,37 @@ import { Dot, PANEL, StateCard } from "../kit";
 const TONE = { ok: "ok", info: "info", warn: "warn", mute: "mute", plum: "info", violet: "info", rose: "rose" } as const;
 
 export function ApplicationHistoryBody() {
-  const { applications } = useApplicantStore();
+  return staffMode() === "live" ? <LiveHistory /> : <SampleHistory />;
+}
+
+function SampleHistory() {
+  return <HistoryView applications={useApplicantStore().applications} />;
+}
+
+/** The person's own real applications (never the sample store). Someone who never applied sees the empty state. */
+function LiveHistory() {
+  const { profile } = useApplicantStore();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: number; items: Application[] | null; soon: boolean } | null>(null);
+  useEffect(() => {
+    let gone = false;
+    void listMine(1, 50).then((r) => {
+      if (gone) return;
+      if (r.ok) setResult({ key: attempt, items: r.value.items.map((d) => fromApplicationDto(d, "", blankForm(profile))), soon: false });
+      else if (r.error.code === "forbidden") setResult({ key: attempt, items: [], soon: false }); // staff who never had an applicant account
+      else setResult({ key: attempt, items: null, soon: r.error.code === "unavailable" });
+    });
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the profile only fills the unused form fields
+  }, [attempt]);
+  if (!result || result.key !== attempt) return <div className="ap-shimmer h-[320px] rounded-2xl" role="status" aria-label="Loading your application history" />;
+  if (result.items) return <HistoryView applications={result.items} />;
+  return result.soon ? <ComingSoonScreen title="Application history" /> : <ErrorPanel title="We couldn't load your application history" retry={() => setAttempt((a) => a + 1)} />;
+}
+
+function HistoryView({ applications }: { applications: Application[] }) {
   const submitted = applications
     .filter((a) => a.lifecycle !== "draft" && a.submittedAt)
     .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
