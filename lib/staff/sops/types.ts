@@ -22,6 +22,10 @@ export interface SopItem {
   kind: SopKind;
   /** Where the SOP lives. Must be https; the screen re-checks before opening. */
   url: string;
+  /** A video link that goes with a document (live). */
+  video?: string;
+  /** The document is a PDF Beeliv uploaded (private, short-lived link). */
+  file?: boolean;
   /** Estimated minutes, when Beeliv supplied it. */
   minutes: number | null;
   assignedAt: ISODate;

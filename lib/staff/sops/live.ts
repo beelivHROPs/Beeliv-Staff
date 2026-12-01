@@ -22,7 +22,7 @@ async function post(action: string, body: Rec): Promise<Rec> {
 function toItem(raw: unknown): SopItem {
   const i = rec(raw);
   return {
-    id: str(i.id), sopId: str(i.id), title: str(i.title), category: str(i.category), description: str(i.description), version: `v${Number(i.version) || 1}`, kind: i.kind === "video" ? "video" : "document", url: str(i.url),
+    id: str(i.id), sopId: str(i.id), title: str(i.title), category: str(i.category), description: str(i.description), version: `v${Number(i.version) || 1}`, kind: i.kind === "video" ? "video" : "document", url: str(i.url), ...(str(i.video) ? { video: str(i.video) } : {}), file: i.file === true,
     minutes: typeof i.minutes === "number" ? i.minutes : null, assignedAt: str(i.assignedAt), dueDate: str(i.dueDate) || null, required: i.required === true, needsSignOff: i.required === true,
     signedOff: !!str(i.signedAt), readAt: str(i.readAt) || null, lastOpenedAt: str(i.lastOpenedAt) || null,
   };

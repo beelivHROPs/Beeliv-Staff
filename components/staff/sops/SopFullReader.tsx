@@ -244,6 +244,7 @@ function Reader({ items, startId }: { items: SopItem[]; startId: string }) {
             </div>
           ) : null}
           <Stage key={item.id} embed={embed} item={item} />
+          {item.video ? <Stage key={`${item.id}-video`} embed={embedFor(item.video, "video")} item={{ ...item, url: item.video, kind: "video", file: false }} /> : null}
           {item.description ? <p className={`w-full text-[16px] leading-relaxed text-(--ap-ink-2) ${embed?.mode === "video" ? "mx-auto max-w-[960px]" : ""}`}>{item.description}</p> : null}
         </div>
       </main>
@@ -300,7 +301,8 @@ function Stage({ embed, item }: { embed: Embed | null; item: SopItem }) {
         <iframe
           src={embed.src}
           title={`${item.title} (${embed.host})`}
-          sandbox={devSample ? undefined : embed.trusted ? SANDBOX_TRUSTED : SANDBOX_OPEN}
+          // Beeliv's own checked PDF: browsers refuse to show a PDF inside a sandboxed frame.
+          sandbox={devSample || item.file ? undefined : embed.trusted ? SANDBOX_TRUSTED : SANDBOX_OPEN}
           // Trusted video hosts need the site origin as the referrer (YouTube refuses to play with none: error 153); the path is never sent.
           referrerPolicy={embed.trusted ? "strict-origin-when-cross-origin" : "no-referrer"}
           allow={video ? "fullscreen; picture-in-picture; encrypted-media" : undefined}
@@ -313,7 +315,7 @@ function Stage({ embed, item }: { embed: Embed | null; item: SopItem }) {
       <div className="flex items-center justify-between gap-3 px-1">
         <p className="flex min-w-0 items-center gap-2 text-[14px] text-(--ap-muted)">
           <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">From {embed.host}</span>
+          <span className="truncate">{item.file ? "From Beeliv" : `From ${embed.host}`}</span>
         </p>
         <ActionPill href={href} external variant="ghost" compact icon={ExternalLink} arrow={false}>
           Open in a new tab
