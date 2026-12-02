@@ -1,13 +1,16 @@
 "use client";
 
-import { useApplicantNames } from "@/lib/applicant/service";
+import { useApplicantNames, useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bell, Download, Eye, LockKeyhole, LogOut, Mail, MessageSquareText, Pause, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
 import { personaNames, useAvatarState } from "@/lib/applicant/avatar";
 import { AlwaysSent } from "@/components/shared/AlwaysSent";
 import { setJobAlert, useJobAlert } from "./jobs/alert-store";
-import { scrollToSection, toggleSetting, useApplicantSettings, type SettingKey } from "@/lib/applicant/settings";
+import { scrollToSection, setSettingValues, toggleSetting, useApplicantSettings, type SettingKey } from "@/lib/applicant/settings";
+import { closeAccount, saveSettings, setPaused, signOutOthers } from "@/lib/applicant/account-live";
+import { setPausedValue, usePausedAccount } from "@/lib/applicant/account-sync";
+import { authPaths } from "@/lib/auth/portals";
 import { confirmAction } from "./ConfirmDialog";
 import { FilterDropdown } from "./FilterTabs";
 import { PageHeading } from "./primitives";
@@ -31,6 +34,33 @@ function preview(action: string) {
   toast.add({ title: `${action} isn't connected yet`, description: "This is a preview. No account changes were made." });
 }
 
+const failed = (title: string) => toast.add({ type: "error", title, description: "Check your connection and try again." });
+
+/** Saved choices (live): kept on Beeliv's server. Display choices stay on this device. */
+const SAVED_KEYS: SettingKey[] = ["marketing", "visible", "share"];
+
+/** "Download your data": a file built from what this person already sees in their account. File contents are not included. */
+function downloadOwnData(store: ReturnType<typeof useApplicantStore>, settings: Record<string, unknown>) {
+  const { profile, applications, documents, interviews } = store;
+  const data = {
+    exportedAt: new Date().toISOString(),
+    note: "Your Beeliv applicant data. Uploaded files are listed by name; download them from Documents.",
+    profile,
+    settings,
+    applications: applications.map(({ id, role, company, location, employmentType, lifecycle, stage, submittedAt, updatedAt, form, activity, offer }) => ({ id, role, company, location, employmentType, lifecycle, stage, submittedAt, updatedAt, form, activity, offer })),
+    documents: documents.map(({ id, category, name, fileName, size, uploadedOn, status, due }) => ({ id, category, name, fileName, size, uploadedOn, status, due })),
+    interviews,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `beeliv-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Required messages (lib/notifications/catalog.ts, required: true). Shown as "Always sent", never as a switch. */
 const ALWAYS_SENT: [string, string][] = [
   ["Security and sign-in", "Alerts about your account, such as a password change"],
@@ -46,6 +76,10 @@ export function SettingsBody() {
   const settings = useApplicantSettings();
   const jobAlert = useJobAlert();
   const email = useApplicantNames(gender).email;
+  const live = useIsLiveApplicant();
+  const store = useApplicantStore();
+  const paused = usePausedAccount();
+  const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(SECTIONS[0][0]);
 
   // Highlight the section currently in view (wireframe only did this on click).
@@ -69,9 +103,18 @@ export function SettingsBody() {
       aria-checked={settings[key]}
       aria-label={label}
       disabled={disabled}
-      onClick={() => {
-        toggleSetting(key);
-        toast.add({ title: "Saved" });
+      onClick={async () => {
+        const next = toggleSetting(key);
+        if (!live || !SAVED_KEYS.includes(key)) {
+          toast.add({ title: "Saved" });
+          return;
+        }
+        // Live: saved on Beeliv's server; a failed save is undone and says so.
+        if (await saveSettings({ [key]: next })) toast.add({ title: "Saved" });
+        else {
+          setSettingValues({ [key]: !next });
+          failed("Your choice wasn't saved");
+        }
       }}
       className="ap-switch shrink-0 disabled:cursor-not-allowed disabled:opacity-45"
     />
@@ -130,19 +173,22 @@ export function SettingsBody() {
         <div className="flex min-w-0 flex-col gap-5">
           <SectionCard id="s-acct" title="Account & security">
             <Row title="Email" detail={`${email} · verified`}>
-              <button type="button" onClick={() => preview("Changing your email")} className="ap-btn ap-btn-o ap-btn-sm">
+              <button type="button" onClick={() => (live ? toast.add({ title: "Ask Beeliv to change your email", description: "For your security, Beeliv changes the email on an account. Use Help & support." }) : preview("Changing your email"))} className="ap-btn ap-btn-o ap-btn-sm">
                 Change
               </button>
             </Row>
-            <Row title="Password" detail="Last changed 3 months ago">
-              <button type="button" onClick={() => preview("Password reset")} className="ap-btn ap-btn-o ap-btn-sm">
+            <Row title="Password" detail={live ? "We email you a link to set a new password" : "Last changed 3 months ago"}>
+              <button type="button" onClick={() => (live ? window.location.assign(authPaths("talent").forgotPath) : preview("Password reset"))} className="ap-btn ap-btn-o ap-btn-sm">
                 Change
               </button>
             </Row>
-            <Row title="Two-step verification" detail="Ask for a code when you sign in on a new device">
-              {sw("twofa", "Two-step verification")}
-            </Row>
-            <Row title="Active sessions" detail="Chrome on Windows · Abuja · this device">
+            {/* Live: hidden until applicant two-step sign-in exists (a switch that did nothing would mislead). */}
+            {live ? null : (
+              <Row title="Two-step verification" detail="Ask for a code when you sign in on a new device">
+                {sw("twofa", "Two-step verification")}
+              </Row>
+            )}
+            <Row title="Active sessions" detail={live ? "Sign out every other phone or browser. This device stays signed in." : "Chrome on Windows · Abuja · this device"}>
               <button type="button" onClick={async () => {
                   if (
                     await confirmAction({
@@ -153,8 +199,11 @@ export function SettingsBody() {
                       points: ["Every other phone, tablet or browser signed in to your account is signed out.", "You'll need your password to sign in on them again."],
                       confirmLabel: "Sign out others",
                     })
-                  )
-                    preview("Signing out other sessions");
+                  ) {
+                    if (!live) preview("Signing out other sessions");
+                    else if (await signOutOthers()) toast.add({ title: "Signed out of other devices", description: "This device stays signed in." });
+                    else failed("We couldn't sign out your other devices");
+                  }
                 }} className="ap-hit shrink-0 text-sm font-bold whitespace-nowrap text-(--ap-violet) hover:text-(--ap-plum) max-[1100px]:min-h-9">
                 Sign out others
               </button>
@@ -197,8 +246,16 @@ export function SettingsBody() {
               {sw("share", "Share verified documents with employers")}
             </Row>
             <Row title="Download your data" detail="A copy of your profile, applications and documents">
-              <button type="button" onClick={() => preview("Data export")} className="ap-btn ap-btn-o ap-btn-sm">
-                Request
+              <button
+                type="button"
+                onClick={() => {
+                  if (!live) return preview("Data export");
+                  downloadOwnData(store, { ...settings, jobAlert: { on: jobAlert.on, freq: jobAlert.freq }, paused });
+                  toast.add({ title: "Your data was downloaded", description: "Uploaded files are listed by name. Download them from Documents." });
+                }}
+                className="ap-btn ap-btn-o ap-btn-sm"
+              >
+                {live ? "Download" : "Request"}
               </button>
             </Row>
           </SectionCard>
@@ -219,8 +276,18 @@ export function SettingsBody() {
           </SectionCard>
 
           <SectionCard id="s-manage" title="Account management" className="border-[#FCA5A5]!">
-            <Row title="Pause my account" detail="Hide your profile and stop job alerts. Your applications stay open.">
-              <button type="button" onClick={async () => {
+            <Row title="Pause my account" detail={paused ? "Paused: your profile is hidden and job alerts are stopped. Your applications stay open." : "Hide your profile and stop job alerts. Your applications stay open."}>
+              <button type="button" disabled={busy} onClick={async () => {
+                  if (live && paused) {
+                    setBusy(true);
+                    const s = await setPaused(false);
+                    setBusy(false);
+                    if (s) {
+                      setPausedValue(false);
+                      toast.add({ title: "Your account is active again", description: "Your profile can be seen again, and job alerts you turned on start again." });
+                    } else failed("Your account wasn't unpaused");
+                    return;
+                  }
                   if (
                     await confirmAction({
                       tone: "caution",
@@ -234,32 +301,58 @@ export function SettingsBody() {
                       ],
                       confirmLabel: "Pause account",
                     })
-                  )
-                    preview("Pausing your account");
+                  ) {
+                    if (!live) return preview("Pausing your account");
+                    setBusy(true);
+                    const s = await setPaused(true);
+                    setBusy(false);
+                    if (s) {
+                      setPausedValue(true);
+                      toast.add({ title: "Your account is paused", description: "Unpause at any time from Settings." });
+                    } else failed("Your account wasn't paused");
+                  }
                 }} className="ap-btn ap-btn-o ap-btn-sm">
-                Pause
+                {paused ? "Unpause" : "Pause"}
               </button>
             </Row>
-            <Row title="Delete account" detail="Permanently removes your profile and documents. Active applications are withdrawn.">
+            <Row title="Delete account" detail={live ? "Closes your account and signs you out. Active applications are withdrawn." : "Permanently removes your profile and documents. Active applications are withdrawn."}>
               <button
                 type="button"
+                disabled={busy}
                 onClick={async () => {
                   if (
                     await confirmAction({
                       tone: "danger",
                       title: "Delete your account?",
                       description: "This can't be undone. If you might come back, pause your account instead.",
-                      points: [
-                        "Your profile, saved jobs and uploaded documents are removed.",
-                        "Any active applications are withdrawn.",
-                        "Beeliv may keep records of past applications where it's required to.",
-                      ],
+                      points: live
+                        ? [
+                            "You're signed out and can't sign in to this account again.",
+                            "Any active applications are withdrawn.",
+                            "Beeliv keeps your past applications and documents as records. Ask Beeliv if you want them removed.",
+                          ]
+                        : [
+                            "Your profile, saved jobs and uploaded documents are removed.",
+                            "Any active applications are withdrawn.",
+                            "Beeliv may keep records of past applications where it's required to.",
+                          ],
                       typeToConfirm: "DELETE",
                       confirmLabel: "Delete account",
                       cancelLabel: "Keep my account",
                     })
-                  )
-                    preview("Account deletion");
+                  ) {
+                    if (!live) return preview("Account deletion");
+                    setBusy(true);
+                    const result = await closeAccount();
+                    if (result === "ok") {
+                      // Signed out on the server; a full page load so nothing from the closed account stays on screen.
+                      window.location.assign(authPaths("talent").loginPath);
+                      return;
+                    }
+                    setBusy(false);
+                    if (result === "staff") toast.add({ type: "error", title: "Contact HR to close your account", description: "You also work with Beeliv as staff, so HR closes this account with you." });
+                    else failed("Your account wasn't deleted");
+                  }
                 }}
                 className="ap-btn ap-btn-sm border-[#FCA5A5] bg-white text-[#DC2626] hover:bg-[#FEE2E2]"
               >

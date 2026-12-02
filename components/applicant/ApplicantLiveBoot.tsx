@@ -7,6 +7,7 @@ import {
   LiveApplicantContext,
   type LiveApplicantSeed,
 } from "@/lib/applicant/service";
+import { startAccountSync } from "@/lib/applicant/account-sync";
 
 /**
  * Real applicants (live deployments): the Applicant store starts empty with the signed-in person's own details and
@@ -23,6 +24,7 @@ export function ApplicantLiveBoot({
   const [snapshot] = useState(() => {
     const s = liveSeedState(seed);
     enterLive(seed, s); // client: before any child reads the store; no-op on the server
+    startAccountSync(); // saved settings and pause state (client only)
     return s;
   });
   return (

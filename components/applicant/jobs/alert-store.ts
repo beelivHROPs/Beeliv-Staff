@@ -55,7 +55,16 @@ export function useJobAlert(): JobAlert {
   return snap;
 }
 
-export function setJobAlert(next: JobAlert) {
+/** Live (lib/applicant/account-sync.ts): also saved on Beeliv's server, so alerts follow the person, not the device. */
+let persist: ((next: JobAlert, previous: JobAlert) => void) | null = null;
+export function persistJobAlertWith(fn: (next: JobAlert, previous: JobAlert) => void) {
+  persist = fn;
+}
+
+/** `save: false` = the value came FROM the server (loading or undoing a failed save). */
+export function setJobAlert(next: JobAlert, { save = true }: { save?: boolean } = {}) {
+  const previous = state;
+  if (save && persist) persist(next, previous);
   state = next;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
