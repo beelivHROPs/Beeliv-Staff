@@ -178,22 +178,22 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
               ))}
             </dl>
 
-            {/* Offer letter (no file on live yet: nothing is shown rather than a button that does nothing) */}
-            {offer.letterFileName ? <div className="relative mt-5 flex items-center gap-3 rounded-[14px] border border-(--ap-line) bg-[#fbf8fd] p-3.5 max-[640px]:flex-wrap">
+            {/* Offer letter (offer-letter.sql): a printable page; Download opens it with the print dialog (Save as PDF). */}
+            {offer ? <div className="relative mt-5 flex items-center gap-3 rounded-[14px] border border-(--ap-line) bg-[#fbf8fd] p-3.5 max-[640px]:flex-wrap">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-(--ap-violet) shadow-[0_1px_2px_rgba(37,0,68,.06)]">
                 <FileText className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <b className="block text-[15px]">Offer letter</b>
-                <span className="block truncate text-[13px] text-(--ap-muted)">{offer.letterFileName}</span>
+                <span className="block truncate text-[13px] text-(--ap-muted)">{offer.letterFileName || "Your signed offer letter (PDF)"}</span>
               </div>
               <div className="flex gap-1.5">
-                <button type="button" onClick={() => toast.add({ title: "Opens a secure preview", description: "File storage isn't connected in this preview." })} className="ap-btn ap-btn-s ap-btn-sm">
+                <Link href={`/applicant/applications/${applicationId}/offer/letter`} className="ap-btn ap-btn-s ap-btn-sm">
                   <Eye className="size-4" aria-hidden="true" /> View
-                </button>
-                <button type="button" onClick={() => toast.add({ title: `Downloads ${offer.letterFileName}`, description: "File storage isn't connected in this preview." })} className="ap-btn ap-btn-s ap-btn-sm" aria-label="Download offer letter">
+                </Link>
+                <Link href={`/applicant/applications/${applicationId}/offer/letter?print=1`} className="ap-btn ap-btn-s ap-btn-sm" aria-label="Download letter (PDF)">
                   <Download className="size-4" aria-hidden="true" />
-                </button>
+                </Link>
               </div>
             </div> : null}
 
