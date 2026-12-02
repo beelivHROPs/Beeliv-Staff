@@ -12,6 +12,7 @@ import { useStaffHome } from "@/lib/staff/hooks";
 import { dayMonth } from "@/lib/staff/format";
 import type { LeaveRequest } from "@/lib/staff/types";
 import { ActionPill, Disc, PANEL, PASTEL, Ring, Sk, StateCard } from "../kit";
+import { daysWord, leaveDays, usesAnnualLeave } from "@/lib/shared/leave-types";
 import { LeaveStatusChip, rangeLabel } from "./leave-meta";
 
 function Tile({ tone, label, value, sub }: { tone: "sand" | "sage"; label: string; value: number; sub: string }) {
@@ -83,7 +84,7 @@ export function LeaveDesktop({ requests, status, retry, onOpen, onRequest }: { r
           </section>
         )}
         <Tile tone="sand" label="Waiting for an answer" value={waiting} sub={waiting === 1 ? "request" : "requests"} />
-        <Tile tone="sage" label="Approved" value={approved} sub={approved === 1 ? "request" : "requests"} />
+        <Tile tone="sage" label="Approved" value={approved} sub={`${approved === 1 ? "request" : "requests"} · ${daysWord(requests.filter((r) => r.status === "approved").reduce((n, r) => n + leaveDays(r.startDate, r.endDate), 0))}`} />
       </div>
 
       <section aria-labelledby="leave-history" className={`${PANEL} overflow-hidden`}>
@@ -100,6 +101,7 @@ export function LeaveDesktop({ requests, status, retry, onOpen, onRequest }: { r
               <tr>
                 <th scope="col" className="px-5 py-2.5 font-semibold">Type</th>
                 <th scope="col" className="py-2.5 font-semibold">Dates</th>
+                <th scope="col" className="py-2.5 font-semibold">Days</th>
                 <th scope="col" className="py-2.5 font-semibold">Asked on</th>
                 <th scope="col" className="py-2.5 font-semibold">Status</th>
                 <th scope="col" className="py-2.5 font-semibold">Note</th>
@@ -109,8 +111,12 @@ export function LeaveDesktop({ requests, status, retry, onOpen, onRequest }: { r
             <tbody className="tabular-nums">
               {requests.map((r) => (
                 <tr key={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer border-b border-(--ap-line-2) last:border-b-0 hover:bg-(--ap-tint-soft)">
-                  <td className="px-5 py-3 font-bold text-(--ap-ink)">{r.type}</td>
+                  <td className="px-5 py-3 font-bold text-(--ap-ink)">
+                    {r.type}
+                    {usesAnnualLeave(r.type) ? null : <span className="block text-[13px] font-normal text-(--ap-muted)">Doesn&apos;t use annual leave</span>}
+                  </td>
                   <td className="py-3 text-(--ap-ink-2)">{rangeLabel(r)}</td>
+                  <td className="py-3 text-(--ap-ink-2)">{leaveDays(r.startDate, r.endDate)}</td>
                   <td className="py-3 text-(--ap-ink-2)">{dayMonth(r.submittedAt.slice(0, 10))}</td>
                   <td className="py-3">
                     <LeaveStatusChip status={r.status} />
