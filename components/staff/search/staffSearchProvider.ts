@@ -18,6 +18,8 @@ import { browseLinks, pageEntries, type PageDef } from "@/components/shared/sear
 import type { SearchEntry, SearchGroupDef, SearchProvider } from "@/components/shared/search/types";
 import { FAQS } from "@/components/staff/help/HelpBody";
 import { listPublishedFor } from "@/lib/forms/participant-store";
+import { participantFormsNow } from "@/lib/forms/participant-live";
+import { staffMode } from "@/lib/staff/mode";
 import { addDays, dayMonth, formatClockRange, todayISO } from "@/lib/staff/format";
 import * as service from "@/lib/staff/service";
 import { usePilotMenu } from "@/lib/pilot/context";
@@ -123,7 +125,8 @@ export const buildStaffSearchProvider = (ctx: StaffActionContext): SearchProvide
         ...sops.map((a): SearchEntry => ({ id: a.id, group: "content", title: a.sop.title, subtitle: join("SOP", a.sop.category), href: `/staff/sops-training/${a.id}`, icon: BookOpen, keys: [a.sop.description], status: human(a.status) })),
         ...training.map((a): SearchEntry => ({ id: a.id, group: "content", title: a.training.title, subtitle: join("Training", a.training.category), href: `/staff/sops-training/${a.id}`, icon: BookOpen, status: human(a.status) })),
       ]),
-      Promise.resolve(listPublishedFor("staff")).then((forms) => forms.map((f) => ({ id: f.id, group: "forms", title: f.title, subtitle: join(f.kind === "appraisal" ? "Appraisal" : "Form", f.clientName), href: `/staff/forms/${f.id}`, icon: FileCheck2 }))),
+      // Live: the person's real published forms (never the sample store).
+      (staffMode() === "live" ? participantFormsNow("staff") : Promise.resolve(listPublishedFor("staff"))).then((forms) => forms.map((f) => ({ id: f.id, group: "forms", title: f.title, subtitle: join(f.kind === "appraisal" ? "Appraisal" : "Form", f.clientName), href: `/staff/forms/${f.id}`, icon: FileCheck2 }))),
       // Document names and states only; never file contents or identity / bank values.
       service.getStaffDocuments().then((rows) => rows.map((d) => ({ id: d.id, group: "documents", title: d.name, subtitle: d.dueDate ? `Due ${dayMonth(d.dueDate)}` : undefined, href: "/staff/documents", icon: Files, status: human(d.status) }))),
       service.getStaffRecords().then((rows) => rows.map((r) => ({ id: r.id, group: "records", title: r.type, subtitle: dayMonth(r.date), href: "/staff/records", icon: ClipboardList, status: human(r.status) }))),

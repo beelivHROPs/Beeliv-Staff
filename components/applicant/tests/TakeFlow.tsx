@@ -19,6 +19,8 @@ import { CARD } from "@/components/applicant/SectionCard";
 import { StarRating } from "@/components/shared/StarRating";
 import type { AnswerValue } from "@/lib/forms/types";
 import { getForm, submitAttempt, useHasSent } from "@/lib/forms/participant-store";
+import { submitParticipant, useParticipantForms } from "@/lib/forms/participant-live";
+import { staffMode } from "@/lib/staff/mode";
 import { describeAnswer, estimateMinutes, formatClock, isAnswered, missingQuestions, useDraft } from "./taker";
 import "./take.css";
 import { TakerQuestion } from "./TakerQuestion";
@@ -84,10 +86,13 @@ export function TakeFlow(p: TakeFlowProps) {
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const router = useRouter();
   const isClient = useIsClient();
-  const live = useIsLiveApplicant();
-  const form = live ? null : getForm(p.formId);
+  const liveApplicant = useIsLiveApplicant();
+  // Live: the applicant's or staff member's own published forms from the database (no answer keys). Preview: the sample store.
+  const live = p.takerType === "applicant" ? liveApplicant : staffMode() === "live";
+  const lp = useParticipantForms(p.takerType, live);
+  const form = live ? (lp.forms.find((f) => f.id === p.formId) ?? null) : getForm(p.formId);
   const { draft, update } = useDraft(p.takerId, p.formId);
-  const sentElsewhere = useHasSent(p.takerId, p.formId);
+  const sentElsewhere = useHasSent(p.takerId, p.formId) || lp.sent.includes(p.formId);
   const [error, setError] = useState("");
   const [fromReview, setFromReview] = useState(false);
   const sending = useRef(false);
@@ -122,7 +127,7 @@ export function TakeFlow(p: TakeFlowProps) {
     sending.current = true;
     setSending(true);
     setSendError(false);
-    submitAttempt({
+    (live ? (a: Parameters<typeof submitAttempt>[0]) => submitParticipant(p.takerType, a) : submitAttempt)({
       formId: form.id,
       formVersion: form.version,
       takerId: p.takerId,
@@ -166,7 +171,7 @@ export function TakeFlow(p: TakeFlowProps) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [draft.startedAt, draft.submittedAt]);
 
-  if (!isClient) return <TakeSkeleton />;
+  if (!isClient || !lp.ready) return <TakeSkeleton />;
   if (!form) {
     return (
       <Column>

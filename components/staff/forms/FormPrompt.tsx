@@ -17,23 +17,26 @@ import { useIsClient } from "@/components/applicant/motion";
 import { estimateMinutes, statusOf, useDraftsFor } from "@/components/applicant/tests/taker";
 import { listPublishedFor, useFormsVersion, type ParticipantForm } from "@/lib/forms/participant-store";
 import { staffMode } from "@/lib/staff/mode";
+import { useParticipantForms } from "@/lib/forms/participant-live";
 import { useStaffProfile } from "@/lib/staff/hooks";
 import { ActionPill, Dot, PANEL } from "../kit";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** Forms sent to this person, split into waiting (not sent yet) and done. Empty for real users until forms have a backend. */
+/** Forms for this person, split into waiting (not sent yet) and done. Live: the database's published staff forms. */
 export function useStaffFormQueue(): { ready: boolean; waiting: ParticipantForm[]; done: ParticipantForm[] } {
   useFormsVersion();
   const isClient = useIsClient();
   const { data: profile } = useStaffProfile();
   const live = staffMode() === "live";
+  const lp = useParticipantForms("staff", live);
   // New staff in onboarding have no forms yet; onboarding steps live on Home.
-  const forms = !isClient || live || !profile || profile.accountStatus === "onboarding" ? [] : listPublishedFor("staff");
+  const forms = !isClient || !profile || profile.accountStatus === "onboarding" ? [] : live ? lp.forms : listPublishedFor("staff");
   const drafts = useDraftsFor(profile?.id ?? "", forms.map((f) => f.id));
-  const waiting = forms.filter((f) => statusOf(drafts[f.id]) !== "submitted");
-  const done = forms.filter((f) => statusOf(drafts[f.id]) === "submitted");
-  return { ready: isClient && !!profile, waiting, done };
+  const isDone = (id: string) => lp.sent.includes(id) || statusOf(drafts[id]) === "submitted";
+  const waiting = forms.filter((f) => !isDone(f.id));
+  const done = forms.filter((f) => isDone(f.id));
+  return { ready: isClient && !!profile && lp.ready, waiting, done };
 }
 
 const SEEN_KEY = "beeliv.staff.formPrompt";

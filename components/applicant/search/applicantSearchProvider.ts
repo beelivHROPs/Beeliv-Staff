@@ -18,6 +18,7 @@ import { getSavedJobIds } from "@/lib/applicant/saved";
 import type { SearchEntry, SearchGroupDef, SearchProvider } from "@/components/shared/search/types";
 import { FAQS } from "@/components/applicant/HelpBody";
 import { listPublishedFor } from "@/lib/forms/participant-store";
+import { participantFormsNow } from "@/lib/forms/participant-live";
 import { getApplicantJobs } from "@/lib/applicant/jobs";
 import { getProfile, listApplications, listDocuments, listInterviews, listNotifications, markAllNotificationsRead, useIsLiveApplicant } from "@/lib/applicant/service";
 
@@ -105,7 +106,7 @@ export const buildApplicantSearchProvider = (logout: () => void,live=false,realA
       }),
       listApplications().then((rows) => rows.map((a) => ({ id: a.id, group: "applications", title: a.role, subtitle: join(a.company, a.location), href: `/applicant/applications/${a.id}`, icon: Users, status: a.lifecycle === "draft" ? "Draft" : human(a.lifecycle) }))),
       listInterviews().then((rows) => rows.map((i) => ({ id: i.id, group: "interviews", title: i.title, subtitle: i.applicationLabel, href: "/applicant/interviews", icon: CalendarCheck2, status: human(i.status) }))),
-      Promise.resolve(realApplicant ? [] : listPublishedFor("applicants")).then((forms) => forms.map((f) => ({ id: f.id, group: "tests", title: f.title, subtitle: join(f.kind === "appraisal" ? "Appraisal" : "Test", f.clientName), href: `/applicant/tests/${f.id}`, icon: ClipboardList }))),
+      (realApplicant ? participantFormsNow("applicant") : Promise.resolve(listPublishedFor("applicants"))).then((forms) => forms.map((f) => ({ id: f.id, group: "tests", title: f.title, subtitle: join(f.kind === "appraisal" ? "Appraisal" : "Test", f.clientName), href: `/applicant/tests/${f.id}`, icon: ClipboardList }))),
       listDocuments().then((rows) => rows.map((d) => ({ id: d.id, group: "documents", title: d.name, subtitle: d.category === "pre-employment" ? "Pre-employment" : "Application", href: "/applicant/documents", icon: Files, status: human(d.status) }))),
       listNotifications().then((rows) => rows.map((n) => ({ id: n.id, group: "notifications", title: n.title, subtitle: n.detail, href: n.link?.href ?? "/applicant/notifications", icon: Bell, status: n.unread ? "Unread" : undefined }))),
       Promise.resolve(FAQS.map((f, i) => ({ id: `faq-${i}`, group: "help", title: f.q, subtitle: "Help and support", href: "/applicant/help", icon: CircleHelp, keys: f.keywords.split(" ") }))),
