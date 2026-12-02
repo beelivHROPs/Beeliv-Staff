@@ -1,6 +1,7 @@
 "use client";
 
-import { Calendar, MapPin } from "@/components/applicant/icons";
+import { useState } from "react";
+import { Calendar, ChevronDown, MapPin } from "@/components/applicant/icons";
 import { markFor, type GlyphName } from "@/components/shared/icons";
 
 /** Icon direction B: the hospitality mark for each department chip (solid, 20px, same chip size). */
@@ -71,6 +72,14 @@ export function FilterBody({
 }) {
   const fg = "flex flex-col gap-3 border-b border-(--ap-line) py-[18px] last:border-b-0 last:pb-0";
   const h3 = "m-0 text-[15px] font-bold";
+  // Lead 2026-12-02: the chip groups fold away so the panel is never cut short. A group with a selection starts open.
+  const [openGroups, setOpenGroups] = useState<Set<ListKey>>(() => new Set(OPTION_GROUPS.filter((g) => filters[g.key].length > 0).map((g) => g.key)));
+  const flip = (k: ListKey) => setOpenGroups((s) => {
+    const n = new Set(s);
+    if (n.has(k)) n.delete(k);
+    else n.add(k);
+    return n;
+  });
   return (
     <>
       <div className={fg}>
@@ -94,10 +103,22 @@ export function FilterBody({
           />
         </div>
       </div>
-      {OPTION_GROUPS.map((g) => (
-        <div key={g.key} className={fg} role="group" aria-label={g.title}>
-          <h3 className={h3}>{g.title}</h3>
-          <div className="flex flex-wrap gap-2">
+      {OPTION_GROUPS.map((g) => {
+        const isOpen = openGroups.has(g.key);
+        const picked = filters[g.key].length;
+        return (
+        <div key={g.key} className={`${fg} ${isOpen ? "" : "gap-0!"}`} role="group" aria-label={g.title}>
+          <h3 className={h3}>
+            <button type="button" aria-expanded={isOpen} aria-controls={`${idPrefix}-${g.key}`} onClick={() => flip(g.key)}
+              className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 text-left text-[15px] font-bold text-(--ap-ink)">
+              <span className="flex items-center gap-2">
+                {g.title}
+                {picked ? <span className="inline-flex h-[22px] items-center rounded-full bg-[#F8F3FA] px-2 text-[13px] font-semibold text-(--ap-violet) tabular-nums">{picked}</span> : null}
+              </span>
+              <ChevronDown className={`size-[18px] shrink-0 text-(--ap-muted) transition-transform ${isOpen ? "rotate-180" : ""}`} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </h3>
+          <div id={`${idPrefix}-${g.key}`} hidden={!isOpen} className="flex flex-wrap gap-2">
             {g.options.map(({ value, icon: Icon }) => {
               const on = filters[g.key].includes(value);
               return (
@@ -128,7 +149,8 @@ export function FilterBody({
             })}
           </div>
         </div>
-      ))}
+        );
+      })}
     </>
   );
 }
