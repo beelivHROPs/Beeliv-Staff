@@ -32,5 +32,5 @@ export default async function LoginPage({
   const next = safeNextPath(sp.next);
   const s = sp.state;
   const preview = PREVIEWS.find((p) => p === s) ?? null;
-  return <LoginForm jobId={jobId} portal={portal} next={next} preview={preview} jobNotice={notice} />;
+  return <LoginForm jobId={jobId} portal={portal} next={next} preview={preview} jobNotice={sp.closed === "1" ? "Your account is closed. Your applications were withdrawn. To use Beeliv again, contact Beeliv." : notice} />;
 }
