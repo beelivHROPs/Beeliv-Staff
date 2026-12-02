@@ -9,6 +9,8 @@ import { FieldError, useFlagInvalid } from "@/components/applicant/form-feedback
 import { toast } from "@/components/ui/toast";
 import { staffMode } from "@/lib/staff/mode";
 import { requestLeave } from "@/lib/staff/service";
+import { useStaffHome } from "@/lib/staff/hooks";
+import { daysWord, leaveDays, usesAnnualLeave } from "@/lib/shared/leave-types";
 import { ACCEPT, fileProblem, FORMATS } from "../documents/file-rules";
 import { ActionPill, confirmAction } from "../kit";
 import { LEAVE_TYPE_OPTIONS } from "./leave-meta";
@@ -33,6 +35,11 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
   const formRef = useRef<HTMLFormElement>(null);
   const flag = useFlagInvalid(formRef);
   const P = bare ? "lvp" : "lv";
+  // Explains what this request does to the balance. The database decides; HR may still approve more than is left.
+  const balance = useStaffHome().data?.leaveSummary ?? null;
+  const days = leaveDays(start, end);
+  const usage = !usesAnnualLeave(type) ? "Doesn't use your annual leave." : !balance ? "Uses your annual leave." : !days ? `Uses your annual leave. You have ${daysWord(balance.remaining)} left.`
+    : days > balance.remaining ? `Uses ${daysWord(days)} of your annual leave, but you have ${daysWord(balance.remaining)} left.` : `Uses ${daysWord(days)} of your annual leave. ${daysWord(balance.remaining - days)} left after.`;
 
   function pick(f: File | undefined) {
     if (!f) return;
@@ -94,6 +101,7 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
       <Field label="Leave type" htmlFor={`${P}-type`}>
         <SelectMenu id={`${P}-type`} invalid={!!errors.type} describedBy={errors.type ? `${P}-type-err` : undefined} value={type} options={LEAVE_TYPE_OPTIONS} onChange={(v) => { setType(v); setErrors((x) => ({ ...x, type: undefined })); }} placeholder="Select a leave type" />
         <FieldError id={`${P}-type-err`}>{errors.type}</FieldError>
+        {type ? <p className="mt-1.5 text-[14px] text-(--ap-ink-2)" aria-live="polite">{usage}</p> : null}
       </Field>
       <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
         <Field label="Start date" htmlFor={`${P}-start`}>

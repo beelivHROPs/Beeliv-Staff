@@ -10,6 +10,7 @@ import { ChevronRight, CircleAlert, Plus, Sun } from "@/components/applicant/ico
 import { useStaffHome } from "@/lib/staff/hooks";
 import type { LeaveRequest, LeaveStatus } from "@/lib/staff/types";
 import { ActionPill, Disc, LIFT, PASTEL, Ring, Sk, StateCard } from "../kit";
+import { daysWord, leaveDays } from "@/lib/shared/leave-types";
 import { rangeLabel } from "./leave-meta";
 
 const WORD: Record<LeaveStatus, { word: string; dot: string }> = {
@@ -112,7 +113,7 @@ export function LeavePhone({ requests, status, retry, onOpen, onRequest }: { req
                     <Disc icon={Sun} size={46} className="bg-(--ap-tint) shadow-none text-(--ap-violet)" />
                     <span className="min-w-0 flex-1 leading-snug">
                       <b className="block text-[16px] text-(--ap-ink)">{r.type}</b>
-                      <span className="block text-[14px] text-(--ap-ink-2)">{rangeLabel(r)}</span>
+                      <span className="block text-[14px] text-(--ap-ink-2)">{rangeLabel(r)} · {daysWord(leaveDays(r.startDate, r.endDate))}</span>
                       <span className="mt-0.5 flex items-center gap-1.5 text-[14px] font-semibold text-(--ap-ink-2)">
                         <span className={`size-2 rounded-full ${w.dot}`} aria-hidden="true" />
                         {w.word}
