@@ -113,6 +113,19 @@ export function toggleSetting(key: SettingKey): boolean {
   return state[key];
 }
 
+/** Sets choices without flipping them (live: values loaded from, or restored after, a save on Beeliv's server). */
+export function setSettingValues(partial: Partial<ApplicantSettings>) {
+  hydrate(); // keep this device's display choices (larger text, reduce motion)
+  state = { ...state, ...partial };
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Keep in memory only.
+  }
+  applyToDocument(state);
+  emit();
+}
+
 /** Scroll helper that honours the Reduce motion preference (and the OS setting). */
 export function scrollToSection(id: string) {
   const el = document.getElementById(id);
