@@ -11,6 +11,7 @@ import { scrollToSection, setSettingValues, toggleSetting, useApplicantSettings,
 import { closeAccount, saveSettings, setPaused, signOutOthers } from "@/lib/applicant/account-live";
 import { setPausedValue, usePausedAccount } from "@/lib/applicant/account-sync";
 import { authPaths } from "@/lib/auth/portals";
+import { signOut } from "@/lib/auth/service";
 import { confirmAction } from "./ConfirmDialog";
 import { FilterDropdown } from "./FilterTabs";
 import { PageHeading } from "./primitives";
@@ -345,8 +346,10 @@ export function SettingsBody() {
                     setBusy(true);
                     const result = await closeAccount();
                     if (result === "ok") {
-                      // Signed out on the server; a full page load so nothing from the closed account stays on screen.
-                      window.location.assign(authPaths("talent").loginPath);
+                      // Clear this browser's sign-in too (else the closed session lands on "No access"), then a full page load
+                      // to the login page with a plain "account closed" note, so nothing from the closed account stays on screen.
+                      await signOut("talent").catch(() => null);
+                      window.location.assign(`${authPaths("talent").loginPath}?closed=1`);
                       return;
                     }
                     setBusy(false);
