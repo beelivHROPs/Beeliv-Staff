@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Applicant "Tests": list, intro, take and done screens (mock data only).
+ * Applicant "Tests": list, intro, take and done screens. Live: the published applicant tests from the database
+ * (lib/forms/participant-live.ts, docs/contracts/forms.sql); preview: the sample store.
  * Tests are assigned or available from the shared forms store; answers are kept on this device until sent.
  * The applicant never sees a score: a person at Beeliv reads the answers.
  */
@@ -15,6 +16,7 @@ import { ScreenHeading } from "@/components/applicant/applications/shared";
 import { useIsClient } from "@/components/applicant/motion";
 import { useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
 import { getForm, listPublishedFor, useFormsVersion, useHasSent } from "@/lib/forms/participant-store";
+import { useParticipantForms } from "@/lib/forms/participant-live";
 import { estimateMinutes, statusOf, useDraft, type Draft, useDraftsFor, type TakerStatus } from "./taker";
 import { Column, TakeDone, TakeFlow, TakeSkeleton } from "./TakeFlow";
 
@@ -30,14 +32,15 @@ export function TestsListBody() {
   useFormsVersion();
   const { profile } = useApplicantStore();
   const isClient = useIsClient();
-  const live = useIsLiveApplicant(); // real users: no tests exist yet (no sample tests)
-  const tests = live ? [] : listPublishedFor("applicants");
+  const live = useIsLiveApplicant();
+  const lp = useParticipantForms("applicant", live);
+  const tests = live ? lp.forms : listPublishedFor("applicants");
   const drafts = useDraftsFor(profile.id, tests.map((t) => t.id));
 
   return (
     <Column>
       <ScreenHeading title="Tests" />
-      {!isClient ? (
+      {!isClient || !lp.ready ? (
         <TakeSkeleton />
       ) : tests.length === 0 ? (
         <div className={CARD}>
@@ -54,7 +57,7 @@ export function TestsListBody() {
           <ul>
             {tests.map((t, i) => {
               return (
-                <TestRow key={t.id} t={t} draft={drafts[t.id]} first={i === 0} takerId={profile.id} />
+                <TestRow key={t.id} t={t} draft={drafts[t.id]} first={i === 0} takerId={profile.id} sentLive={lp.sent.includes(t.id)} />
               );
             })}
           </ul>
@@ -64,9 +67,9 @@ export function TestsListBody() {
   );
 }
 
-function TestRow({ t, draft, first, takerId }: { t: ReturnType<typeof listPublishedFor>[number]; draft: Draft; first: boolean; takerId: string }) {
-  // Also "Submitted" when the test was sent inside a job application.
-  const sentElsewhere = useHasSent(takerId, t.id);
+function TestRow({ t, draft, first, takerId, sentLive }: { t: ReturnType<typeof listPublishedFor>[number]; draft: Draft; first: boolean; takerId: string; sentLive: boolean }) {
+  // Also "Submitted" when the test was sent inside a job application, or (live) from another device.
+  const sentElsewhere = useHasSent(takerId, t.id) || sentLive;
   const st = STATUS[sentElsewhere ? "submitted" : statusOf(draft)];
   const i = first ? 0 : 1;
   return (
@@ -96,11 +99,12 @@ export function TestIntroBody({ id }: { id: string }) {
   const { profile } = useApplicantStore();
   const isClient = useIsClient();
   const live = useIsLiveApplicant();
-  const form = live ? null : getForm(id);
+  const lp = useParticipantForms("applicant", live);
+  const form = live ? (lp.forms.find((f) => f.id === id) ?? null) : getForm(id);
   const { draft, update } = useDraft(profile.id, id);
-  const sentElsewhere = useHasSent(profile.id, id);
+  const sentElsewhere = useHasSent(profile.id, id) || lp.sent.includes(id);
 
-  if (!isClient) return <TakeSkeleton />;
+  if (!isClient || !lp.ready) return <TakeSkeleton />;
   if (!form) {
     return (
       <Column>
@@ -205,8 +209,9 @@ export function TestDoneBody({ id }: { id: string }) {
   const { profile } = useApplicantStore();
   const isClient = useIsClient();
   const { draft } = useDraft(profile.id, id);
-  const sentElsewhere = useHasSent(profile.id, id);
-  if (!isClient) return <TakeSkeleton />;
+  const lp = useParticipantForms("applicant", useIsLiveApplicant());
+  const sentElsewhere = useHasSent(profile.id, id) || lp.sent.includes(id);
+  if (!isClient || !lp.ready) return <TakeSkeleton />;
 
   if (!draft.submittedAt && !sentElsewhere) {
     return (

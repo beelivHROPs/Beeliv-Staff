@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Staff "Forms": list, take and done screens (mock data only), e.g. the Brunch Lane staff appraisal.
+ * Staff "Forms": list, take and done screens, e.g. the Brunch Lane staff appraisal. Live: the published staff forms from the
+ * database (lib/forms/participant-live.ts, docs/contracts/forms.sql); preview: the sample store.
  * It is a survey: no score, no right or wrong answers. The same take flow as the Applicant tests
  * (components/applicant/tests/TakeFlow), with name, department and email filled in from the signed-in staff profile.
  * The take screen itself is the shared Applicant flow, so its inner buttons keep the Applicant style.
@@ -13,6 +14,8 @@ import { getForm, listPublishedFor, useFormsVersion } from "@/lib/forms/particip
 import { estimateMinutes, statusOf, useDraft, useDraftsFor, type TakerStatus } from "@/components/applicant/tests/taker";
 import { Column, TakeDone, TakeFlow, TakeSkeleton, type TakeAction } from "@/components/applicant/tests/TakeFlow";
 import { useCurrentAssignment, useStaffProfile } from "@/lib/staff/hooks";
+import { staffMode } from "@/lib/staff/mode";
+import { useParticipantForms } from "@/lib/forms/participant-live";
 import { SAMPLE_DEPARTMENTS } from "@/lib/forms/participant-store";
 import type { AnswerValue } from "@/lib/forms/types";
 import type { ParticipantForm } from "@/lib/forms/participant-store";
@@ -34,17 +37,20 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
  * TBD: limit client forms to staff placed with that client once Admin can assign a form to people
  * (the mock Staff assignment is Kalina, not Brunch Lane, so filtering by client would hide the only sample form).
  */
-function useStaffForms(): { forms: ParticipantForm[]; ready: boolean } {
+function useStaffForms(): { forms: ParticipantForm[]; ready: boolean; sent: string[] } {
   useFormsVersion();
+  const live = staffMode() === "live";
+  const lp = useParticipantForms("staff", live);
   // New staff in onboarding have no forms yet (the appraisal fixture belongs to placed staff). Onboarding agreements live on Home.
   const onboarding = useStaffProfile().data?.accountStatus === "onboarding";
-  return { forms: onboarding ? [] : listPublishedFor("staff"), ready: true };
+  if (live) return { forms: lp.forms, ready: lp.ready, sent: lp.sent };
+  return { forms: onboarding ? [] : listPublishedFor("staff"), ready: true, sent: [] };
 }
 
 export function FormsListBody() {
   const { data: profile } = useStaffProfile();
   const isClient = useIsClient();
-  const { forms, ready } = useStaffForms();
+  const { forms, ready, sent } = useStaffForms();
   const drafts = useDraftsFor(profile?.id ?? "", forms.map((f) => f.id));
 
   return (
@@ -59,7 +65,7 @@ export function FormsListBody() {
       ) : (
         <ul className={`${PANEL} overflow-hidden min-[1000px]:grid min-[1000px]:grid-cols-2`} aria-label="Your forms">
           {forms.map((f) => {
-            const s = statusOf(drafts[f.id]);
+            const s = sent.includes(f.id) ? "submitted" : statusOf(drafts[f.id]);
             const w = WORD[s];
             return (
               <li key={f.id} className="border-t border-(--ap-line-2) p-4 first:border-t-0 min-[768px]:p-5 min-[1000px]:[&:nth-child(2)]:border-t-0 min-[1000px]:even:border-l">
@@ -93,7 +99,9 @@ export function FormsListBody() {
 export function FormTakeBody({ id }: { id: string }) {
   const { data: profile } = useStaffProfile();
   const assignment = useCurrentAssignment();
-  const form = getForm(id);
+  const live = staffMode() === "live";
+  const lp = useParticipantForms("staff", live);
+  const form = live ? (lp.forms.find((f) => f.id === id) ?? null) : getForm(id);
   const fullName = profile ? `${profile.firstName} ${profile.lastName}` : "";
   const department = assignment.data?.department ?? "";
   const email = profile?.email ?? "";
@@ -119,7 +127,7 @@ export function FormTakeBody({ id }: { id: string }) {
       backHref="/staff/forms"
       doneHref={`/staff/forms/${id}/done`}
       prefill={prefill}
-      departments={DEPARTMENTS}
+      departments={live ? (department ? [department] : []) : DEPARTMENTS}
       renderAction={renderStaffAction}
     />
   );
@@ -146,9 +154,10 @@ export function FormDoneBody({ id }: { id: string }) {
   const { data: profile } = useStaffProfile();
   const isClient = useIsClient();
   const { draft } = useDraft(profile?.id ?? "", id);
-  if (!isClient || !profile) return <TakeSkeleton />;
+  const lp = useParticipantForms("staff", staffMode() === "live");
+  if (!isClient || !profile || !lp.ready) return <TakeSkeleton />;
 
-  if (!draft.submittedAt) {
+  if (!draft.submittedAt && !lp.sent.includes(id)) {
     return (
       <Column>
         <div className="mt-4">
