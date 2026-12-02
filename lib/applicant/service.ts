@@ -24,6 +24,8 @@
  * useApplicantStore()'s effect. All mutations are client-only no-ops on the
  * server (guarded by `typeof window`).
  */
+import { readSavedProfile, savedPart, writeSavedProfile } from "./profile-live";
+import { toast } from "@/components/ui/toast";
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import { fromApplicant } from "@/lib/notifications/adapters";
 import type { SharedNotification } from "@/lib/notifications/types";
@@ -110,6 +112,7 @@ export function enterLive(seed: LiveApplicantSeed, snapshot: MockState) {
   state = snapshot;
   void refreshLiveApplications();
   void refreshLiveInterviews();
+  void refreshLiveProfile();
 }
 export function isLiveApplicant(): boolean {
   return live !== null;
@@ -508,7 +511,19 @@ export async function getProfile(): Promise<ApplicantProfile> {
 export async function saveProfile(partial: Partial<ApplicantProfile>): Promise<ApplicantProfile> {
   const profile = { ...state.profile, ...partial };
   setState({ ...state, profile });
+  // Live: kept on Beeliv's server, so it survives a refresh and another device. The screen updates at once; a failed save says so.
+  const patch = savedPart(partial);
+  if (live && Object.keys(patch).length) {
+    const saved = await writeSavedProfile(patch);
+    if (!saved) toast.add({ title: "Your profile wasn't saved", description: "Check your connection and try again.", type: "error" });
+  }
   return profile;
+}
+
+/** Live: loads the saved profile into the store once, on sign-in. */
+async function refreshLiveProfile(): Promise<void> {
+  const saved = await readSavedProfile();
+  if (saved && Object.keys(saved).length) setState({ ...state, profile: { ...state.profile, ...saved } });
 }
 
 /** Real, computed completeness — not a hardcoded percentage. */
