@@ -34,7 +34,7 @@ function toForm(v: unknown): ParticipantForm {
   const f = rec(v);
   return {
     id: str(f.id), version: Number(f.version) || 1, kind: f.kind === "appraisal" ? "appraisal" : "test", title: str(f.title), description: str(f.description),
-    clientName: str(f.clientName) || undefined, audience: f.audience === "staff" ? "staff" : "applicants",
+    clientName: str(f.clientName) || undefined, jobTitle: str(f.vacancyTitle) || undefined, audience: f.audience === "staff" ? "staff" : "applicants",
     timeLimitMinutes: typeof f.timeLimitMinutes === "number" ? f.timeLimitMinutes : null, attemptsAllowed: 1,
     questions: (Array.isArray(f.questions) ? f.questions : []) as ParticipantForm["questions"],
   };
