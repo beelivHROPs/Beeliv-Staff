@@ -11,15 +11,14 @@
  */
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useId, useMemo, useRef, useState } from "react";
-import { FieldError, useFlagInvalid } from "./form-feedback";
-import { ArrowRight, BriefcaseBusiness, CalendarCheck2, ChevronDown, Files, Mail, MapPin, Phone, type LucideIcon } from "@/components/applicant/icons";
+import { useId, useMemo, useState } from "react";
+import { supportChat, useSupportChat } from "@/lib/shared/support-chat";
+import { ArrowRight, BriefcaseBusiness, CalendarCheck2, ChevronDown, Files, Mail, MapPin, MessageSquareText, Phone, type LucideIcon } from "@/components/applicant/icons";
 import { SearchBar } from "@/components/shared/search/SearchCard";
 import { CONTACT_INFO } from "@/lib/public-site/contact-content";
 import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import { PageHeading } from "./primitives";
 import { SectionCard } from "./SectionCard";
-import { SelectMenu } from "./SelectMenu";
 
 export type Faq = { q: string; a: React.ReactNode; keywords: string };
 
@@ -107,7 +106,6 @@ export const FAQS: Faq[] = [
   },
 ];
 
-const TOPICS = ["My application", "Documents", "Interviews", "My account", "Something else"];
 
 export function HelpBody() {
   const [query, setQuery] = useState("");
@@ -139,7 +137,7 @@ export function HelpBody() {
               ))}
             </ul>
           ) : (
-            <p className="ap-sm py-3">No answers match that. Try another word, or message us below.</p>
+            <p className="ap-sm py-3">No answers match that. Try another word, or message us.</p>
           )}
         </SectionCard>
 
@@ -225,48 +223,23 @@ function ContactRow({ href, icon: Icon, label, value }: { href?: string; icon: L
   );
 }
 
-/** Opens the applicant's email app with the message pre-filled (no backend needed). */
+/** Messages to Beeliv happen in the chat panel (support-chat.sql): this card opens it. */
 function MessageCard() {
-  const [topic, setTopic] = useState("");
-  const [msg, setMsg] = useState("");
-  const ready = topic && msg.trim().length > 4;
-  const [tried, setTried] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const flag = useFlagInvalid(boxRef);
-  const topicBad = tried && !topic;
-  const msgBad = tried && msg.trim().length <= 4;
-  const href = `${CONTACT_INFO.email.href}?subject=${encodeURIComponent(`Applicant support: ${topic}`)}&body=${encodeURIComponent(msg.trim())}`;
+  const chat = useSupportChat();
+  const open = (chat.items ?? []).filter((c) => c.status !== "closed").length;
   return (
-    <SectionCard id="h-message" title="Send a message" aside>
-      <div ref={boxRef} className="flex flex-col gap-3.5">
-        <div data-ap-field className="flex flex-col gap-1.5">
-          <label htmlFor="h-topic" className="text-sm font-semibold text-(--ap-ink-2)">
-            What&apos;s it about?
-          </label>
-          <SelectMenu id="h-topic" placeholder="Choose a topic" value={topic} options={TOPICS} onChange={setTopic} invalid={topicBad} describedBy={topicBad ? "h-topic-err" : undefined} />
-          <FieldError id="h-topic-err">{topicBad ? "Choose what your message is about." : null}</FieldError>
-        </div>
-        <div data-ap-field className="flex flex-col gap-1.5">
-          <label htmlFor="h-msg" className="text-sm font-semibold text-(--ap-ink-2)">
-            Your message
-          </label>
-          <textarea id="h-msg" className="ap-input" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Tell us what you need help with" maxLength={1000} aria-invalid={msgBad ? true : undefined} aria-describedby={msgBad ? "h-msg-err" : undefined} />
-          <FieldError id="h-msg-err">{msgBad ? "Write a few words about what you need." : null}</FieldError>
-        </div>
-        <a
-          href={ready ? href : undefined}
-          onClick={(e) => {
-            if (ready) return;
-            e.preventDefault();
-            setTried(true);
-            flag();
-          }}
-          className="ap-btn ap-btn-p ap-btn-hero text-white!"
-        >
-          <Mail className="size-[18px]" aria-hidden="true" />
-          Send via email
-        </a>
-        <p className="ap-sm">This opens your email app with your message ready to send to {CONTACT_INFO.email.value}.</p>
+    <SectionCard id="h-message" title="Message Beeliv" aside>
+      <div className="flex flex-col gap-3.5">
+        <p className="ap-sm">Write to the Beeliv team here. Their reply comes back in the same chat, and you get a notification.</p>
+        <button type="button" onClick={() => supportChat.openNew()} className="ap-btn ap-btn-p ap-btn-hero text-white!">
+          <MessageSquareText className="size-[18px]" aria-hidden="true" />
+          Message Beeliv
+        </button>
+        {open ? (
+          <button type="button" onClick={() => supportChat.openHome()} className="self-start text-[14px] font-bold text-(--ap-violet) underline-offset-4 hover:underline">
+            {open} open {open === 1 ? "message" : "messages"} · View
+          </button>
+        ) : null}
       </div>
     </SectionCard>
   );

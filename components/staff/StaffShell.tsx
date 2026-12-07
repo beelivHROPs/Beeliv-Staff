@@ -40,6 +40,7 @@ import { markNotificationRead } from "@/lib/staff/service";
 import { useLiveNotifications } from "@/lib/notifications/live";
 import type { SharedNotification } from "@/lib/notifications/types";
 import { staffMode } from "@/lib/staff/mode";
+import { TalentSupportChat } from "@/components/applicant/support/TalentSupportChat";
 import { useTodayAttendance, useCurrentAssignment, useEntitlements, useNavCounts, useNotifications, useStaffProfile } from "@/lib/staff/hooks";
 import type { AccountStatus, StaffProfile } from "@/lib/staff/types";
 import { HomeGate } from "./home/HomeStates";
@@ -109,6 +110,8 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
 
         {/* Taking a form is a focused flow: its own sticky Previous/Next bar sits at the bottom, so the bottom bar steps aside. */}
         {/^\/staff\/forms\/[^/]+$/.test(pathname) ? null : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts ?? {}} profile={profile} />}
+        {/* Support chat for active staff (components/shared/support-chat); not while a form is being taken. */}
+        {gated || /^\/staff\/forms\/[^/]+$/.test(pathname) ? null : <TalentSupportChat side="staff" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />
         <StaffConfirmHost />
         <StaffPreloaderHost />
