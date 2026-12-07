@@ -10,7 +10,8 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useId, useMemo, useState } from "react";
-import { ChevronDown, Mail, MapPin, Phone } from "@/components/applicant/icons";
+import { ChevronDown, Mail, MapPin, MessageSquareText, Phone } from "@/components/applicant/icons";
+import { supportChat, useSupportChat } from "@/lib/shared/support-chat";
 import { SearchBar } from "@/components/shared/search/SearchCard";
 import { PilotLink } from "@/components/shared/PilotLink";
 import { CONTACT_INFO } from "@/lib/public-site/contact-content";
@@ -67,6 +68,8 @@ export function HelpBody() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(FAQS[0].q);
   const { data: assignment } = useCurrentAssignment();
+  const chat = useSupportChat();
+  const openCount = (chat.items ?? []).filter((c) => c.status !== "closed").length;
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? FAQS.filter((f) => `${f.q} ${f.keywords}`.toLowerCase().includes(q)) : FAQS;
@@ -82,7 +85,10 @@ export function HelpBody() {
         <h2 className="mt-3 text-[28px] leading-[1.1] font-bold min-[768px]:text-[34px]">How can we help?</h2>
         <p className="mt-2 max-w-[52ch] text-[16px] text-white/85">Search the answers below, or reach the Beeliv team directly.</p>
         <SearchBar className="mt-5 max-w-[560px]" search={{ value: query, onChange: setQuery, label: "Search help", placeholder: "Search help, e.g. leave, documents" }} />
-        <div className="mt-5 flex flex-col gap-3 min-[560px]:flex-row">
+        <div className="mt-5 flex flex-col gap-3 min-[560px]:flex-row min-[560px]:flex-wrap">
+          <ActionPill onClick={() => supportChat.openNew()} icon={MessageSquareText} variant="outline" fit className="bg-[#c9ad73]! text-[#1b1340]! shadow-none! max-[559px]:w-full">
+            Message Beeliv
+          </ActionPill>
           <ActionPill href={CONTACT_INFO.phone.href} icon={Phone} fit className="max-[559px]:w-full">
             Call {CONTACT_INFO.phone.value}
           </ActionPill>
@@ -90,6 +96,11 @@ export function HelpBody() {
             Email us
           </ActionPill>
         </div>
+        {openCount ? (
+          <button type="button" onClick={() => supportChat.openHome()} className="relative mt-3 text-[15px] font-bold text-white underline underline-offset-4">
+            {openCount} open {openCount === 1 ? "message" : "messages"} · View
+          </button>
+        ) : null}
       </section>
 
       <div className="grid grid-cols-1 items-start gap-5 min-[1000px]:grid-cols-[minmax(0,1fr)_360px]">
@@ -101,7 +112,7 @@ export function HelpBody() {
               ))}
             </ul>
           ) : (
-            <p className="py-3 text-[16px] text-(--ap-muted)">No answers match that. Try another word, or contact Beeliv.</p>
+            <p className="py-3 text-[16px] text-(--ap-muted)">No answers match that. Try another word, or message Beeliv.</p>
           )}
         </Panel>
 

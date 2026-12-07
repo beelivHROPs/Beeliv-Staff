@@ -44,6 +44,7 @@ import { Avatar } from "./primitives";
 import { TopbarLink, topbarCircle } from "@/components/shared/mobile/TopbarButton";
 import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/components/shared/mobile/TopbarFrame";
 import { BottomNavBar, BottomNavButton, BottomNavLink } from "./BottomNav";
+import { TalentSupportChat } from "./support/TalentSupportChat";
 import { AccountSheet } from "./AccountMenu";
 import { appliedAttentionCount } from "./applied-attention";
 import { useInterviewRequests } from "@/lib/bridge/interview-requests";
@@ -124,6 +125,8 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
       )}
 
       {!FOCUSED_FLOW.test(pathname) && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />}
+      {/* Support chat: corner button on every page except focused flows (components/shared/support-chat). */}
+      {!FOCUSED_FLOW.test(pathname) && <TalentSupportChat side="applicant" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
       <ConfirmHost />
       <PreloaderHost />
     </div>
