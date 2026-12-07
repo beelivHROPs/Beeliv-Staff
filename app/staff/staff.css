@@ -16,6 +16,10 @@
 html.staff-app .applicant-shell {
   --ap-violet: #4f3aa8;
   --ap-violet-2: #6954c8;
+  /* Info status in this app's own colour (status system 2026-12-07). */
+  --ap-info: #292052;
+  --ap-info-bg: color-mix(in srgb, #4f3aa8 20%, #fff);
+  --ap-info-dot: #4f3aa8;
   --ap-plum: #292052;
   --ap-plum-2: #1d1640;
   --ap-gradient: linear-gradient(135deg, #6954c8 0%, #4f3aa8 55%, #292052 100%);
@@ -138,14 +142,21 @@ html[data-staff-theme="dark"] .applicant-shell {
   --ap-lilac: #373060;
   --ap-line: #41396a;
   --ap-line-2: #332c58;
-  --ap-ok: #6ee7a0;
-  --ap-ok-bg: #1b4634;
-  --ap-warn: #f6cf6e;
-  --ap-warn-bg: #4a3a1a;
-  --ap-rose: #ff8da1;
-  --ap-rose-bg: #4d2236;
-  --ap-info: #a8d0ff;
-  --ap-info-bg: #1f3563;
+  --ap-ok: #86efac;
+  --ap-ok-bg: #0f3d24;
+  --ap-ok-dot: #22c55e;
+  --ap-warn: #fcd34d;
+  --ap-warn-bg: #3d2e05;
+  --ap-warn-dot: #f59e0b;
+  --ap-rose: #fda4af;
+  --ap-rose-bg: #4a1020;
+  --ap-rose-dot: #f43f5e;
+  --ap-info: var(--ap-violet);
+  --ap-info-bg: color-mix(in srgb, var(--ap-violet) 18%, var(--ap-bg));
+  --ap-info-dot: var(--ap-violet);
+  --ap-mute: #cfc9d9;
+  --ap-mute-bg: #2a2633;
+  --ap-mute-dot: #8a8494;
   --ap-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
   background: var(--ap-bg);
   color: var(--ap-ink);
