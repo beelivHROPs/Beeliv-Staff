@@ -9,6 +9,7 @@ import { setStaffDark, useStaffDark } from "@/lib/staff/theme";
 import { staffMode } from "@/lib/staff/mode";
 import { authPaths } from "@/lib/auth/portals";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
+import { AccountSecurityActions } from "@/components/shared/AccountSecurityActions";
 import { AlwaysSent } from "@/components/shared/AlwaysSent";
 import { isRequired } from "@/lib/notifications/catalog";
 import { STAFF_KIND } from "@/lib/notifications/adapters";
@@ -158,7 +159,7 @@ export function SettingsBody() {
             )}
           </Row>
           {live ? <p className="ap-sm -mt-1 pb-3.5">To change your sign-in email, contact Beeliv HR.</p> : null}
-          <Row title="Password" detail={live ? "One password for everything you do with Beeliv. We'll email you a link to set a new one." : "One password for everything you do with Beeliv"}>
+          {live ? null : (<Row title="Password" detail="One password for everything you do with Beeliv">
             {live ? (
               <ActionPill href={authPaths("staff").forgotPath} variant="outline" compact arrow={false} ariaLabel="Change password">
                 Change
@@ -168,10 +169,12 @@ export function SettingsBody() {
                 Change
               </ActionPill>
             )}
-          </Row>
+          </Row>)}
         </Panel>
 
-        <Panel id="s-out" title="Sign out">
+        {/* Live: password change, devices signed in, last sign-in and Sign out (docs/contracts/account-security.sql). */}
+        {live ? <div className="min-[1000px]:col-span-1"><AccountSecurityActions app="talent" onSignOut={signOut} /></div> : null}
+        {live ? null : <Panel id="s-out" title="Sign out">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="ap-sm flex min-w-0 flex-1 items-start gap-2">
               <LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -181,7 +184,7 @@ export function SettingsBody() {
               Sign out
             </ActionPill>
           </div>
-        </Panel>
+        </Panel>}
       </div>
     </div>
   );
