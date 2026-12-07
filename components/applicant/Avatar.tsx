@@ -7,10 +7,11 @@
  */
 import { useId } from "react";
 import Image from "next/image";
-import { PERSON_SVG, useAvatarState, withUniqueIds } from "@/lib/applicant/avatar";
+import { PERSON_SVG, withUniqueIds } from "@/lib/applicant/avatar";
+import { useApplicantPhoto } from "@/lib/applicant/own-photo";
 
 export function Avatar({ size = 38, className }: { size?: number; className?: string }) {
-  const { photo } = useAvatarState();
+  const photo = useApplicantPhoto();
   const uid = useId();
   return (
     <span

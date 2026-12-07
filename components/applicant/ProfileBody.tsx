@@ -21,8 +21,9 @@ import {
 } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
 import { readAndResize, chooseAvatar, personaNames, setAvatarPhoto, useAvatarState } from "@/lib/applicant/avatar";
+import { removeApplicantPhoto, uploadApplicantPhoto, useApplicantPhoto } from "@/lib/applicant/own-photo";
 import { GENDER_OPTIONS, NIGERIAN_STATES, SALARY_BANDS, SKILL_CATEGORIES } from "@/lib/applicant/reference-data";
-import { computeProfileCompleteness, saveProfile, useApplicantStore, useApplicantNames } from "@/lib/applicant/service";
+import { computeProfileCompleteness, saveProfile, useApplicantStore, useApplicantNames, useIsLiveApplicant } from "@/lib/applicant/service";
 import { scrollToSection } from "@/lib/applicant/settings";
 import type { ApplicantProfile, EmploymentEntry } from "@/lib/applicant/types";
 import { formatIsoLabel, monthLabelToIso } from "@/lib/applicant/documentation";
@@ -74,7 +75,9 @@ export function ProfileBody() {
   const store = useApplicantStore();
   const { profile } = store;
   const isNew = store.mode === "new";
-  const { photo, gender } = useAvatarState();
+  const { gender } = useAvatarState();
+  const photo = useApplicantPhoto();
+  const live = useIsLiveApplicant();
   const names = useApplicantNames(gender);
   const completeness = computeProfileCompleteness(profile, store.documents);
   const [editing, setEditing] = useState<string | null>(null);
@@ -104,6 +107,12 @@ export function ProfileBody() {
     }
     if (file.size > 8 * 1024 * 1024) {
       toast.add({ title: "That photo is over 8 MB", type: "error" });
+      return;
+    }
+    if (live) {
+      // Real applicant: saved on Beeliv's server (never only in this browser), so it shows on every device and to Beeliv.
+      const problem = await uploadApplicantPhoto(file);
+      toast.add(problem ? { title: problem, type: "error" } : { title: "Profile photo updated", type: "success" });
       return;
     }
     try {
@@ -173,7 +182,9 @@ export function ProfileBody() {
             cancelLabel: "Keep photo",
           });
           if (!ok) return;
-          chooseAvatar("f");
+          if (live) {
+            if (!(await removeApplicantPhoto())) return void toast.add({ title: "Your photo was not removed. Please try again.", type: "error" });
+          } else chooseAvatar("f");
           toast.add({ title: "Photo removed" });
         }}
       />
