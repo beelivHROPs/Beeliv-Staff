@@ -79,7 +79,7 @@ function TestRow({ t, draft, first, takerId, sentLive }: { t: ReturnType<typeof 
                     <span className="min-w-0 flex-1">
                       <b className="block text-[17px] leading-snug">{t.title}</b>
                       <span className="mt-0.5 block text-[14px] text-(--ap-muted)">
-                        {plural(t.questions.length, "question")} · about {plural(estimateMinutes(t), "minute")}
+                        {t.jobTitle ? `For your ${t.jobTitle} application · ` : ""}{plural(t.questions.length, "question")} · about {plural(estimateMinutes(t), "minute")}
                       </span>
                       <span className="mt-2 inline-flex min-[640px]:hidden">
                         <Chip tone={st.tone}>{st.label}</Chip>
@@ -161,6 +161,7 @@ export function TestIntroBody({ id }: { id: string }) {
       <section className={`${CARD} mt-1`}>
         <Chip tone={STATUS[status].tone}>{STATUS[status].label}</Chip>
         <h1 className={`${DETAIL_TITLE} mt-3`}>{form.title}</h1>
+        {form.jobTitle ? <p className="mt-1 text-[14px] font-semibold text-(--ap-ink-2)">For your {form.jobTitle} application</p> : null}
         <p className="mt-2 text-[16px] leading-relaxed text-(--ap-muted)">{form.description}</p>
 
         {status === "submitted" ? (

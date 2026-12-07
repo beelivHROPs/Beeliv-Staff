@@ -25,6 +25,8 @@ export interface ParticipantForm {
   description: string;
   /** Client name for client-specific forms (e.g. an outlet's staff appraisal). */
   clientName?: string;
+  /** Set when HR tied this test to one job: only that job's applicants receive it. */
+  jobTitle?: string;
   audience: "applicants" | "staff";
   timeLimitMinutes: number | null;
   attemptsAllowed: number;
