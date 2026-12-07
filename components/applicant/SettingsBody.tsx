@@ -9,6 +9,8 @@ import { AlwaysSent } from "@/components/shared/AlwaysSent";
 import { setJobAlert, useJobAlert } from "./jobs/alert-store";
 import { scrollToSection, setSettingValues, toggleSetting, useApplicantSettings, type SettingKey } from "@/lib/applicant/settings";
 import { closeAccount, saveSettings, setPaused, signOutOthers } from "@/lib/applicant/account-live";
+import { AccountSecurityActions } from "@/components/shared/AccountSecurityActions";
+import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { setPausedValue, usePausedAccount } from "@/lib/applicant/account-sync";
 import { authPaths } from "@/lib/auth/portals";
 import { signOut } from "@/lib/auth/service";
@@ -78,6 +80,7 @@ export function SettingsBody() {
   const jobAlert = useJobAlert();
   const email = useApplicantNames(gender).email;
   const live = useIsLiveApplicant();
+  const appSignOut = usePortalSignOut("talent", { title: "Sign out of Beeliv?", description: "You'll be signed out on this device.", confirmLabel: "Sign out", cancelLabel: "Stay signed in" });
   const store = useApplicantStore();
   const paused = usePausedAccount();
   const [busy, setBusy] = useState(false);
@@ -178,18 +181,18 @@ export function SettingsBody() {
                 Change
               </button>
             </Row>
-            <Row title="Password" detail={live ? "We email you a link to set a new password" : "Last changed 3 months ago"}>
+            {live ? null : (<Row title="Password" detail="Last changed 3 months ago">
               <button type="button" onClick={() => (live ? window.location.assign(authPaths("talent").forgotPath) : preview("Password reset"))} className="ap-btn ap-btn-o ap-btn-sm">
                 Change
               </button>
-            </Row>
+            </Row>)}
             {/* Live: hidden until applicant two-step sign-in exists (a switch that did nothing would mislead). */}
             {live ? null : (
               <Row title="Two-step verification" detail="Ask for a code when you sign in on a new device">
                 {sw("twofa", "Two-step verification")}
               </Row>
             )}
-            <Row title="Active sessions" detail={live ? "Sign out every other phone or browser. This device stays signed in." : "Chrome on Windows · Abuja · this device"}>
+            {live ? null : (<Row title="Active sessions" detail="Chrome on Windows · Abuja · this device">
               <button type="button" onClick={async () => {
                   if (
                     await confirmAction({
@@ -208,8 +211,10 @@ export function SettingsBody() {
                 }} className="ap-hit shrink-0 text-sm font-bold whitespace-nowrap text-(--ap-violet) hover:text-(--ap-plum) max-[1100px]:min-h-9">
                 Sign out others
               </button>
-            </Row>
+            </Row>)}
           </SectionCard>
+          {/* Live: password change, devices signed in and last sign-in (docs/contracts/account-security.sql). */}
+          {live ? <AccountSecurityActions app="talent" onSignOut={() => void appSignOut()} /> : null}
 
           <SectionCard id="s-notif" title="Notifications">
             <p className="ap-sm mb-1">Beeliv contacts you by email, and in the app. We do not use SMS or WhatsApp.</p>
