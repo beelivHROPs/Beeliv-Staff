@@ -28,7 +28,8 @@ import { applicantFileKey } from "@/lib/demo-files/keys";
 import { useDemoFileMeta, useDemoFilesEnabled } from "@/lib/demo-files/hooks";
 import { downloadDemoFile, formatBytes } from "@/lib/demo-files/store";
 import { DOCUMENT_TYPES, documentTypeOf, type DocumentTypeInfo } from "@/lib/applicant/reference-data";
-import { addOptionalDocument, fulfilPreEmploymentDocument, replaceDocumentFile, useApplicantStore } from "@/lib/applicant/service";
+import { addOptionalDocument, fulfilPreEmploymentDocument, replaceDocumentFile, useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
+import { LiveDocuments } from "./LiveDocuments";
 import { formatDate, formatDueLabel, formatRelativePast } from "@/lib/applicant/time";
 import type { ApplicantDocument, DocumentTypeKey } from "@/lib/applicant/types";
 import { confirmAction } from "./ConfirmDialog";
@@ -48,6 +49,7 @@ const newDocId = (type: string) => `doc-${type}-${Date.now()}`;
 
 export function DocumentsBody() {
   const store = useApplicantStore();
+  const live = useIsLiveApplicant();
   // "Requested by Beeliv" = pre-employment items tied to an application. Optional
   // documents the applicant added themselves (e.g. "Other supporting documents")
   // sit in the stored list even when their category is pre-employment.
@@ -70,6 +72,8 @@ export function DocumentsBody() {
   const verifiedCount = applicationDocs.filter((d) => d.status === "verified").length;
   const inReviewCount = applicationDocs.filter((d) => d.status === "pending-review").length;
 
+  // Real applicant: the server's own copies (never a browser-only list).
+  if (live) return <LiveDocuments />;
   if (store.documents.length === 0) {
     return (
       <div>
