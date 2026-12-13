@@ -8,7 +8,8 @@
  * The take screen itself is the shared Applicant flow, so its inner buttons keep the Applicant style.
  */
 import { useMemo } from "react";
-import { Check, FileCheck2 } from "@/components/applicant/icons";
+import Link from "next/link";
+import { ArrowRight, Check, FileCheck2 } from "@/components/applicant/icons";
 import { useIsClient } from "@/components/applicant/motion";
 import { getForm, listPublishedFor, useFormsVersion } from "@/lib/forms/participant-store";
 import { estimateMinutes, statusOf, useDraft, useDraftsFor, type TakerStatus } from "@/components/applicant/tests/taker";
@@ -55,7 +56,10 @@ export function FormsListBody() {
 
   return (
     <div className="flex w-full flex-col gap-5 pt-2 pb-2">
-      <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink) max-[767px]:sr-only">Forms</h1>
+      <header className="max-[767px]:sr-only">
+        <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink)">Forms</h1>
+        <p className="mt-1 text-[15px] text-(--ap-muted)">Short forms from Beeliv. Most take under 10 minutes.</p>
+      </header>
       {!isClient || !ready || !profile ? (
         <div aria-busy="true" aria-label="Loading your forms">
           <Sk className="h-[190px]" />
@@ -63,7 +67,10 @@ export function FormsListBody() {
       ) : forms.length === 0 ? (
         <StateCard icon={FileCheck2} title="No forms right now" text="When Beeliv or your outlet asks you to fill in a form, such as a staff survey, it will show up here." />
       ) : (
-        <ul className={`${PANEL} overflow-hidden min-[1000px]:grid min-[1000px]:grid-cols-2`} aria-label="Your forms">
+        <>
+        {/* Desktop (prototype DK_SForms): To do and Done side by side. */}
+        <DeskForms forms={forms} isDone={(id) => sent.includes(id) || statusOf(drafts[id]) === "submitted"} />
+        <ul className={`${PANEL} overflow-hidden min-[1000px]:hidden`} aria-label="Your forms">
           {forms.map((f) => {
             const s = sent.includes(f.id) ? "submitted" : statusOf(drafts[f.id]);
             const w = WORD[s];
@@ -91,7 +98,70 @@ export function FormsListBody() {
             );
           })}
         </ul>
+        </>
       )}
+    </div>
+  );
+}
+
+function DeskForms({ forms, isDone }: { forms: ParticipantForm[]; isDone: (id: string) => boolean }) {
+  const todo = forms.filter((f) => !isDone(f.id));
+  const done = forms.filter((f) => isDone(f.id));
+  const head = (t: string, n: number) => (
+    <h2 className="border-b border-(--ap-line-2) px-6 py-4 text-[17px] font-bold text-(--ap-ink)">
+      {t} <span className="text-[13px] font-semibold text-(--ap-muted)">{n}</span>
+    </h2>
+  );
+  return (
+    <div className="hidden grid-cols-2 items-start gap-5 min-[1000px]:grid">
+      <section aria-label="To do" className={`${PANEL} overflow-hidden`}>
+        {head("To do", todo.length)}
+        {todo.length === 0 ? (
+          <p className="px-6 py-5 text-[15px] text-(--ap-muted)">Nothing to fill in right now.</p>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {todo.map((f) => (
+              <li key={f.id} className="flex items-center gap-4 border-t border-(--ap-line-2) px-6 py-4 first:border-t-0">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#f8edc9] text-[#7a5d1e]">
+                  <FileCheck2 className="size-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 leading-snug">
+                  <b className="block truncate text-[16px] text-(--ap-ink)">{f.title}</b>
+                  <span className="text-[13.5px] text-(--ap-muted)">
+                    {plural(f.questions.length, "question")} · about {plural(estimateMinutes(f), "minute")}
+                  </span>
+                </span>
+                <Link href={`/staff/forms/${f.id}`} aria-label={`Start: ${f.title}`} className="inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-1.5 pl-5 text-[15px] font-extrabold text-white!">
+                  Start
+                  <span className="flex size-8 items-center justify-center rounded-full bg-white/18">
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section aria-label="Done" className={`${PANEL} overflow-hidden`}>
+        {head("Done", done.length)}
+        {done.length === 0 ? (
+          <p className="px-6 py-5 text-[15px] text-(--ap-muted)">Forms you send show here.</p>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {done.map((f) => (
+              <li key={f.id}>
+                <Link href={`/staff/forms/${f.id}/done`} className="flex items-center gap-4 border-t border-(--ap-line-2) px-6 py-4 hover:bg-(--ap-tint-soft)">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#dcf1e4] text-[#1d6b3f]">
+                    <Check className="size-5" aria-hidden="true" />
+                  </span>
+                  <b className="min-w-0 flex-1 truncate text-[16px] text-(--ap-ink)">{f.title}</b>
+                  <Dot tone="ok">Sent</Dot>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

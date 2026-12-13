@@ -4,8 +4,8 @@ import { saveProfile, useApplicantStore } from "@/lib/applicant/service";
 import { PhotoSourceDialog } from "@/components/shared/PhotoSourceDialog";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Camera, Check, Files, LockKeyhole, Pencil, Settings } from "@/components/applicant/icons";
-import { ActionPill, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, confirmAction } from "../kit";
+import { ArrowRight, Camera, Check, Files, LockKeyhole, Pencil, Plus, Settings } from "@/components/applicant/icons";
+import { ActionPill, Facts, HERO_SURFACE, HeroDeco, PANEL, Panel, Ring, Sk, confirmAction } from "../kit";
 import { PhoneInput } from "@/components/applicant/form-fields";
 import { formatPhone, isValidPhone } from "@/lib/phone/phone";
 import { useFlagInvalid } from "@/components/applicant/form-feedback";
@@ -19,7 +19,7 @@ import type { AccountStatus, StaffAssignment, StaffProfile } from "@/lib/staff/t
 import { ErrorPanel } from "../ErrorPanel";
 import { StaffAvatar } from "../StaffAvatar";
 import { withStaffPreloader } from "../StaffPreloader";
-import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard } from "./DetailsSections";
+import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard, openProfileSection } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { getOwnProfilePhotoState, sendLiveStaffDocument, type OwnPhotoState } from "@/lib/staff/document-transport";
@@ -225,6 +225,7 @@ export function ProfileBody() {
   const talent = useApplicantStore().profile;
   const personal = usePersonalDetails();
   const sensitive = useSensitiveStatus();
+  const assignment = useCurrentAssignment();
   // Live mode never borrows from the Applicant store (it is preview data there): only what the server returned is shown.
   const live = staffMode() === "live";
   const profile = staffProfile ? (live ? staffProfile : { ...staffProfile, preferredName: staffProfile.preferredName !== null ? staffProfile.preferredName : talent.preferredName || null, phone: staffProfile.phone !== null ? staffProfile.phone : talent.phone || null }) : staffProfile;
@@ -238,24 +239,51 @@ export function ProfileBody() {
     );
 
   const fullName = `${profile.firstName} ${profile.lastName}`;
+  const a = assignment.data ?? null;
+  // What is still missing (the same checks as each section's own "Add"): drives the hero ring and "To finish".
+  const todo = sensitive.data && personal.data ? (() => {
+    const items = [
+      { id: "identity", title: "Identity (NIN)", sub: "Encrypted · only Beeliv HR sees it", done: sensitive.data.nin.state !== "empty" },
+      { id: "banking", title: "Bank details", sub: "So you get paid on time", done: sensitive.data.bank.state !== "empty" },
+      { id: "personal", title: "Personal details", sub: "Birthday, address, state of origin", done: [personal.data.sex, personal.data.birthday, personal.data.homeAddress, personal.data.stateOfOrigin].some((v) => !!v) },
+      { id: "accessibility", title: "Physical challenge", sub: "Private · only Beeliv HR", done: sensitive.data.accessibility.state !== "empty" },
+    ];
+    return { total: items.length, done: items.filter((i) => i.done).length, left: items.filter((i) => !i.done) };
+  })() : null;
   const [statusText, statusTone] = STATUS_LABEL[profile.accountStatus];
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2">
+      {/* Prototype DK_SProfile: full name, role line, chips, and how complete the profile is. */}
       <section aria-label="Your profile" className={`${HERO_SURFACE} flex items-center gap-4 p-5 min-[768px]:gap-6 min-[768px]:p-7`}>
         <HeroDeco />
         <PhotoControl name={fullName} avatarUrl={profile.avatarUrl} />
         <div className="min-w-0 flex-1 leading-snug">
-          <h1 className="text-[26px] leading-tight font-bold wrap-anywhere min-[768px]:text-[32px]">{profile.preferredName || fullName}</h1>
-          <p className="text-[16px] text-white/85">{profile.roleLabel}</p>
+          <h1 className="text-[26px] leading-tight font-bold wrap-anywhere min-[768px]:text-[32px]">{fullName}</h1>
+          <p className="text-[16px] text-white/85">{a ? [a.role, a.department, a.client.name].filter(Boolean).join(" · ") : profile.roleLabel}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[14px] font-semibold">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/16 px-3 py-1">
               <span className={`size-2 rounded-full ${statusTone === "ok" ? "bg-[#7fe0a8]" : "bg-[#e8d9a8]"}`} aria-hidden="true" />
               {statusText}
             </span>
             <span className="rounded-full bg-white/16 px-3 py-1 tabular-nums">{profile.staffId}</span>
+            {a?.startDate ? <span className="rounded-full bg-white/16 px-3 py-1 tabular-nums">Since {new Date(`${a.startDate}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</span> : null}
           </div>
         </div>
+        {todo ? (
+          <div className="hidden items-center gap-4 border-l border-white/15 pl-7 min-[1000px]:flex">
+            <Ring value={todo.done / todo.total} size={88} stroke={8} track="rgba(255,255,255,.18)" arc="#e8d9a8" label={`${Math.round((todo.done / todo.total) * 100)}% done`}>
+              <span className="text-center leading-none">
+                <b className="block text-[20px] tabular-nums">{Math.round((todo.done / todo.total) * 100)}%</b>
+                <span className="text-[11px] text-white/75">done</span>
+              </span>
+            </Ring>
+            <p className="max-w-[190px] leading-snug">
+              <b className="block text-[17px]">{todo.left.length ? "Finish your profile" : "Profile complete"}</b>
+              <span className="text-[13.5px] text-white/80">{todo.left.length ? `${todo.left.length} ${todo.left.length === 1 ? "thing" : "things"} left so Beeliv can pay and support you` : "Thank you. Everything Beeliv needs is here."}</span>
+            </p>
+          </div>
+        ) : null}
       </section>
 
       <p className="-mt-2 flex items-center gap-1.5 px-1 text-[14px] text-(--ap-muted)">
@@ -272,6 +300,30 @@ export function ProfileBody() {
           <NextOfKinCard load={sensitive} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
+          {todo && todo.left.length ? (
+            <section aria-labelledby="to-finish" className={`${PANEL} overflow-hidden max-[999px]:hidden`}>
+              <h2 id="to-finish" className="px-6 pt-5 pb-3 text-[18px] font-bold text-(--ap-ink)">
+                To finish <span className="text-[13px] font-semibold text-(--ap-muted)">{todo.left.length}</span>
+              </h2>
+              <ul className="m-0 list-none p-0">
+                {todo.left.map((i) => (
+                  <li key={i.id} className="flex items-center gap-3.5 border-t border-(--ap-line-2) px-6 py-3.5">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-(--ap-tint) text-(--ap-violet)">
+                      <LockKeyhole className="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <b className="block text-[15px] text-(--ap-ink)">{i.title}</b>
+                      <span className="text-[13px] text-(--ap-muted)">{i.sub}</span>
+                    </span>
+                    <button type="button" onClick={() => openProfileSection(i.id)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-(--ap-line) px-4 text-[14px] font-extrabold text-(--ap-ink) hover:bg-(--ap-tint-soft)">
+                      <Plus className="size-4" aria-hidden="true" />
+                      Add
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <NinCard load={sensitive} />
           <BankCard load={sensitive} />
           <AccessibilityCard load={sensitive} />

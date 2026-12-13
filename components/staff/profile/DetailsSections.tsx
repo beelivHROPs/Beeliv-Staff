@@ -14,7 +14,7 @@
  * Same look as the rest of the Staff profile: Panel, Facts, ActionPill, the shared
  * form fields. The backend/RLS decides who may see any of it (data-visibility-matrix.md).
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, useCallback } from "react";
 import { DatePicker, PhoneInput } from "@/components/applicant/form-fields";
 import { FieldError, useFlagInvalid } from "@/components/applicant/form-feedback";
 import { Check, IdCard, Pencil, Plus, ShieldCheck, UserRound, UsersRound } from "@/components/applicant/icons";
@@ -42,6 +42,19 @@ const NOT_ADDED = <span className="font-medium text-(--ap-faint)">Not added</spa
 const val = (v: string | null | undefined): ReactNode => (v && v.trim() ? v : NOT_ADDED);
 
 const hashIs = (id: string) => typeof window !== "undefined" && window.location.hash === `#${id}`;
+
+/** Profile "To finish" (desktop): open one section's form in place and bring it into view. */
+export function openProfileSection(id: string) {
+  window.dispatchEvent(new CustomEvent("staff-profile-open", { detail: id }));
+  document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function useOpenSignal(id: string, open: () => void) {
+  useEffect(() => {
+    const on = (e: Event) => (e as CustomEvent<string>).detail === id && open();
+    window.addEventListener("staff-profile-open", on);
+    return () => window.removeEventListener("staff-profile-open", on);
+  }, [id, open]);
+}
 
 /** Gives a section a stable anchor so the onboarding checklist can point to it. */
 function Anchor({ id, children }: { id: string; children: ReactNode }) {
@@ -112,6 +125,7 @@ export function PersonalDetailsCard({ load }: { load: Loadable<StaffPersonalDeta
 function PersonalDetailsBody({ d }: { d: StaffPersonalDetails }) {
   const noneYet = [d.sex, d.relationshipStatus, d.birthday, d.nationality, d.stateOfOrigin, d.lga, d.homeAddress].every((v) => !v);
   const [editing, setEditing] = useState(() => hashIs("personal"));
+  useOpenSignal("personal", useCallback(() => setEditing(true), []));
   return (
     <Anchor id="personal">
       <Panel title="Personal details" aside={editing ? undefined : <EntryPill empty={noneYet} what="personal details" onClick={() => setEditing(true)} />}>
@@ -394,6 +408,7 @@ function seedFromProfile(which: "current" | "previous", talent: Parameters<typeo
 
 function SensitiveSection({ id, title, icon: Icon, state, rows, intro, form }: { id: string; title: string; icon: typeof UserRound; state: SensitiveState; rows: [string, string][]; intro: string; form: (close: () => void) => ReactNode }) {
   const [editing, setEditing] = useState(() => state === "empty" && hashIs(id));
+  useOpenSignal(id, useCallback(() => setEditing(true), []));
   const empty = state === "empty";
   return (
     <Anchor id={id}>
