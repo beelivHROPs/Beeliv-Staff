@@ -424,12 +424,14 @@ export function JobsExplorer({
               <EmptyState
                 glass="search"
                 icon={Search}
-                title={savedView ? "No saved roles match these filters" : "No roles match these filters"}
-                description="Try removing a filter or searching a different role."
+                title={jobs.length === 0 ? "No roles open right now" : savedView ? "No saved roles match these filters" : "No roles match these filters"}
+                description={jobs.length === 0 ? "New hospitality roles are posted here first. Please check back soon." : "Try removing a filter or searching a different role."}
                 action={
-                  <button type="button" onClick={clearAll} className="ap-btn ap-btn-s ap-btn-sm mt-1.5">
-                    Clear filters
-                  </button>
+                  jobs.length === 0 ? undefined : (
+                    <button type="button" onClick={clearAll} className="ap-btn ap-btn-s ap-btn-sm mt-1.5">
+                      Clear filters
+                    </button>
+                  )
                 }
               />
             </div>
