@@ -9,6 +9,9 @@
  */
 import { useMemo } from "react";
 import { NotificationList } from "@/components/shared/notifications/NotificationList";
+import { AlertSettingsCard } from "@/components/shared/notifications/NotificationDesk";
+
+const ASIDE = <AlertSettingsCard rows={[]} note="Important updates always reach you. Choose the rest in Settings." settingsHref="/staff/settings#s-notif" settingsLabel="Choose your updates" />;
 import { NotificationError } from "@/components/shared/notifications/NotificationStates";
 import { toast } from "@/components/ui/toast";
 import { useNotifications } from "@/lib/staff/hooks";
@@ -57,10 +60,11 @@ function SampleNotificationsBody() {
 
   return (
     <div className="w-full pt-2 pb-2 min-[768px]:pt-3">
-      <h1 className="mb-5 hidden text-[32px] leading-tight font-bold text-(--ap-ink) min-[768px]:block">Notifications</h1>
+      <h1 className="mb-5 hidden text-[32px] leading-tight font-bold text-(--ap-ink) min-[768px]:block min-[1000px]:hidden">Notifications</h1>
       <NotificationList
         wide
         tiles
+        aside={ASIDE}
         items={items}
         emptyText={EMPTY_TEXT}
         actionLabelFor={(n) => labels.get(n.id)}
@@ -109,10 +113,11 @@ function LiveNotificationsBody() {
 
   return (
     <div className="w-full pt-2 pb-2 min-[768px]:pt-3">
-      <h1 className="mb-5 hidden text-[32px] leading-tight font-bold text-(--ap-ink) min-[768px]:block">Notifications</h1>
+      <h1 className="mb-5 hidden text-[32px] leading-tight font-bold text-(--ap-ink) min-[768px]:block min-[1000px]:hidden">Notifications</h1>
       <NotificationList
         wide
         tiles
+        aside={ASIDE}
         items={live.items}
         emptyText={EMPTY_TEXT}
         onOpen={(n) => {
