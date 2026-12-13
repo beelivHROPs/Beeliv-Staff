@@ -296,8 +296,8 @@ export function JobsExplorer({
 
       {/* .jgrid */}
       <div className="grid grid-cols-1 items-start gap-6 min-[1041px]:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="max-[767px]:hidden">
-          <div className="rounded-[20px] border border-(--ap-line) bg-white px-6 pt-5 pb-3 shadow-[0_1px_2px_rgba(28,18,40,.04),0_12px_26px_-18px_rgba(28,18,40,.22)] max-[1040px]:hidden">
+        <aside className="max-[767px]:hidden min-[1041px]:sticky min-[1041px]:top-[var(--jx-top,88px)] min-[1041px]:flex min-[1041px]:max-h-[calc(100dvh/var(--ps-zoom,1)-var(--jx-top,88px)-12px)] min-[1041px]:flex-col">
+          <div className="rounded-[20px] border border-(--ap-line) bg-white px-6 pt-5 pb-3 shadow-[0_1px_2px_rgba(28,18,40,.04),0_12px_26px_-18px_rgba(28,18,40,.22)] max-[1040px]:hidden min-[1041px]:min-h-0 min-[1041px]:overflow-y-auto min-[1041px]:[scrollbar-width:thin]">
             <div className="flex items-baseline justify-between">
               <h2 className="m-0 text-[17px] font-bold">Filters</h2>
               <button type="button" onClick={clearAll} className="ap-hit text-sm font-bold text-(--ap-violet) hover:text-(--ap-plum)">
@@ -306,7 +306,7 @@ export function JobsExplorer({
             </div>
             <FilterBody filters={filters} idPrefix="fl" onLocation={setLoc} onPosted={setPosted} onToggle={toggle} />
           </div>
-          {alert.card({ ...ctx, className: "mt-4 max-[1040px]:mt-0 max-[1040px]:mb-[18px] max-[767px]:hidden" })}
+          {alert.card({ ...ctx, className: "mt-4 shrink-0 max-[1040px]:mt-0 max-[1040px]:mb-[18px] max-[767px]:hidden" })}
         </aside>
 
         <div className="min-w-0">
