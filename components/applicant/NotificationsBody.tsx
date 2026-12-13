@@ -10,6 +10,9 @@
 import { useMemo } from "react";
 import { toast } from "@/components/ui/toast";
 import { NotificationList } from "@/components/shared/notifications/NotificationList";
+import { AlertSettingsCard } from "@/components/shared/notifications/NotificationDesk";
+
+const ASIDE = <AlertSettingsCard rows={[]} note="Important updates always reach you. Choose the rest in Settings." settingsHref="/applicant/settings#s-notif" settingsLabel="Choose your updates" />;
 import { deleteNotification, markAllNotificationsRead, markNotificationRead, useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
 import { NotificationError, NotificationSkeleton } from "@/components/shared/notifications/NotificationStates";
 import { useLiveNotifications } from "@/lib/notifications/live";
@@ -51,10 +54,13 @@ function SampleNotificationsBody() {
 
   return (
     <div>
-      <PageHeading title="Notifications" />
+      <div className="min-[1000px]:hidden">
+        <PageHeading title="Notifications" />
+      </div>
       <NotificationList
         wide
         tiles
+        aside={ASIDE}
         items={shared}
         emptyText={EMPTY_TEXT}
         actionLabelFor={(n) => labels.get(n.id)}
@@ -97,7 +103,9 @@ function LiveNotificationsBody() {
 
   return (
     <div>
-      <PageHeading title="Notifications" />
+      <div className={live.status === "ready" ? "min-[1000px]:hidden" : ""}>
+        <PageHeading title="Notifications" />
+      </div>
       {live.status === "loading" ? (
         <NotificationSkeleton />
       ) : live.status === "error" || live.status === "restricted" ? (
@@ -106,6 +114,7 @@ function LiveNotificationsBody() {
         <NotificationList
           wide
           tiles
+          aside={ASIDE}
           items={live.items}
           emptyText={EMPTY_TEXT}
           onOpen={(n) => {
