@@ -9,7 +9,6 @@ import { PhoneHome } from "./PhoneHome";
 import { HomeDesktop, HomeDesktopSkeleton } from "./HomeDesktop";
 import { HomeError, HomeGate, HomeSkeleton } from "./HomeStates";
 import { OnboardingJourney, OnboardingSkeleton } from "./OnboardingJourney";
-import { FormHomeCard } from "../forms/FormPrompt";
 
 /**
  * Staff Home. Mobile order is the DOM/`order-*` sequence (today -> required ->
@@ -60,9 +59,6 @@ export function HomeBody() {
   // Phones keep the calm single-column Home; from 1000px the richer dashboard takes over.
   return (
     <>
-      <div className="mb-5 empty:hidden max-[767px]:mb-3.5">
-        <FormHomeCard />
-      </div>
       {/* Phones: the approved phone prototype (PT_SHome). Tablets keep the single-column Home. */}
       <div className="min-[768px]:hidden">
         <PhoneHome home={home} />

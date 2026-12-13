@@ -85,6 +85,10 @@ export function JobCard({
   const bookmark = saveSlot ?? <SaveJobButton jobId={job.id} role={job.role} className="-mt-1 -mr-1 max-[1100px]:-mt-2 max-[1100px]:-mr-2" />;
   const { badge, badgeLabel } = notchBadge(job);
   return (
+    <>
+      {/* Desktop and tablet: the prototype's photo card (DK_AJobs). Phones keep the list card below. */}
+      <PhotoCard job={job} detail={detail} primaryHref={primaryHref} draft={draft} applied={Boolean(state?.applied)} bookmark={bookmark} />
+      <div className="min-[768px]:hidden">
     <JobShell badge={badge} badgeLabel={badgeLabel}>
       <div className="@container"><div className="grid grid-cols-[116px_minmax(0,1fr)] gap-x-5 @max-[420px]:grid-cols-[84px_minmax(0,1fr)] @max-[420px]:gap-x-3.5 @max-[330px]:grid-cols-[68px_minmax(0,1fr)]">
         <Link
@@ -150,6 +154,63 @@ export function JobCard({
         </Link>
       </div>
     </JobShell>
+      </div>
+    </>
+  );
+}
+
+/** Prototype DK_AJobs card: photo with the status, bookmark and title on it; pay; type · department and "View role". */
+function PhotoCard({ job, detail, primaryHref, draft, applied, bookmark }: { job: JobCardData; detail: string; primaryHref: string; draft: boolean; applied: boolean; bookmark: ReactNode }) {
+  const st = cardState(job);
+  const status = applied
+    ? { label: "Applied", dot: "bg-(--ap-ok)" }
+    : draft
+      ? { label: "Draft saved", dot: "bg-(--ap-violet)" }
+      : st === "open"
+        ? { label: "Open", dot: "bg-[#16a34a]" }
+        : st === "closing-soon"
+          ? { label: "Closes soon", dot: "bg-[#d97706]" }
+          : { label: STATE_CHIP[st], dot: "bg-(--ap-faint)" };
+  const [amount, per] = (job.pay ?? "").split(/\s*\/\s*/);
+  return (
+    <article className="group relative overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(28,18,40,.05),0_14px_30px_-18px_rgba(28,18,40,.3)] transition-shadow hover:shadow-[0_1px_2px_rgba(28,18,40,.06),0_20px_38px_-18px_rgba(28,18,40,.38)] max-[767px]:hidden">
+      <Link href={detail} className="relative block h-[178px] overflow-hidden bg-[#F6EEF9]" aria-label={`${job.role} at ${job.company}`}>
+        {job.image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- job photos come from the vacancy record (any host); same as JobThumb
+          <img src={job.image.src} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        ) : (
+          <span className="flex size-full items-center justify-center [&>span]:size-full! [&>span]:rounded-none!">
+            <JobThumb image={null} department={job.department} size={178} radius={0} />
+          </span>
+        )}
+        <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,10,30,0)_35%,rgba(20,10,30,.78))]" />
+        <span className="absolute top-3.5 left-3.5 inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-2.5 text-[12.5px] font-extrabold text-(--ap-ink)">
+          <span className={`size-[7px] rounded-full ${status.dot}`} aria-hidden="true" />
+          {status.label}
+        </span>
+        <span className="absolute inset-x-4 bottom-3 text-white">
+          <b className="ap-serif block truncate text-[25px] leading-[1.1] font-semibold">{job.role}</b>
+          <span className="block truncate text-[13px] text-white/85">
+            {job.company} · {job.location}
+          </span>
+        </span>
+      </Link>
+      <span className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,.15)] [&_button]:m-0! [&_button]:size-9! [&_button]:text-(--ap-violet)! [&_svg]:size-[18px]!">{bookmark}</span>
+      <div className="px-4 pt-3 pb-3.5">
+        <p className="flex items-baseline justify-between gap-2 border-b border-(--ap-line) pb-3">
+          {amount ? <b className="text-[16px] text-(--ap-ink) tabular-nums">{amount}</b> : <span className="text-[14px] text-(--ap-muted)">Pay discussed at interview</span>}
+          {per ? <span className="text-[13px] text-(--ap-muted)">/ {per}</span> : null}
+        </p>
+        <p className="mt-3 flex items-center justify-between gap-2">
+          <span className="truncate text-[13px] text-(--ap-muted)">
+            {job.employmentType} · {job.department}
+          </span>
+          <Link href={primaryHref} className="shrink-0 text-[14px] font-extrabold whitespace-nowrap text-(--ap-violet) hover:text-(--ap-plum)">
+            {draft ? "Continue →" : "View role →"}
+          </Link>
+        </p>
+      </div>
+    </article>
   );
 }
 
