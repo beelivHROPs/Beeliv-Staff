@@ -36,7 +36,7 @@ import { FieldError, useFlagInvalid } from "./form-feedback";
 import { SelectMenu } from "./SelectMenu";
 import { useRouter } from "next/navigation";
 import { CompanyLogo } from "./primitives";
-import { CareerDocuments, CareerHighlights, CompletionCard, CoverHeader, SectionNav } from "./profile-parts";
+import { CareerDocuments, CareerHighlights, CompletionCard, CoverHeader, DESK_CARD_TITLE, LatestExperience, SectionNav, SkillPills } from "./profile-parts";
 import { IconTile, SectionCard } from "./SectionCard";
 import { PhoneProfileHeader } from "./profile/PhoneProfileHeader";
 
@@ -209,7 +209,7 @@ export function ProfileBody() {
       />
 
       {/* Desktop: cover header + stats beside the completion checklist. */}
-      <div className="mb-5 hidden gap-5 min-[768px]:grid min-[1101px]:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mb-5 hidden gap-5 min-[768px]:grid min-[1000px]:mb-6 min-[1000px]:gap-[22px] min-[1101px]:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           <CoverHeader
             name={names.full}
@@ -251,9 +251,9 @@ export function ProfileBody() {
       </div>
       <SectionNav items={SECTION_NAV} active={dtab} onGo={(id) => setDtab(id)} />
 
-      <div data-ptab={tab} data-dtab={dtab} className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-[1240px]:grid-cols-1">
-        <div className="flex min-w-0 flex-col gap-5">
-          <SectionCard id="p-summary" className="scroll-mt-[150px]!" title="About me" action={profile.professionalSummary ? editBtn("p-summary") : null}>
+      <div data-ptab={tab} data-dtab={dtab} className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-[1240px]:grid-cols-1 min-[1000px]:gap-[22px]">
+        <div className="flex min-w-0 flex-col gap-5 min-[1000px]:gap-[22px]">
+          <SectionCard id="p-summary" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="About me" action={profile.professionalSummary ? editBtn("p-summary") : null}>
             <AutoHeight k={editing === "p-summary" ? "edit" : "view"}>
             {editing === "p-summary" ? (
               <SummaryForm value={profile.professionalSummary} onCancel={() => setEditing(null)} onSave={(v) => save({ professionalSummary: v })} />
@@ -268,7 +268,11 @@ export function ProfileBody() {
             )}
             </AutoHeight>
           </SectionCard>
-          <SectionCard id="p-experience" className="scroll-mt-[150px]!" title="Work experience" action={
+          {/* Desktop (1000px+, prototype DK_AProfile): the About tab also shows the latest roles. */}
+          {dtab === "p-summary" ? (
+            <LatestExperience items={profile.employmentHistory} onAll={() => setDtab("p-experience")} onAdd={() => open("p-experience")} />
+          ) : null}
+          <SectionCard id="p-experience" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Work experience" action={
               editing === "p-experience" ? null : (
                 <button type="button" onClick={() => setEditing("p-experience")} className="ap-btn ap-btn-s ap-btn-sm max-[767px]:hidden">
                   <Plus className="size-4" aria-hidden="true" />
@@ -285,7 +289,7 @@ export function ProfileBody() {
               onSave={(list) => save({ employmentHistory: list })}
             />
           </SectionCard>
-          <SectionCard id="p-prefs" className="scroll-mt-[150px]!" title="Job preferences" action={editBtn("p-prefs")}>
+          <SectionCard id="p-prefs" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Job preferences" action={editBtn("p-prefs")}>
             <AutoHeight k={editing === "p-prefs" ? "edit" : "view"}>
             {editing === "p-prefs" ? (
               <PrefsForm profile={profile} onCancel={() => setEditing(null)} onSave={(v) => save(v)} />
@@ -302,7 +306,7 @@ export function ProfileBody() {
             )}
             </AutoHeight>
           </SectionCard>
-          <SectionCard id="p-personal" className="scroll-mt-[150px]!" title="Personal information" action={editBtn("p-personal")}>
+          <SectionCard id="p-personal" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Personal information" action={editBtn("p-personal")}>
             <AutoHeight k={editing === "p-personal" ? "edit" : "view"}>
             {editing === "p-personal" ? (
               <FieldsForm
@@ -331,14 +335,16 @@ export function ProfileBody() {
             )}
             </AutoHeight>
           </SectionCard>
-          <SectionCard id="p-documents" className="scroll-mt-[150px]!" title="Career documents" aside>
+          <SectionCard id="p-documents" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Career documents" aside>
             <CareerDocuments documents={store.documents} certifications={profile.certifications.length} />
           </SectionCard>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-5">
+        <aside className="flex min-w-0 flex-col gap-5 min-[1000px]:gap-[22px]">
           <CareerHighlights profile={profile} />
-          <SectionCard id="p-skills" className="scroll-mt-[150px]!" title="Skills & expertise" aside action={skillEntries.length ? editBtn("p-skills") : null}>
+          {/* Desktop (1000px+, prototype DK_AProfile): the About tab also shows the skills as pills. */}
+          {dtab === "p-summary" ? <SkillPills skills={profile.skills} onAdd={() => open("p-skills")} /> : null}
+          <SectionCard id="p-skills" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Skills & expertise" aside action={skillEntries.length ? editBtn("p-skills") : null}>
             <AutoHeight k={editing === "p-skills" ? "edit" : "view"}>
             {editing === "p-skills" ? (
               <SkillsForm value={profile.skills} onCancel={() => setEditing(null)} onSave={(v) => save({ skills: v })} />
@@ -376,10 +382,10 @@ export function ProfileBody() {
             )}
             </AutoHeight>
           </SectionCard>
-          <SectionCard id="p-certs" className="scroll-mt-[150px]!" title="Certifications" aside action={null}>
+          <SectionCard id="p-certs" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Certifications" aside action={null}>
             <Certifications items={profile.certifications} adding={editing === "p-certs"} onStartAdd={() => setEditing("p-certs")} onCancel={() => setEditing(null)} onSave={(v) => save({ certifications: v })} />
           </SectionCard>
-          <SectionCard id="p-contact" className="scroll-mt-[150px]!" title="Contact" aside action={editBtn("p-contact")}>
+          <SectionCard id="p-contact" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Contact" aside action={editBtn("p-contact")}>
             <AutoHeight k={editing === "p-contact" ? "edit" : "view"}>
             {editing === "p-contact" ? (
               <FieldsForm
@@ -406,7 +412,7 @@ export function ProfileBody() {
             )}
             </AutoHeight>
           </SectionCard>
-          <SectionCard id="p-emergency" className="scroll-mt-[150px]!" title="Emergency contact" aside action={editBtn("p-emergency")}>
+          <SectionCard id="p-emergency" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Emergency contact" aside action={editBtn("p-emergency")}>
             <p className="ap-sm mb-3.5">Private. Never shown to clients; only authorised Beeliv staff can see it.</p>
             <AutoHeight k={editing === "p-emergency" ? "edit" : "view"}>
             {editing === "p-emergency" ? (

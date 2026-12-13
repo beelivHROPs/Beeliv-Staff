@@ -13,8 +13,9 @@
  * cancelled" states and the request flow come from lib/applicant/interview-state.ts and lib/bridge/interview-requests.ts.
  */
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  ArrowRight,
   Calendar,
   CalendarCheck,
   Check,
@@ -42,6 +43,10 @@ import { MessageHrSheet } from "./interviews/MessageHrSheet";
 import { PrepList, PrepSheet } from "./interviews/PrepSheet";
 import { fmtDay, ScreenHeading } from "./applications/shared";
 import { Reveal } from "./motion";
+import { listPublishedFor } from "@/lib/forms/participant-store";
+import { useParticipantForms } from "@/lib/forms/participant-live";
+import { hasSent, sentVersion, subscribeOutbox } from "@/lib/forms/participant-outbox";
+import { estimateMinutes, statusOf, useDraftsFor } from "./tests/taker";
 
 type Tab = "up" | "done";
 
@@ -140,12 +145,16 @@ export function InterviewsBody() {
 
           {tab === "up" ? (
             hero ? (
-              <div className={`mt-5 grid gap-6 ${heroPrep || later.length ? "min-[1024px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] min-[1024px]:items-start" : "max-w-[760px]"}`}>
-                <Ticket key={hero.id} v={hero} requests={requests} announce={setAnnounce} hero live={isLive} />
-                <div className={`${later.length ? "flex" : "hidden min-[1024px]:flex"} flex-col gap-6`}>
+              // Desktop (1000px+, prototype DK_AInterviews): the ticket and "Tests to take" on the left, a 380px column on the right.
+              <div className={`mt-5 grid gap-6 ${heroPrep || later.length ? "min-[1000px]:grid-cols-[minmax(0,1fr)_380px] min-[1000px]:items-start" : "max-w-[760px] min-[1000px]:max-w-none min-[1000px]:grid-cols-[minmax(0,1fr)_380px] min-[1000px]:items-start"}`}>
+                <div className="flex min-w-0 flex-col gap-5">
+                  <Ticket key={hero.id} v={hero} requests={requests} announce={setAnnounce} hero live={isLive} />
+                  <TestsToTake live={isLive} />
+                </div>
+                <div className={`${later.length ? "flex" : "hidden min-[1000px]:flex"} flex-col gap-6`}>
                   {heroPrep ? (
-                    <section className={`${SURFACE} hidden p-6 min-[1024px]:block`} aria-labelledby="prep-h">
-                      <h2 id="prep-h" className="ap-serif mb-4 text-[22px] text-(--ap-ink)">
+                    <section className={`${SURFACE} hidden p-6 min-[1000px]:block min-[1000px]:shadow-none`} aria-labelledby="prep-h">
+                      <h2 id="prep-h" className="ap-serif mb-4 text-[22px] text-(--ap-ink) min-[1000px]:text-[21px]">
                         Before you join
                       </h2>
                       <PrepList items={hero.prep ?? []} />
@@ -164,8 +173,11 @@ export function InterviewsBody() {
                 </div>
               </div>
             ) : (
-              <div className={`${SURFACE} mt-5 max-w-[640px]`}>
-                <EmptyState icon={Calendar} title="Nothing coming up" description="When HR schedules your next interview or assessment, it will appear here." />
+              <div className="mt-5 flex max-w-[640px] flex-col gap-5">
+                <div className={SURFACE}>
+                  <EmptyState icon={Calendar} title="Nothing coming up" description="When HR schedules your next interview or assessment, it will appear here." />
+                </div>
+                <TestsToTake live={isLive} />
               </div>
             )
           ) : pastCount ? (
@@ -184,7 +196,7 @@ export function InterviewsBody() {
 /** Two big, thumb-sized choices with a visible count. Plain buttons: nothing slides, so there is nothing to disable for reduced motion. */
 function Segmented({ tabs, active, onChange }: { tabs: { key: Tab; label: string; count: number }[]; active: Tab; onChange: (k: Tab) => void }) {
   return (
-    <div role="tablist" aria-label="Filter interviews" className="mt-1 flex w-full gap-1 rounded-full border border-(--ap-line) bg-white p-1 min-[768px]:w-max">
+    <div role="tablist" aria-label="Filter interviews" className="mt-1 flex w-full gap-1 rounded-full border border-(--ap-line) bg-white p-1 min-[768px]:w-max min-[1000px]:mt-0 min-[1000px]:gap-2.5 min-[1000px]:rounded-none min-[1000px]:border-0 min-[1000px]:bg-transparent min-[1000px]:p-0">
       {tabs.map((t) => {
         const on = t.key === active;
         return (
@@ -194,10 +206,10 @@ function Segmented({ tabs, active, onChange }: { tabs: { key: Tab; label: string
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.key)}
-            className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors min-[768px]:flex-none min-[768px]:px-7 ${on ? "bg-(--ap-violet) text-white" : "text-(--ap-ink-2) hover:bg-(--ap-tint)"}`}
+            className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors min-[768px]:flex-none min-[768px]:px-7 min-[1000px]:h-[38px] min-[1000px]:gap-1.5 min-[1000px]:border min-[1000px]:px-4 min-[1000px]:text-[14px] min-[1000px]:font-bold ${on ? "bg-(--ap-violet) text-white min-[1000px]:border-(--ap-violet)" : "text-(--ap-ink-2) hover:bg-(--ap-tint) min-[1000px]:border-[#e4dfe8] min-[1000px]:bg-white min-[1000px]:text-(--ap-ink)"}`}
           >
             {t.label}
-            <span className={`text-[14px] tabular-nums ${on ? "text-white/80" : "text-(--ap-muted)"}`}>{t.count}</span>
+            <span className={`text-[14px] tabular-nums min-[1000px]:text-current ${on ? "text-white/80" : "text-(--ap-muted)"}`}>{t.count}</span>
           </button>
         );
       })}
@@ -275,6 +287,7 @@ function Ticket({ v, requests, announce, hero = false, live = false }: { v: Inte
 
   return (
     <Reveal as="section" aria-label={`${v.title}, ${v.applicationLabel}`} className={`${SURFACE} overflow-hidden`}>
+      <div className={hero ? "min-[1000px]:hidden" : ""}>
       {/* The "stub": when. Large date, large time, a soft countdown. */}
       <div className={waiting ? "bg-(--ap-warn-bg)/35" : "bg-[#F8EFD9]/70"}>
         <div className={hero ? "px-5 pt-4 pb-5 min-[768px]:px-8 min-[768px]:pt-7 min-[768px]:pb-8" : "px-5 pt-4 pb-5"}>
@@ -362,7 +375,7 @@ function Ticket({ v, requests, announce, hero = false, live = false }: { v: Inte
           <button
             type="button"
             onClick={() => setPrepOpen(true)}
-            className={`mt-4 flex min-h-13 w-full items-center gap-3 rounded-2xl bg-(--ap-tint) px-4 text-left text-[15px] font-semibold text-(--ap-ink) ${hero ? "min-[1024px]:hidden" : ""}`}
+            className={`mt-4 flex min-h-13 w-full items-center gap-3 rounded-2xl bg-(--ap-tint) px-4 text-left text-[15px] font-semibold text-(--ap-ink) ${hero ? "min-[1000px]:hidden" : ""}`}
           >
             <Check className="size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={1.8} aria-hidden="true" />
             <span className="min-w-0 flex-1 whitespace-nowrap">Before you join</span>
@@ -429,6 +442,99 @@ function Ticket({ v, requests, announce, hero = false, live = false }: { v: Inte
           </button>
         )}
       </div>
+      </div>
+
+      {/* Desktop (1000px+, prototype DK_AInterviews): a purple band (date tile, timing, role and place, time and mode, one white
+          button), then plain label/value rows. Same states and actions as the card above. */}
+      {hero ? (
+        <div className="hidden min-[1000px]:block">
+          <div className="flex items-center gap-5 bg-(--ap-violet) px-[26px] py-6 text-white">
+            {date ? (
+              <span className={`flex h-[82px] w-[72px] shrink-0 flex-col items-center justify-center rounded-[18px] bg-white/15 leading-[1.1] ${waiting ? "opacity-60" : ""}`} aria-hidden="true">
+                <small className="text-[12px] font-extrabold tracking-[.08em] text-[#e9dcb6]">{date.weekday}</small>
+                <b className={`text-[28px] tabular-nums ${waiting ? "line-through decoration-1" : ""}`}>{date.day}</b>
+                <small className="text-[12px]">{date.month.slice(0, 3)}</small>
+              </span>
+            ) : null}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12px] font-extrabold tracking-[.08em] text-[#e9dcb6] uppercase">
+                {v.title}
+                {waiting ? " · new time requested" : now !== null && v.scheduledAt ? ` · ${startsIn(v.scheduledAt, now).toLowerCase()}` : ""}
+              </span>
+              <b className="mt-1 block text-[22px] leading-tight">
+                {role}
+                {company ? ` · ${company}` : ""}
+              </b>
+              {clock ? (
+                <span className={`block text-white/85 ${waiting ? "line-through decoration-1" : ""}`}>
+                  {clock.start}
+                  {clock.end ? ` – ${clock.end}` : ""} (WAT)
+                  {v.mode ? ` · ${v.mode}` : ""}
+                </span>
+              ) : v.mode ? (
+                <span className="block text-white/85">{v.mode}</span>
+              ) : null}
+              {waiting && isVideo ? <span className="mt-1 block text-[13px] text-white/70">Join is not available while we find a new time.</span> : null}
+              {!waiting && isVideo && link && !joinOpen ? <span className="mt-1 block text-[13px] text-white/70">Join opens 15 minutes before the start time.</span> : null}
+              {!waiting && isVideo && !link ? <span className="mt-1 block text-[13px] text-white/70">Your meeting link will appear here before the start.</span> : null}
+            </span>
+            {waiting ? (
+              isVideo ? (
+                <button type="button" disabled className={DESK_BTN_W}>
+                  Join call<span className={DESK_BTN_W_AR}>{joinIcon}</span>
+                </button>
+              ) : null
+            ) : link ? (
+              joinOpen ? (
+                <a href={link} target="_blank" rel="noopener noreferrer" className={DESK_BTN_W}>
+                  Join call<span className={DESK_BTN_W_AR}>{joinIcon}</span>
+                </a>
+              ) : (
+                <button type="button" disabled className={DESK_BTN_W}>
+                  Join call<span className={DESK_BTN_W_AR}>{joinIcon}</span>
+                </button>
+              )
+            ) : (
+              <button type="button" onClick={addToCalendar} className={DESK_BTN_W}>
+                Add to calendar<span className={DESK_BTN_W_AR}><Calendar className="size-[17px]" strokeWidth={1.7} aria-hidden="true" /></span>
+              </button>
+            )}
+          </div>
+          {v.withWhom ? <DeskRow label="With">{v.withWhom.replace(/^with\s+/i, "")}</DeskRow> : null}
+          {v.place ? <DeskRow label="Where"><span className="wrap-anywhere">{v.place}</span></DeskRow> : null}
+          {view.kind === "rescheduled" ? <DeskRow label="New time">Was {shortWhen(view.request.scheduledAt)}</DeskRow> : null}
+          {!waiting && link && v.scheduledAt ? (
+            <DeskRow label="Calendar">
+              <button type="button" onClick={addToCalendar} className="inline-flex items-center gap-2 font-bold text-(--ap-violet) hover:text-(--ap-plum)">
+                <Calendar className="size-4" strokeWidth={1.8} aria-hidden="true" /> Add to calendar
+              </button>
+            </DeskRow>
+          ) : null}
+          {view.kind === "waiting" ? (
+            <>
+              <DeskRow label="Your request">
+                <span className="wrap-anywhere">{view.request.reason}</span>
+                <span className="block text-[13px] font-normal text-(--ap-muted)">Sent {sentStamp(view.request.requestedAt)}. HR will send you a new time here.</span>
+              </DeskRow>
+              <DeskRow label="Change the time">
+                <button type="button" onClick={() => void askWithdraw()} className="font-bold text-(--ap-violet) hover:text-(--ap-plum)">
+                  Withdraw my request
+                </button>
+              </DeskRow>
+            </>
+          ) : passed ? null : (
+            <DeskRow label="Change the time">
+              {live ? (
+                "Please contact the Beeliv team"
+              ) : (
+                <button type="button" onClick={() => setSheet(true)} className="font-bold text-(--ap-violet) hover:text-(--ap-plum)">
+                  Can&apos;t make this time? Message HR
+                </button>
+              )}
+            </DeskRow>
+          )}
+        </div>
+      ) : null}
 
       <MessageHrSheet
         open={sheet}
@@ -497,6 +603,65 @@ function PastRow({ v, state, first }: { v: Interview; state: InterviewView | nul
         </div>
       ) : null}
     </li>
+  );
+}
+
+const DESK_BTN_W = "inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-white pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-(--ap-ink)! disabled:cursor-not-allowed disabled:opacity-60";
+const DESK_BTN_W_AR = "flex size-[34px] items-center justify-center rounded-full bg-(--ap-tint) text-(--ap-violet) [&_svg]:size-[17px]";
+
+/** Desktop ticket row: a muted label column and a bold value. */
+function DeskRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-14 items-center gap-4 border-t border-(--ap-line-2) px-6 py-3.5">
+      <span className="w-[150px] shrink-0 text-[13.5px] text-(--ap-muted)">{label}</span>
+      <b className="min-w-0 flex-1 text-[14.5px] text-(--ap-ink)">{children}</b>
+    </div>
+  );
+}
+
+/**
+ * Desktop (1000px+, prototype DK_AInterviews): "Tests to take", the tests Beeliv has asked for that are not yet sent.
+ * Same source as the Tests screen: live, the published applicant tests; preview, the sample store.
+ */
+function TestsToTake({ live }: { live: boolean }) {
+  const { profile } = useApplicantStore();
+  const lp = useParticipantForms("applicant", live);
+  useSyncExternalStore(subscribeOutbox, sentVersion, () => 0);
+  const tests = live ? lp.forms : listPublishedFor("applicants");
+  const drafts = useDraftsFor(profile.id, tests.map((t) => t.id));
+  const open = tests.filter((t) => statusOf(drafts[t.id]) !== "submitted" && !lp.sent.includes(t.id) && !hasSent(profile.id, t.id));
+  if (!lp.ready || open.length === 0) return null;
+  return (
+    <section aria-labelledby="tests-h" className={`${SURFACE} hidden shadow-none min-[1000px]:block`}>
+      <h2 id="tests-h" className="px-6 pt-5 pb-2.5 text-[17px] font-bold text-(--ap-ink)">
+        Tests to take <span className="text-[13.5px] font-semibold text-(--ap-muted)">{open.length}</span>
+      </h2>
+      <ul className="m-0 list-none p-0">
+        {open.map((t) => {
+          const started = statusOf(drafts[t.id]) === "in-progress";
+          return (
+            <li key={t.id} className="flex min-h-[72px] items-center gap-4 border-t border-(--ap-line-2) px-6 py-3.5">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-(--ap-tint) text-(--ap-violet)" aria-hidden="true">
+                <FileCheck2 className="size-5" strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px]">{t.title}</b>
+                <span className="text-[13.5px] text-(--ap-muted)">
+                  {t.questions.length} {t.questions.length === 1 ? "question" : "questions"} · about {estimateMinutes(t)} min
+                  {t.jobTitle ? ` · for your ${t.jobTitle} application` : ""}
+                </span>
+              </span>
+              <Link href={`/applicant/tests/${t.id}`} className="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+                {started ? "Continue test" : "Start test"}
+                <span className="flex size-[34px] items-center justify-center rounded-full bg-white/15" aria-hidden="true">
+                  <ArrowRight className="size-[17px]" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
