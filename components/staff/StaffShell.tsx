@@ -22,7 +22,7 @@ import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
-import { Bell, ChevronLeft, Moon, BriefcaseBusiness, ChevronDown, LogOut, MapPin, Menu, Settings, UserRound, X } from "@/components/applicant/icons";
+import { Bell, ChevronLeft, Moon, Sun, BriefcaseBusiness, ChevronDown, LogOut, MapPin, Menu, Settings, UserRound, X } from "@/components/applicant/icons";
 import { applyDisplaySettings } from "@/lib/applicant/settings";
 import { ConfirmHost } from "@/components/applicant/ConfirmDialog";
 import { StaffConfirmHost, confirmAction } from "./kit";
@@ -241,7 +241,6 @@ function Sidebar({ pathname, counts, profile }: { pathname: string; counts: Reco
         <Image src="/images/beeliv-logo-white.png" alt="Beeliv Hospitality" width={517} height={540} priority className="h-[54px] w-auto [@media(max-height:760px)_and_(min-width:1101px)]:h-[46px] min-[768px]:max-[1100px]:h-auto min-[768px]:max-[1100px]:w-[58px]" />
       </Link>
 
-      {/* Prototype DK_S*: the menu, then Help and the person at the bottom; no promo card, no dark-mode switch (it lives in Settings > Display). */}
       <nav className="flex flex-col gap-0.5" aria-label="Staff sections">
         {main.map(renderItem)}
         {secondary.map((item) => (
@@ -250,8 +249,20 @@ function Sidebar({ pathname, counts, profile }: { pathname: string; counts: Reco
             {renderItem(item)}
           </Fragment>
         ))}
+        <SidebarDarkToggle />
       </nav>
 
+      {/* Promo card with an image room (STAFF_ART.promoCutout: concierge bell). */}
+      <div className="ap-promo mt-4 min-[768px]:max-[1100px]:hidden">
+        <div className="relative z-10 p-4 pb-0">
+          <b className="ap-serif block text-[19px] leading-[1.15] text-white">Grow your hospitality career with Beeliv</b>
+          <p className="mt-1.5 text-[13px] leading-[1.45] text-white/72 [@media(max-height:900px)_and_(min-width:1101px)]:hidden">Access training, resources and new opportunities across our partner outlets.</p>
+        </div>
+        <div className="relative h-[124px] [@media(max-height:900px)_and_(min-width:1101px)]:h-[104px]" aria-hidden="true">
+          <span className="absolute bottom-[-56px] left-1/2 z-[1] size-[190px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_50%_42%,rgba(201,164,92,.5),rgba(201,164,92,.16)_45%,rgba(105,84,200,0)_70%)]" />
+          <Image src={STAFF_ART.promoCutout} alt="" width={1100} height={733} sizes="200px" className="ap-rise absolute bottom-2 left-1/2 z-[2] h-auto w-[90%] max-w-none -translate-x-1/2 drop-shadow-[0_14px_16px_rgba(0,0,0,.38)] [@media(max-height:900px)_and_(min-width:1101px)]:w-[80%]" />
+        </div>
+      </div>
 
       {/* User block */}
       {profile ? (
@@ -400,6 +411,24 @@ function ProfileMenu({ profile }: { profile: StaffProfile | null }) {
   );
 }
 
+/** Sidebar dark-mode switch (desktop); icon-only button on the collapsed tablet rail. */
+function SidebarDarkToggle() {
+  const dark = useStaffDark();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Dark mode"
+      onClick={() => setStaffDark(!dark)}
+      className="ap-navitem relative flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-left [@media(max-height:760px)_and_(min-width:1101px)]:min-h-[40px] min-[768px]:max-[1100px]:min-h-[52px] min-[768px]:max-[1100px]:justify-center min-[768px]:max-[1100px]:p-0"
+    >
+      {dark ? <Sun className="relative size-[21px] shrink-0" aria-hidden="true" /> : <Moon className="relative size-[21px] shrink-0" aria-hidden="true" />}
+      <span className="relative flex-1 min-[768px]:max-[1100px]:sr-only">Dark mode</span>
+      <span aria-hidden="true" data-on={dark ? "" : undefined} className="ap-switch ap-switch-sm pointer-events-none min-[768px]:max-[1100px]:hidden" />
+    </button>
+  );
+}
 
 /** Phone "More" sheet row with a switch. */
 function DarkModeRow() {
