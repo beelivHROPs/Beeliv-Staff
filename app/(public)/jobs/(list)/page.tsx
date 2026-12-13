@@ -30,7 +30,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     const { filters, saved } = filtersFromParams(await searchParams);
     return (
       <JobsShell>
-        {live.length ? <PublicJobsExplorer key={`${filters.q}|${saved}`} jobs={live} initialFilters={filters} initialSaved={saved} /> : <RolesSoon />}
+        <PublicJobsExplorer key={`${filters.q}|${saved}`} jobs={live} initialFilters={filters} initialSaved={saved} />
       </JobsShell>
     );
   }
