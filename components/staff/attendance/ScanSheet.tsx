@@ -10,9 +10,11 @@
  */
 import jsQR from "jsqr";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Camera, CircleAlert } from "@/components/applicant/icons";
+import { createPortal } from "react-dom";
+import { newsreader } from "@/components/applicant/fonts";
+import { useIsClient } from "@/components/applicant/motion";
+import { Camera, ChevronLeft, CircleAlert } from "@/components/applicant/icons";
 import { ScanQr } from "../icons";
-import { Sheet } from "../leave/Sheet";
 
 type Kind = "in" | "out";
 type Req = { kind: Kind; where: string | null; done?: boolean; resolve: (code: string | null) => void };
@@ -66,6 +68,7 @@ export function codeFromQr(text: string): string | null {
   }
 }
 
+/** Prototype PT_Scan / PT_ClockedIn: a full page over the app (not a sheet), with a back button and the title on top. */
 export function ScanHost() {
   const req = useSyncExternalStore(
     (cb) => {
@@ -75,10 +78,34 @@ export function ScanHost() {
     () => current,
     () => null,
   );
-  return (
-    <Sheet open={!!req} title={req?.done ? "All done" : req?.kind === "out" ? "Scan to clock out" : "Scan to clock in"} onClose={() => finish(null)}>
-      {req?.done ? <Done req={req} /> : req ? <Scanner key={req.kind} req={req} /> : null}
-    </Sheet>
+  const isClient = useIsClient();
+  useEffect(() => {
+    if (!req) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && finish(null);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [req]);
+  if (!isClient || !req) return null;
+  const title = req.done ? (req.kind === "out" ? "Clocked out" : "Clocked in") : req.kind === "out" ? "Scan to clock out" : "Scan to clock in";
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={title} className={`applicant-shell staff-theme ${newsreader.variable} fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-(--ap-bg,#f8f7fa) text-(--ap-ink)`}>
+      {req.done ? null : (
+        <div className="flex items-center gap-2.5 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-2.5">
+          <button type="button" onClick={() => finish(null)} aria-label="Back" autoFocus className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--ap-surface,#fff) text-(--ap-ink) shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)]">
+            <ChevronLeft className="size-[18px]" aria-hidden="true" />
+          </button>
+          <b className="flex-1 text-center text-[17px]">{title}</b>
+          <span className="w-10" aria-hidden="true" />
+        </div>
+      )}
+      <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col">{req.done ? <Done req={req} /> : <Scanner key={req.kind} req={req} />}</div>
+    </div>,
+    document.body,
   );
 }
 
@@ -151,8 +178,8 @@ function Scanner({ req }: { req: Req }) {
 
   const verb = req.kind === "out" ? "clock out" : "clock in";
   return (
-    <div className="px-5 pb-2 min-[768px]:px-7">
-      <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-[22px] bg-[#17122e]">
+    <div className="flex flex-col px-4 pt-1.5 pb-6">
+      <div className="relative mx-auto aspect-square w-full max-w-[358px] overflow-hidden rounded-[24px] bg-[radial-gradient(circle_at_50%_45%,#3a2d63,#17122e_70%)]">
         <video ref={video} playsInline muted className={`absolute inset-0 size-full object-cover ${cam === "scanning" ? "" : "opacity-0"}`} />
         {cam === "scanning" || cam === "starting" ? <Frame /> : null}
         {cam === "starting" ? <p className="absolute inset-x-0 bottom-5 text-center text-[14px] font-semibold text-white/80">Starting the camera…</p> : null}
@@ -182,7 +209,7 @@ function Scanner({ req }: { req: Req }) {
         </p>
       ) : null}
 
-      <div className="mt-5 rounded-2xl bg-(--ap-tint-soft) px-4 py-3">
+      <div className="mt-5 rounded-[18px] bg-[#efeaf8] px-4 py-3 text-left">
         <b className="block text-[14px] text-(--ap-ink)">Can&apos;t scan?</b>
         <p className="ap-sm mt-0.5 text-(--ap-ink-2)">You can only {verb} by scanning. If your phone won&apos;t scan, tell your manager: they can record your times in the Client app.</p>
       </div>
@@ -208,7 +235,7 @@ function Frame() {
 function Done({ req }: { req: Req }) {
   const out = req.kind === "out";
   return (
-    <div className="flex flex-col items-center gap-3 px-6 pt-4 pb-3 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pt-16 pb-6 text-center">
       <span className="flex size-[92px] items-center justify-center rounded-full bg-(--ap-violet) text-white shadow-[0_0_0_10px_var(--ap-tint),0_0_0_11px_rgba(214,190,130,.55)]">
         <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12l5 5 9-10" />
@@ -220,8 +247,8 @@ function Done({ req }: { req: Req }) {
         <ScanQr className="size-[15px]" aria-hidden="true" />
         Verified by scan
       </span>
-      <button type="button" onClick={() => finish(null)} className="mt-5 h-12 w-full rounded-full bg-(--ap-violet) text-[16px] font-bold text-white shadow-[0_10px_22px_-12px_#2c1f6e]">
-        Done
+      <button type="button" autoFocus onClick={() => finish(null)} className="mt-auto h-12 w-full translate-y-0 rounded-full bg-(--ap-violet) text-[16px] font-bold text-white shadow-[0_10px_22px_-12px_#2c1f6e]">
+        Back to home
       </button>
     </div>
   );
