@@ -546,3 +546,8 @@ html.staff-app[data-staff-theme="dark"] .dt-card.tint { background: rgba(185, 17
 @media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .st-sbar-fbtn, .st-sbar-find, .st-qc { transition: none; }
 }
+
+/* Scan to check in: a soft line sweeping the scan frame (ScanSheet). */
+@keyframes staff-scan-sweep { 0% { top: 6%; } 50% { top: 92%; } 100% { top: 6%; } }
+.staff-scan-line { animation: staff-scan-sweep 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .staff-scan-line { animation: none; top: 50%; } }

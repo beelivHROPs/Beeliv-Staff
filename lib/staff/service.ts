@@ -64,8 +64,8 @@ export const getSharedNotifications = async (): Promise<SharedNotification[]> =>
 export const getNotifications = async () => [...(staffMode() === "live" ? [] : reacceptNotes("staff")).map((n) => ({ id: n.id, event: "announcement" as const, title: n.title, message: n.message, destination: { href: "/staff", label: "Review and accept" }, read: n.read, createdAt: n.createdAt })), ...(await adapter.getNotifications())];
 
 // Actions
-export const checkIn = () => adapter.checkIn();
-export const checkOut = (reason?: string) => adapter.checkOut(reason);
+export const checkIn = (code: string) => adapter.checkIn(code);
+export const checkOut = (code: string, reason?: string) => adapter.checkOut(code, reason);
 export const requestLeave = (input: LeaveRequestInput) => adapter.requestLeave(input);
 export const cancelLeaveRequest = (id: string) => adapter.cancelLeaveRequest(id);
 export const uploadStaffDocument = (documentId: string, file: File) => adapter.uploadStaffDocument(documentId, file);

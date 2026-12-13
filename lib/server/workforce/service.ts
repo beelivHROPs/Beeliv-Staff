@@ -79,11 +79,14 @@ export async function workforceAdmin(action: string, input: Rec) {
   }
 }
 
+const scanCode = (v: unknown): string => (typeof v === "string" && /^\d{6}$/.test(v) ? v : bad());
+
 export async function workforceStaff(action: string, input: Rec) {
   switch (action) {
     case "my-shifts": return call("talent", "workforce_my_shifts", { p_from: dateOf(input.from), p_to: dateOf(input.to) });
-    case "check-in": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "in" });
-    case "check-out": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "out",
+    // Scan = check-in (attendance-scan.sql): the 6 digits from the outlet's QR; the database checks them.
+    case "check-in": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "in", p_code: scanCode(input.code) });
+    case "check-out": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "out", p_code: scanCode(input.code),
       ...(typeof input.reason === "string" && input.reason.trim() ? { p_reason: input.reason.trim().slice(0, 300) } : {}) });
     case "leave-mine": return call("talent", "workforce_leave_mine", {});
     case "leave-request": return call("talent", "workforce_leave_request", { p_type: str(input.type).slice(0, 40), p_start: dateOf(input.startDate), p_end: dateOf(input.endDate), p_reason: str(input.reason).slice(0, 1000) });

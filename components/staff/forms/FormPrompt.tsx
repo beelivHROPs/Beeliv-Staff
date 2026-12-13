@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 /**
  * Forms are occasional (a check-in or quiz Beeliv sends after someone has worked a while), so they have no menu item
  * (lead 2026-11-24, approved board). Instead:
@@ -59,14 +61,6 @@ function markSeen() {
 /** Screens the pop-up never covers: a form being taken, check-in, setup and help. */
 const QUIET = /^\/staff\/(forms|attendance|setup|help)(\/|$)/;
 
-function FormArt() {
-  return (
-    <span aria-hidden="true" className="mx-auto mb-3 flex h-[84px] w-[104px] items-center justify-center rounded-[24px] bg-[radial-gradient(circle_at_50%_45%,rgba(201,164,92,.42),rgba(201,164,92,.1)_55%,transparent_70%),linear-gradient(160deg,#efe9fb,#f8f5fd)] text-(--ap-violet)">
-      <FileCheck2 className="size-11" aria-hidden="true" />
-    </span>
-  );
-}
-
 export function FormPrompt() {
   const pathname = usePathname();
   const { ready, waiting } = useStaffFormQueue();
@@ -88,25 +82,35 @@ export function FormPrompt() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-[70] bg-[rgba(17,17,27,.42)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        {/* Prototype style (lead 2026-12-13: "a pop up or something better"): a bottom sheet on phones, a card in the middle on wider screens. */}
         <Dialog.Popup
-          className={`applicant-shell staff-theme ${newsreader.variable} fixed top-1/2 left-1/2 z-[71] w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-[24px] bg-(--ap-surface,#fff) px-5 pt-6 pb-5 text-center shadow-[0_30px_70px_rgba(20,10,40,.35)] outline-none transition-[opacity,transform] duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none min-[768px]:px-7 min-[768px]:pt-7`}
+          className={`applicant-shell staff-theme ${newsreader.variable} fixed z-[71] bg-(--ap-surface,#fff) text-(--ap-ink) outline-none transition-[opacity,transform] duration-250 motion-reduce:transition-none max-[767px]:inset-x-0 max-[767px]:bottom-0 max-[767px]:rounded-t-[28px] max-[767px]:px-5 max-[767px]:pt-2.5 max-[767px]:pb-[calc(18px+env(safe-area-inset-bottom))] max-[767px]:shadow-[0_-20px_50px_rgba(20,10,40,.28)] max-[767px]:data-ending-style:translate-y-full max-[767px]:data-starting-style:translate-y-full min-[768px]:top-1/2 min-[768px]:left-1/2 min-[768px]:w-[420px] min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2 min-[768px]:rounded-[24px] min-[768px]:p-7 min-[768px]:shadow-[0_30px_70px_rgba(20,10,40,.35)] min-[768px]:data-ending-style:opacity-0 min-[768px]:data-starting-style:opacity-0`}
         >
-          <FormArt />
-          <Dialog.Title className="ap-serif m-0 text-[21px] leading-tight font-bold text-(--ap-ink)">
-            {many ? `You have ${waiting.length} forms to complete` : "You have a form to complete"}
-          </Dialog.Title>
-          <Dialog.Description className="mt-1.5 mb-0 text-[14px] leading-snug text-(--ap-muted)">
-            <b className="block text-[15px] text-(--ap-ink)">{first.title}</b>
-            About {plural(estimateMinutes(first), "minute")} · {plural(first.questions.length, "question")}
-          </Dialog.Description>
-          <div className="mt-5 flex items-center gap-2.5">
-            <Dialog.Close className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-white px-5 text-[15px] font-bold text-(--ap-ink) shadow-[inset_0_0_0_1.5px_var(--ap-line)] transition-colors hover:bg-(--ap-tint) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
-              Later
-            </Dialog.Close>
-            <ActionPill href={`/staff/forms/${first.id}`} icon={FileCheck2} compact className="min-w-0 flex-1" ariaLabel={`Start now: ${first.title}`}>
-              Start now
-            </ActionPill>
+          <span aria-hidden="true" className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-(--ap-line) min-[768px]:hidden" />
+          <div className="flex items-start gap-3.5">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-[15px] bg-(--ap-tint) text-(--ap-violet)">
+              <FileCheck2 className="size-6" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-[11.5px] font-extrabold tracking-[.08em] text-(--ap-violet) uppercase">{many ? `${waiting.length} forms to complete` : "Form to complete"}</p>
+              <Dialog.Title className="ap-serif m-0 mt-1 text-[24px] leading-[1.15] font-semibold text-(--ap-ink)">{first.title}</Dialog.Title>
+            </div>
           </div>
+          <Dialog.Description className="m-0 mt-4 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center rounded-full bg-(--ap-tint-soft,#f4f1fb) px-3 text-[13px] font-bold text-(--ap-ink-2)">About {plural(estimateMinutes(first), "minute")}</span>
+            <span className="inline-flex h-8 items-center rounded-full bg-(--ap-tint-soft,#f4f1fb) px-3 text-[13px] font-bold text-(--ap-ink-2)">{plural(first.questions.length, "question")}</span>
+          </Dialog.Description>
+          <p className="m-0 mt-3 text-[14px] leading-snug text-(--ap-muted)">Your answers go to Beeliv HR. You can stop and come back to it.</p>
+          <Link
+            href={`/staff/forms/${first.id}`}
+            onClick={() => setOpen(false)}
+            className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-(--ap-violet) text-[16px] font-bold text-white shadow-[0_10px_22px_-12px_#2c1f6e] transition-transform active:scale-[.98]"
+          >
+            Start now
+          </Link>
+          <Dialog.Close className="mt-1.5 flex h-11 w-full items-center justify-center rounded-full text-[15px] font-bold text-(--ap-violet) hover:bg-(--ap-tint) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
+            Later
+          </Dialog.Close>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -119,7 +123,8 @@ export function FormHomeCard() {
   const first = waiting[0];
   if (!first) return null;
   return (
-    <section aria-label="Forms to complete" className="flex flex-wrap items-center gap-3.5 rounded-[22px] border border-[#ddd3f3] bg-[linear-gradient(135deg,#f3effc,#fff)] p-4 min-[768px]:p-5">
+    <>
+    <section aria-label="Forms to complete" className="flex flex-wrap items-center gap-3.5 rounded-[22px] border border-[#ddd3f3] max-[767px]:hidden bg-[linear-gradient(135deg,#f3effc,#fff)] p-4 min-[768px]:p-5">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-(--ap-violet) text-white">
         <FileCheck2 className="size-5" aria-hidden="true" />
       </span>
@@ -131,6 +136,7 @@ export function FormHomeCard() {
         Start
       </ActionPill>
     </section>
+    </>
   );
 }
 

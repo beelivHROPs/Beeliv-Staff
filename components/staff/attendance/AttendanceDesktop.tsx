@@ -180,7 +180,7 @@ export function AttendanceDesktop() {
               </p>
               {st.action && today.data?.shift ? (
                 <ActionPill icon={LogIn} variant="dark" disabled={st.disabled} className="mt-4" onClick={() => runClock(st.action as "in" | "out", today.data?.shift ?? null)}>
-                  {st.action === "in" ? "Check in" : "Check out"}
+                  {st.action === "in" ? "Scan to check in" : "Scan to check out"}
                 </ActionPill>
               ) : null}
             </Panel>

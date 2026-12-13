@@ -435,14 +435,16 @@ export const mockStaffAdapter: StaffAdapter = {
   async getEmployment() { await chrome(); return clone(db.employment); },
   async getSensitiveStatus() { await chrome(); return clone(db.sensitive); },
 
-  async checkIn() {
+  async checkIn(code: string) {
     await sleep(500);
+    if (!/^\d{6}$/.test(code)) throw new Error("That isn't a Beeliv check-in code.");
     db.today = { ...db.today, state: "checked-in", checkedInAt: new Date().toISOString() };
     emit("change");
     return clone(db.today);
   },
-  async checkOut() {
+  async checkOut(code: string) {
     await sleep(500);
+    if (!/^\d{6}$/.test(code)) throw new Error("That isn't a Beeliv check-in code.");
     db.today = { ...db.today, state: "checked-out", checkedOutAt: new Date().toISOString() };
     emit("change");
     return clone(db.today);

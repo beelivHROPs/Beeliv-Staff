@@ -14,7 +14,7 @@ import { addDays, dayMonth, dayNumber, displayName, formatClock, formatDateTimeC
 import { useSchedule, useSopLibrary, useTraining } from "@/lib/staff/hooks";
 import { isOpenItem, sopMeta, sopStatus } from "@/lib/staff/sops/derive";
 import type { Shift, StaffHome } from "@/lib/staff/types";
-import { BookOpen, LogIn } from "../icons";
+import { BookOpen, LogIn, ScanQr } from "../icons";
 import { ActionPill, Disc, HERO_SURFACE, HeroDeco, LIFT, PASTEL, Ring, Segmented, type PastelTone } from "../kit";
 import { runClock } from "./HomeHero";
 import { BoldTile } from "@/components/shared/icons";
@@ -141,8 +141,8 @@ export function TodayCard({ home }: { home: StaffHome }) {
       case "ready":
         sub = "Your shift starts soon. Ready when you are.";
         action = (
-          <PillAction icon={LogIn} onClick={() => runClock("in", shift)}>
-            Check in
+          <PillAction icon={ScanQr} onClick={() => runClock("in", shift)}>
+            Scan to check in
           </PillAction>
         );
         break;
@@ -157,8 +157,8 @@ export function TodayCard({ home }: { home: StaffHome }) {
         const start = today.checkedInAt ? new Date(today.checkedInAt).getTime() : mountedAt;
         ringValue = Math.min(1, Math.max(0.04, (mountedAt - start) / (hrs * 3_600_000)));
         action = (
-          <PillAction icon={LogIn} onClick={() => runClock("out", shift)}>
-            Check out
+          <PillAction icon={ScanQr} onClick={() => runClock("out", shift)}>
+            Scan to check out
           </PillAction>
         );
         break;

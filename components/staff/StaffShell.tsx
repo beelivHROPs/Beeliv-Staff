@@ -26,6 +26,7 @@ import { Bell, ChevronLeft, Moon, Sun, BriefcaseBusiness, ChevronDown, LogOut, M
 import { applyDisplaySettings } from "@/lib/applicant/settings";
 import { ConfirmHost } from "@/components/applicant/ConfirmDialog";
 import { StaffConfirmHost, confirmAction } from "./kit";
+import { ScanHost } from "./attendance/ScanSheet";
 import { newsreader } from "@/components/applicant/fonts";
 import { MotionRoot, SPRING, SwipeSheet, useIsClient } from "@/components/applicant/motion";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
@@ -114,6 +115,7 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
         {gated || /^\/staff\/forms\/[^/]+$/.test(pathname) ? null : <TalentSupportChat side="staff" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />
         <StaffConfirmHost />
+        <ScanHost />
         <StaffPreloaderHost />
       </div>
     </MotionRoot>
@@ -158,6 +160,7 @@ function GateShell({ pathname, status, children }: { pathname: string; status: A
         )}
         <ConfirmHost />
         <StaffConfirmHost />
+        <ScanHost />
         <StaffPreloaderHost />
       </div>
     </MotionRoot>

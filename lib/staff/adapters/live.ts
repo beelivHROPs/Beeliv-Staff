@@ -124,8 +124,8 @@ export const liveStaffAdapter: StaffAdapter = {
   getEmployment: () => enrollmentCall<StaffEmployment>("employment-get"),
   getSensitiveStatus: () => enrollmentCall<StaffSensitiveStatus>("sensitive-status"),
 
-  checkIn: () => wrote(() => liveCheck("in")),
-  checkOut: (reason) => wrote(() => liveCheck("out", reason)),
+  checkIn: (code) => wrote(() => liveCheck("in", code)),
+  checkOut: (code, reason) => wrote(() => liveCheck("out", code, reason)),
   requestLeave: (input) => wrote(() => liveRequestLeave(input)),
   cancelLeaveRequest: (id) => wrote(() => liveCancelLeave(id)),
   uploadStaffDocument: (slot, file) => wrote(() => sendLiveStaffDocument(slot, file)),
