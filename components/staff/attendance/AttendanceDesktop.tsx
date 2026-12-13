@@ -12,9 +12,9 @@ import { dayMonth, formatClock, formatDateTimeClock, parseDate, todayISO, toISOD
 import { useAttendanceHistory, useTodayAttendance } from "@/lib/staff/hooks";
 import type { AttendanceRecord, TodayAttendance } from "@/lib/staff/types";
 import { ErrorPanel } from "../ErrorPanel";
-import { LogIn } from "../icons";
+import { ScanQr } from "../icons";
 import { runClock } from "../home/HomeHero";
-import { ActionPill, Dot, Facts, PANEL, Panel, Sk } from "../kit";
+import { Dot, Facts, PANEL, Panel, Sk } from "../kit";
 
 function worked(r: AttendanceRecord): number {
   if (!r.checkedInAt || !r.checkedOutAt) return 0;
@@ -131,62 +131,59 @@ export function AttendanceDesktop() {
             </p>
           </section>
 
-          {/* Every column wraps at word breaks (times stay on one line), so nothing is cut off at the panel edge. */}
           <section aria-labelledby="att-days" className={`${PANEL} overflow-hidden`}>
-            <h2 id="att-days" className="px-5 pt-5 pb-3 text-[18px] font-bold text-(--ap-ink)">
-              Days in {monthName.split(" ")[0]}
-            </h2>
+            <div className="flex items-center justify-between px-6 pt-5 pb-3">
+              <h2 id="att-days" className="text-[18px] font-bold text-(--ap-ink)">Recent days</h2>
+              <Link href="/staff/attendance/history" className="inline-flex h-10 items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
+                Full history <ChevronRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
             {inMonth.length === 0 ? (
-              <p className="px-5 pb-5 text-[16px] text-(--ap-muted)">No check-ins this month.</p>
+              <p className="px-6 pb-5 text-[16px] text-(--ap-muted)">No check-ins this month.</p>
             ) : (
-              <table className="w-full text-left text-[15px]">
-                <thead className="border-y border-(--ap-line-2) text-[13px] font-semibold text-(--ap-muted)">
-                  <tr>
-                    <th scope="col" className="py-2.5 pr-3 pl-5 font-semibold">Date</th>
-                    <th scope="col" className="py-2.5 pr-3 font-semibold">In</th>
-                    <th scope="col" className="py-2.5 pr-3 font-semibold">Out</th>
-                    <th scope="col" className="py-2.5 pr-3 font-semibold">Hours</th>
-                    <th scope="col" className="py-2.5 pr-3 font-semibold">Status</th>
-                    <th scope="col" className="py-2.5 pr-5 font-semibold">Note</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {inMonth.map((r) => (
-                    <tr key={r.id} className="border-b border-(--ap-line-2) last:border-b-0 hover:bg-(--ap-tint-soft)">
-                      <td className="py-3 pr-3 pl-5 whitespace-nowrap">
-                        <Link href={`/staff/attendance/${r.id}`} className="font-bold text-(--ap-ink) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
-                          {weekday(r.date)} {dayMonth(r.date)}
-                        </Link>
-                      </td>
-                      <td className="py-3 pr-3 whitespace-nowrap text-(--ap-ink-2)">{r.checkedInAt ? formatDateTimeClock(r.checkedInAt) : "None"}</td>
-                      <td className="py-3 pr-3 whitespace-nowrap text-(--ap-ink-2)">{r.checkedOutAt ? formatDateTimeClock(r.checkedOutAt) : "None"}</td>
-                      <td className="py-3 pr-3 leading-snug font-semibold text-(--ap-ink)">{worked(r) ? `${fmtH(Math.round(worked(r) * 10) / 10)} hrs` : "Not complete"}</td>
-                      <td className="py-3 pr-3 leading-snug">{r.status === "attention" ? <Dot tone="warn">Needs a look</Dot> : r.status === "recorded" ? <Dot tone="ok">Recorded</Dot> : <Dot tone="mute">No shift</Dot>}</td>
-                      <td className="py-3 pr-5 text-[14px] leading-snug text-(--ap-muted)">{r.status === "attention" && !r.checkedOutAt ? "Check-out missing" : ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ul className="m-0 list-none p-0">
+                {inMonth.slice(0, 6).map((r) => {
+                  const h = worked(r);
+                  return (
+                    <li key={r.id} className="border-t border-(--ap-line-2)">
+                      <Link href={`/staff/attendance/${r.id}`} className="flex items-center gap-4 px-6 py-3.5 hover:bg-(--ap-tint-soft) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
+                        <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-(--ap-tint) leading-none text-(--ap-violet)" aria-hidden="true">
+                          <span className="text-[11px] font-bold uppercase">{weekday(r.date).slice(0, 3)}</span>
+                          <b className="mt-0.5 text-[18px] tabular-nums">{Number(r.date.slice(8))}</b>
+                        </span>
+                        <span className="min-w-0 flex-1 leading-snug tabular-nums">
+                          <b className="block text-[16px] text-(--ap-ink)">
+                            {r.checkedInAt ? formatDateTimeClock(r.checkedInAt) : "No check-in"} – {r.checkedOutAt ? formatDateTimeClock(r.checkedOutAt) : "no check-out"}
+                          </b>
+                          <span className="text-[14px] text-(--ap-muted)">{h ? `${fmtH(Math.round(h * 10) / 10)} hrs` : r.status === "attention" ? "Check-out missing · tell HR" : ""}</span>
+                        </span>
+                        {r.status === "attention" ? <Dot tone="warn">Needs a look</Dot> : r.status === "recorded" ? <Dot tone="ok">Recorded</Dot> : <Dot tone="mute">No shift</Dot>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
           {st ? (
-            <Panel title="Today">
-              <p className="leading-snug">
-                <b className="block text-[20px] text-(--ap-ink)">{st.label}</b>
-                {st.sub ? <span className="mt-1 block text-[15px] text-(--ap-ink-2)">{st.sub}</span> : null}
-              </p>
+            <section aria-label="Today" className="relative isolate overflow-hidden rounded-[22px] bg-[#5a44bb] p-6 text-white shadow-[0_20px_36px_-22px_#4f3aa8]">
+              <span aria-hidden="true" className="pointer-events-none absolute -top-20 -right-14 size-[200px] rounded-full border-[1.5px] border-white/14" />
+              <p className="text-[12px] font-extrabold tracking-[.1em] text-[#e9d7a6] uppercase">Today</p>
+              <b className="mt-2 block text-[24px] leading-tight">{st.label}</b>
+              {st.sub ? <p className="mt-1.5 text-[15px] text-white/80">{st.sub}</p> : null}
               {st.action && today.data?.shift ? (
-                <ActionPill icon={LogIn} variant="dark" disabled={st.disabled} className="mt-4" onClick={() => runClock(st.action as "in" | "out", today.data?.shift ?? null)}>
-                  {st.action === "in" ? "Scan to check in" : "Scan to check out"}
-                </ActionPill>
+                <button type="button" disabled={st.disabled} onClick={() => runClock(st.action as "in" | "out", today.data?.shift ?? null)} className="mt-5 inline-flex h-12 items-center gap-2.5 rounded-full bg-white px-5 text-[15px] font-extrabold text-[#4f3aa8] disabled:opacity-60">
+                  {st.action === "in" ? "Clock in on your phone" : "Clock out on your phone"}
+                  <ScanQr className="size-[18px]" aria-hidden="true" />
+                </button>
               ) : null}
-            </Panel>
+            </section>
           ) : null}
-          <Panel title={monthName.split(" ")[0]}>
-            <Facts rows={[["Days recorded", String(inMonth.length)], ["Hours worked", `${fmtH(Math.round(total * 10) / 10)} hrs`], ["Need a look", String(attention)]]} />
+          <Panel title={`${monthName.split(" ")[0]} so far`}>
+            <Facts rows={[["Days recorded", String(inMonth.length)], ["Hours worked", `${fmtH(Math.round(total * 10) / 10)} hrs`], ["Needs a look", String(attention)]]} />
           </Panel>
         </div>
       </div>
