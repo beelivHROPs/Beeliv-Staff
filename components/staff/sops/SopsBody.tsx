@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FileText, Search, Video } from "@/components/applicant/icons";
-import { ActionPill, Disc, HERO_SURFACE, HeroDeco, LIFT, StateCard } from "../kit";
+import { ActionPill, Disc, HERO_SURFACE, HeroDeco, LIFT, Ring, StateCard } from "../kit";
 import { StatusMark, FilterField, FilterSection, FiltersButton } from "@/components/admin/standard";
 import { ANY, type FilterDef } from "@/components/admin/listKit";
 import { SearchBar } from "@/components/shared/search/SearchCard";
@@ -22,7 +23,7 @@ const TRAIN_ICON = { course: BookOpen, video: Video, document: FileText, practic
 const TRAIN_LABEL = { course: "Course", video: "Video", document: "Document", practical: "Practical" } as const;
 
 /** Phone: one column in reading order. 1241px+: list on the left, "continue" and topics on the right. */
-const GRID = "grid max-w-[760px] grid-cols-1 gap-y-6 pt-3 min-[1000px]:mx-0 min-[1000px]:max-w-[1120px] min-[1000px]:grid-cols-[minmax(0,420px)_minmax(0,1fr)] min-[1000px]:gap-x-8 min-[1000px]:gap-y-5";
+const GRID = "grid max-w-[760px] grid-cols-1 gap-y-6 pt-3 min-[1000px]:mx-0 min-[1000px]:max-w-[1120px] min-[1000px]:grid-cols-[minmax(0,470px)_minmax(0,1fr)] min-[1000px]:gap-x-8 min-[1000px]:gap-y-5";
 
 export function SopsSkeleton() {
   return (
@@ -68,7 +69,7 @@ function ContinueCard({ items }: { items: SopItem[] }) {
   const next = continueItem(items);
   const href = next ? safeHttpsUrl(next.item.url) : null;
   return (
-    <section aria-label="Continue where you left off" className={`${HERO_SURFACE} p-5 min-[1000px]:col-start-1 min-[1000px]:row-span-2 min-[1000px]:row-start-2 min-[1000px]:self-start`}>
+    <section aria-label="Continue where you left off" className={`${HERO_SURFACE} p-5 min-[1000px]:col-start-1 min-[1000px]:row-span-2 min-[1000px]:row-start-2 min-[1000px]:self-stretch min-[1000px]:p-7`}>
       <HeroDeco />
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
@@ -112,7 +113,7 @@ function CategoryTiles({ items, picked, onPick }: { items: SopItem[]; picked: st
   return (
     <section aria-labelledby="sop-topics" className="min-[1000px]:col-start-1 min-[1000px]:row-start-4">
       <SectionTitle id="sop-topics">Topics</SectionTitle>
-      <div className="-mx-[18px] flex scroll-px-[18px] snap-x gap-3 overflow-x-auto px-[18px] pb-1 max-[380px]:-mx-3.5 max-[380px]:px-3.5 min-[641px]:-mx-7 min-[641px]:px-7 min-[1000px]:mx-0 min-[1000px]:grid min-[1000px]:grid-cols-2 min-[1000px]:overflow-visible min-[1000px]:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-[18px] flex scroll-px-[18px] snap-x gap-3 overflow-x-auto px-[18px] pb-1 max-[380px]:-mx-3.5 max-[380px]:px-3.5 min-[641px]:-mx-7 min-[641px]:px-7 min-[1000px]:mx-0 min-[1000px]:grid min-[1000px]:grid-cols-3 min-[1000px]:overflow-visible min-[1000px]:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {cats.map((c) => {
           const Icon = categoryIcon(c.name);
           const on = picked === c.name;
@@ -136,6 +137,29 @@ function CategoryTiles({ items, picked, onPick }: { items: SopItem[]; picked: st
         })}
       </div>
     </section>
+  );
+}
+
+/** Prototype DK_SSops: one training course as a slim white card (progress ring, title, time and due date, one button). */
+function DeskTraining({ t }: { t: TrainingAssignment }) {
+  const pct = Math.max(0, Math.min(100, Math.round(t.progress ?? 0)));
+  const word = t.status === "completed" ? "Review" : pct > 0 ? "Resume" : "Start";
+  return (
+    <li className={`flex items-center gap-4 rounded-[20px] border border-(--ap-line) bg-(--ap-surface,#fff) px-5 py-4 ${LIFT}`}>
+      <Ring value={pct / 100} size={52} stroke={5} label={`${pct}% done`}>
+        <b className="text-[13px] text-(--ap-ink) tabular-nums">{pct}%</b>
+      </Ring>
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="block text-[11.5px] font-extrabold tracking-[.1em] text-(--ap-muted) uppercase">Training course</span>
+        <b className="block truncate text-[16px] text-(--ap-ink)">{t.training.title}</b>
+        <span className="text-[13.5px] text-(--ap-muted) tabular-nums">
+          {[t.training.durationMinutes ? `${t.training.durationMinutes} min` : "", t.dueDate && t.status !== "completed" ? dueLabel(t.dueDate) : ""].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+      <Link href={`/staff/sops-training/${t.id}`} className="inline-flex h-10 shrink-0 items-center rounded-full border border-(--ap-line) px-4 text-[14px] font-extrabold text-(--ap-ink) hover:bg-(--ap-tint-soft)">
+        {word}
+      </Link>
+    </li>
   );
 }
 
@@ -242,7 +266,7 @@ export function SopsBody() {
       <Heading name={name} sub={total === 0 ? "Nothing has been shared with you yet." : total - read === 0 ? "You're all caught up." : `${total - read} to go, ${read} of ${total} read.`} />
       {/* Training comes first (project lead): straight under the greeting, across both columns on desktop. */}
       {trainingFirst ? (
-        <section aria-labelledby="sop-training" className="min-[1000px]:col-span-2 min-[1000px]:row-start-2">
+        <section aria-labelledby="sop-training" className="min-[1000px]:hidden">
           <SectionTitle id="sop-training" count={trainingList.length}>
             Training
           </SectionTitle>
@@ -256,6 +280,14 @@ export function SopsBody() {
       {/* Phones: one column in reading order (the wrappers vanish). Desktop: two packed columns, hero + topics left, search + lists right. */}
       <div className={`contents min-[1000px]:col-start-1 ${trainingFirst ? "min-[1000px]:row-start-3" : "min-[1000px]:row-start-2"} min-[1000px]:flex min-[1000px]:min-w-0 min-[1000px]:flex-col min-[1000px]:gap-5 min-[1000px]:self-start`}>
         {total > 0 ? <ContinueCard items={items} /> : null}
+        {/* Desktop (prototype DK_SSops): training as slim cards under the hero. Phones keep the list above. */}
+        {trainingList.length ? (
+          <ul className="m-0 hidden list-none flex-col gap-3 p-0 min-[1000px]:flex" aria-label="Training">
+            {trainingList.map((t) => (
+              <DeskTraining key={t.id} t={t} />
+            ))}
+          </ul>
+        ) : null}
         <CategoryTiles items={items} picked={cat} onPick={setCat} />
       </div>
 
