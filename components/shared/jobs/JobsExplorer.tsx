@@ -296,7 +296,7 @@ export function JobsExplorer({
 
       {/* .jgrid */}
       <div className="grid grid-cols-1 items-start gap-6 min-[1041px]:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="max-[767px]:hidden min-[1041px]:sticky min-[1041px]:top-[var(--jx-top,88px)] min-[1041px]:max-h-[calc(100dvh/var(--ps-zoom,1)-var(--jx-top,88px)-12px)] min-[1041px]:overflow-y-auto min-[1041px]:pb-1 min-[1041px]:[scrollbar-width:thin]">
+        <aside className="max-[767px]:hidden">
           <div className="rounded-[20px] border border-(--ap-line) bg-white px-6 pt-5 pb-3 shadow-[0_1px_2px_rgba(28,18,40,.04),0_12px_26px_-18px_rgba(28,18,40,.22)] max-[1040px]:hidden">
             <div className="flex items-baseline justify-between">
               <h2 className="m-0 text-[17px] font-bold">Filters</h2>
