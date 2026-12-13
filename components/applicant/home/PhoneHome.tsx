@@ -16,9 +16,9 @@ import { formatTime } from "@/lib/applicant/time";
 import { stageColor } from "@/lib/applicant/stage-tone";
 import { useSavedJobs } from "@/lib/applicant/saved";
 import { useJobAlert } from "../jobs/alert-store";
-import type { Application, Interview } from "@/lib/applicant/types";
+import { APPLICATION_STAGES, type Application, type Interview } from "@/lib/applicant/types";
 import { describeApplicationStatus } from "@/lib/applicant/status";
-import { Award, Bell, Bookmark, Check, Eye, MapPin, Pencil, Search, Upload, UserRound, Video, type IconComponent } from "@/components/applicant/icons";
+import { Award, Bell, Bookmark, Check, ChevronRight, Eye, MapPin, Pencil, Search, Upload, UserRound, Video, type IconComponent } from "@/components/applicant/icons";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { computeProfileCompleteness, useApplicantStore, useApplicantNames, useIsLiveApplicant } from "@/lib/applicant/service";
 import { formatDueLabel } from "@/lib/applicant/time";
@@ -37,7 +37,7 @@ import { setupDone, SETUP_TOTAL, STAFF_HUB_HOST, STAFF_HUB_URL, useStaffHubSetup
 import { applicationStatus } from "../applications/shared";
 import { interviewSentence, nextStepLine, StatusDot } from "../applications/next-step";
 
-type PrimaryAction = { title: string; sub: string; due: string | null; cta: string; href: string; icon: IconComponent; eyebrow?: string; review?: boolean; offer?: boolean; tone?: "warn" | "ok" | "wait" };
+type PrimaryAction = { title: string; /** Desktop (1000px+, prototype DK_AHome) wording, where it differs. */ deskTitle?: string; /** Desktop eyebrow suffix date: the interview time or the due date. */ whenIso?: string | null; sub: string; due: string | null; cta: string; href: string; icon: IconComponent; eyebrow?: string; review?: boolean; offer?: boolean; tone?: "warn" | "ok" | "wait" };
 
 export function PhoneHome({ jobs }: { jobs: Job[] }) {
   const store = useApplicantStore();
@@ -72,9 +72,9 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
     : upcomingInterview?.scheduledAt
     ? upcomingWaiting
       ? { title: `New interview time requested for ${ivRole}`, sub: `Waiting for HR to confirm${ivCompany ? ` · ${ivCompany}` : ""}`, due: null, cta: "View interview", href: "/applicant/interviews", icon: Video, tone: "wait" }
-      : { title: `Interview for ${ivRole}`, sub: `${interviewSentence(upcomingInterview.scheduledAt)}${ivCompany ? ` · ${ivCompany}` : ""}`, due: null, cta: "View interview", href: "/applicant/interviews", icon: Video, tone: "ok" }
+      : { title: `Interview for ${ivRole}`, deskTitle: `Interview: ${ivRole}`, whenIso: upcomingInterview.scheduledAt, sub: `${interviewSentence(upcomingInterview.scheduledAt)}${ivCompany ? ` · ${ivCompany}` : ""}`, due: null, cta: "View interview", href: "/applicant/interviews", icon: Video, tone: "ok" }
     : owing?.next
-      ? { title: nextStepLine(owing, interviews, documents), sub: `${owing.role} · ${owing.company}`, due: owingDue ? formatDueLabel(owingDue) : null, cta: owing.next.ctaLabel, href: owing.next.href, icon: Upload, tone: "warn" }
+      ? { title: nextStepLine(owing, interviews, documents), sub: `${owing.role} · ${owing.company}`, due: owingDue ? formatDueLabel(owingDue) : null, cta: owing.next.ctaLabel, href: owing.next.href, icon: Upload, tone: "warn", whenIso: owingDue }
       : draft
         ? { title: "Finish your application", sub: `${draft.role} · ${draft.company}`, due: null, cta: "Continue application", href: draft.vacancyId ? `/applicant/apply?job=${draft.vacancyId}` : "/applicant/apply", icon: Pencil, tone: "warn" }
         : current?.next
@@ -92,7 +92,10 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
   // Desktop: while the profile is unfinished, its ring replaces the folder picture inside the next-step card (not on the offer card).
   const showProfileRing = completeness.percent < 100 && !primary.offer;
 
-  const recommended = jobs.filter((j) => !j.closed).slice(0, 4);
+  const openJobs = jobs.filter((j) => !j.closed);
+  const recommended = openJobs.slice(0, 4);
+  const stepWhen = useDaysUntilLabel(primary.whenIso ?? null);
+  const stepTint = STEP_TINT[primary.tone ?? (applications.length ? "wait" : "warn")];
 
   return (
     // Phones: one column. Desktop (project lead, 2026-10-24): the same structure in a left-aligned container, with a quiet right rail from 1100px.
@@ -102,15 +105,19 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
       {/* Full container width, above both columns (project lead, 2026-10-25). */}
       <SharedHero />
       <DesktopHero jobs={jobs} />
-    <div className="min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1fr)_304px] min-[1280px]:items-start min-[1280px]:gap-x-8">
-    <div className="@container flex min-w-0 flex-col gap-7">
+    {/* Desktop (1000px+, prototype DK_AHome): the content column and a 400px rail (narrower rail 1280-1399px; below 1280px the rail sits underneath). */}
+    <div className="min-[1280px]:grid min-[1280px]:items-start min-[1280px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:gap-x-6 min-[1400px]:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="@container flex min-w-0 flex-col gap-7 min-[1000px]:gap-[22px]">
       {/* 2. Your next step: the state-specific action, tinted by meaning (sand = you owe something, olive = good news, lavender = waiting). */}
       <Reveal as="section" aria-label="Your next step">
-        <SectionHeading title="Your next step" />
+        <div className={staffGranted ? "" : "min-[1000px]:hidden"}>
+          <SectionHeading title="Your next step" />
+        </div>
         {staffGranted ? (
           <StaffHubStep outlet={store.profile.staffEntitlement.outletName ?? ""} />
         ) : (
-        <div className={`relative overflow-hidden rounded-[24px] p-5 ${STEP_TINT[primary.tone ?? (applications.length ? "wait" : "warn")]}`}>
+        <>
+        <div className={`relative overflow-hidden rounded-[24px] p-5 min-[1000px]:hidden ${stepTint}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/applicant/next-action-folder.webp" alt="" aria-hidden="true" className={`pointer-events-none absolute top-2 right-2 w-auto opacity-90 min-[768px]:top-3 min-[768px]:right-6 ${primary.offer ? "h-[96px] min-[768px]:h-[130px]" : "h-[72px] min-[768px]:h-[110px]"} ${showProfileRing ? "min-[768px]:hidden" : ""}`} />
           {/* Desktop: the profile ring lives inside the next-step card (one card, no second "finish your profile" block). */}
@@ -132,6 +139,35 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
             <span className="flex-1">{primary.cta}</span>
           </Link>
         </div>
+        {/* Desktop (1000px+, prototype DK_AHome): one row - picture, eyebrow with the timing, serif title, detail line, one pill button. */}
+        <div className={`hidden items-center gap-[22px] rounded-[24px] px-[26px] py-[22px] shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] min-[1000px]:flex ${stepTint}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/applicant/next-action-folder.webp" alt="" aria-hidden="true" className="size-[84px] shrink-0 object-contain" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-[12px] font-extrabold tracking-[.08em] text-[#7a5d1e] uppercase">
+              {primary.eyebrow ?? "Your next step"}
+              {stepWhen ? ` · ${stepWhen}` : ""}
+            </span>
+            <b className="ap-serif text-[21px] leading-[1.2] font-semibold text-(--ap-ink)">{primary.deskTitle ?? primary.title}</b>
+            <span className="text-[13.5px] text-(--ap-muted)">
+              {primary.sub}
+              {primary.due ? (
+                <>
+                  {" "}
+                  · <span className="font-semibold text-(--ap-warn)">{primary.due}</span>
+                </>
+              ) : null}
+            </span>
+            {primary.review ? <UnderReviewBadge size="sm" className="mt-1 self-start" /> : null}
+          </span>
+          <Link href={primary.href} className="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+            {primary.cta}
+            <span className="flex size-[34px] items-center justify-center rounded-full bg-white/15" aria-hidden="true">
+              <StepIcon className="size-[17px]" />
+            </span>
+          </Link>
+        </div>
+        </>
         )}
       </Reveal>
 
@@ -139,8 +175,19 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
 
       {/* 4. Roles for you: the shared JobCard, swipeable, with View all always visible. */}
       <Reveal as="section" aria-label="Roles for you">
-        <SectionHeading title="Roles for you" moreHref="/applicant/jobs" moreLabel="View all" />
-        <div className="ap-scrollbar-none -mx-[18px] flex snap-x snap-mandatory scroll-px-[18px] items-stretch gap-3 overflow-x-auto px-[18px] pb-2 max-[380px]:-mx-3.5 max-[380px]:px-3.5 min-[768px]:mx-0 min-[768px]:grid min-[768px]:grid-cols-1 min-[768px]:gap-4 min-[768px]:overflow-visible min-[768px]:px-0 min-[768px]:pb-0 @[760px]:grid-cols-2">
+        <div className="min-[1000px]:hidden">
+          <SectionHeading title="Roles for you" moreHref="/applicant/jobs" moreLabel="View all" />
+        </div>
+        <div className="mb-4 hidden items-center justify-between gap-3 min-[1000px]:flex">
+          <h2 className="ap-serif text-[24px] font-semibold text-(--ap-ink)">Jobs for you</h2>
+          {openJobs.length ? (
+            <Link href="/applicant/jobs" className="inline-flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)!">
+              See all {openJobs.length} {openJobs.length === 1 ? "job" : "jobs"}
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+        <div className="ap-scrollbar-none -mx-[18px] flex snap-x snap-mandatory scroll-px-[18px] items-stretch gap-3 overflow-x-auto px-[18px] pb-2 max-[380px]:-mx-3.5 max-[380px]:px-3.5 min-[768px]:mx-0 min-[768px]:grid min-[768px]:grid-cols-1 min-[768px]:gap-4 min-[768px]:overflow-visible min-[768px]:px-0 min-[768px]:pb-0 @[760px]:grid-cols-2 min-[1000px]:gap-[18px] min-[1000px]:@[640px]:grid-cols-3 min-[1000px]:@[640px]:[&>*:nth-child(4)]:hidden">
           {recommended.map((job) => (
             <div key={job.id} className="flex-[0_0_88%] snap-start min-[768px]:min-w-0">
               <JobCard
@@ -158,17 +205,25 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
       {/* Desktop and tablet only: shortcuts, interview prep while one is booked, saved roles (or the job-alert state). */}
       <QuickActions jobs={jobs} />
       {upcomingInterview && !upcomingWaiting ? <InterviewPrep /> : null}
-      <div className="max-[767px]:hidden">
+      <div className="max-[767px]:hidden min-[1000px]:hidden">
         <SavedRail jobs={jobs} />
       </div>
     </div>
 
     {/* Desktop and tablet only: quiet cards. Under 1280px they sit below in two columns; an odd last card spans both. */}
-    <aside className="mt-7 flex flex-col gap-5 max-[767px]:hidden min-[768px]:max-[1279px]:grid min-[768px]:max-[1279px]:grid-cols-2 min-[768px]:max-[1279px]:items-stretch min-[768px]:max-[1279px]:[&>*:last-child:nth-child(odd)]:col-span-2 ap-scrollbar-none min-[1280px]:sticky min-[1280px]:top-[104px] min-[1280px]:mt-0 min-[1280px]:max-h-[calc(100vh-120px)] min-[1280px]:overflow-y-auto min-[1280px]:overscroll-contain" aria-label="At a glance">
+    <aside className="mt-7 flex flex-col gap-5 max-[767px]:hidden min-[768px]:max-[1279px]:grid min-[768px]:max-[1279px]:grid-cols-2 min-[768px]:max-[1279px]:items-stretch min-[768px]:max-[1279px]:[&>*:last-child:nth-child(odd)]:col-span-2 ap-scrollbar-none min-[1280px]:sticky min-[1280px]:top-[104px] min-[1280px]:mt-0 min-[1280px]:max-h-[calc(100vh-120px)] min-[1280px]:overflow-y-auto min-[1280px]:overscroll-contain min-[1000px]:gap-5 min-[1000px]:pb-6" aria-label="At a glance">
       {/* The interview is shown once: in the next-step card when it IS the next step, otherwise as a ticket here. */}
-      {primary.href === "/applicant/interviews" ? null : <InterviewTicket interview={upcomingInterview} waiting={upcomingWaiting} />}
+      {primary.href === "/applicant/interviews" ? null : (
+        <div className="min-[1000px]:hidden">
+          <InterviewTicket interview={upcomingInterview} waiting={upcomingWaiting} />
+        </div>
+      )}
       {submitted.length ? <ApplicationsRail applications={submitted} /> : null}
-      <LatestUpdates />
+      <div className="min-[1000px]:hidden">
+        <LatestUpdates />
+      </div>
+      {/* Desktop (1000px+, prototype DK_AHome): the profile ring as its own rail card while the profile is unfinished. */}
+      {completeness.percent < 100 ? <FinishProfileCard percent={completeness.percent} summary={completeness.summary} /> : null}
     </aside>
     </div>
     </div>
@@ -184,7 +239,7 @@ function DesktopGreeting() {
   const names = useApplicantNames(gender);
   const live = useIsLiveApplicant();
   const first = live ? names.first : store.applications.length ? names.first : store.profile.preferredName || names.first;
-  return <p className="-mb-3 text-[17px] font-semibold text-(--ap-ink-2) max-[767px]:hidden">{hello}, {first}</p>;
+  return <p className="-mb-3 text-[17px] font-semibold text-(--ap-ink-2) max-[767px]:hidden min-[1000px]:hidden">{hello}, {first}</p>;
 }
 
 /** Ticket style: big date, time, one Join pill. */
@@ -292,7 +347,7 @@ function QuickActions({ jobs }: { jobs: Job[] }) {
     { glyph: "bookmark", tint: "gold", weight: "duotone", title: "Saved roles", text: saved ? "Roles you kept for later" : "Tap the bookmark on a role", href: "/applicant/jobs", count: saved },
   ];
   return (
-    <section aria-label="Quick actions" className="max-[767px]:hidden">
+    <section aria-label="Quick actions" className="max-[767px]:hidden min-[1000px]:hidden">
       <SectionHeading title="Quick actions" />
       <div className="grid grid-cols-2 gap-3 @[760px]:grid-cols-4">
         {tiles.map((t) => (
@@ -312,7 +367,7 @@ function QuickActions({ jobs }: { jobs: Job[] }) {
 function InterviewPrep() {
   const items = ["Test your camera and microphone", "Read the role description again", "Join 10 minutes early"];
   return (
-    <section aria-label="Interview prep" className="rounded-[24px] border border-(--ap-line) bg-white p-5 max-[767px]:hidden">
+    <section aria-label="Interview prep" className="rounded-[24px] border border-(--ap-line) bg-white p-5 max-[767px]:hidden min-[1000px]:hidden">
       <SectionHeading title="Get ready for your interview" moreHref="/applicant/interviews" moreLabel="Details" />
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {items.map((t) => (
@@ -333,7 +388,47 @@ function ApplicationsRail({ applications }: { applications: Application[] }) {
   const rows = [...applications].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 3);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Your applications" className="rounded-[24px] border border-(--ap-line) bg-white p-5">
+    <>
+    {/* Desktop (1000px+, prototype DK_AHome): rows with the 8-step stage bar and a status dot with a word. */}
+    <section aria-label="Your applications" className="hidden overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] min-[1000px]:block">
+      <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-2.5">
+        <h2 className="ap-serif text-[21px] font-semibold text-(--ap-ink)">Your applications</h2>
+        <Link href="/applicant/applications" className="inline-flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)!">
+          View all
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <ul className="m-0 list-none p-0">
+        {rows.map((a) => {
+          const { label } = describeApplicationStatus(a);
+          const color = stageColor(a);
+          return (
+            <li key={a.id} className="border-t border-(--ap-line-2)">
+              <Link href={`/applicant/applications/${a.id}`} className="flex min-h-[76px] items-center gap-4 px-6 py-3.5 text-(--ap-ink)! hover:bg-(--ap-tint)/50">
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-[15px]">{a.role}</b>
+                  <span className="block truncate text-[13.5px] text-(--ap-muted)">{a.company}</span>
+                  <span className="mt-2 flex gap-[3px]" role="img" aria-label={`Stage ${a.stage + 1} of ${APPLICATION_STAGES.length}: ${APPLICATION_STAGES[a.stage]}`}>
+                    {APPLICATION_STAGES.map((st, i) => (
+                      <i key={st} className={`h-[5px] w-[22px] rounded-[3px] ${i <= a.stage ? "" : "bg-(--ap-lilac)"}`} style={i <= a.stage ? { backgroundColor: color } : undefined} />
+                    ))}
+                  </span>
+                </span>
+                {label === "Under review" ? (
+                  <UnderReviewBadge size="sm" animate={false} className="shrink-0" />
+                ) : (
+                  <span className="inline-flex max-w-[45%] shrink-0 items-center gap-[7px] text-[13.5px] font-bold">
+                    <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+    <section aria-label="Your applications" className="rounded-[24px] border border-(--ap-line) bg-white p-5 min-[1000px]:hidden">
       <SectionHeading title="Your applications" moreHref="/applicant/applications" moreLabel="View all" />
       <ul className="m-0 flex list-none flex-col p-0">
         {rows.map((a, i) => {
@@ -352,12 +447,58 @@ function ApplicationsRail({ applications }: { applications: Application[] }) {
         })}
       </ul>
     </section>
+    </>
   );
 }
 
 /** Ring colour by completion (project lead rule, two colours only): purple below half, green from half. */
 function ringColor(percent: number) {
   return percent >= 50 ? "var(--ap-ok, #15803d)" : "var(--ap-violet, #5b087b)";
+}
+
+/** Desktop (1000px+, prototype DK_AHome) rail card: the profile ring, "Finish your profile", what is left, a chevron. */
+function FinishProfileCard({ percent, summary }: { percent: number; summary: string }) {
+  const color = ringColor(percent);
+  const track = percent >= 50 ? "#dcf1e4" : "var(--ap-tint-2)";
+  return (
+    <Link
+      href="/applicant/profile"
+      aria-label={`Finish your profile: ${percent}% complete`}
+      className="hidden items-center gap-4 rounded-[20px] bg-white px-6 py-[22px] text-(--ap-ink)! shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] min-[1000px]:flex"
+    >
+      <span className="relative size-[76px] shrink-0" aria-hidden="true">
+        <svg viewBox="0 0 76 76" className="size-full -rotate-90">
+          <circle cx="38" cy="38" r="31" fill="none" stroke={track} strokeWidth="8" />
+          <circle cx="38" cy="38" r="31" fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" pathLength={100} strokeDasharray={`${percent} 100`} />
+        </svg>
+        <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+          <b className="text-[19px] tabular-nums">{percent}%</b>
+          <span className="mt-[3px] text-[11.5px] font-bold opacity-75">profile</span>
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[15px]">Finish your profile</b>
+        <span className="text-[13.5px] leading-snug text-(--ap-muted)">{summary}</span>
+      </span>
+      <ChevronRight className="size-[18px] shrink-0 text-(--ap-faint)" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** "today", "tomorrow", "in N days" until a date (client clock only; null on the server and for past dates). */
+function useDaysUntilLabel(iso: string | null): string | null {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => {
+      if (!iso) return null;
+      const t = new Date(iso);
+      if (Number.isNaN(t.getTime())) return null;
+      const now = new Date();
+      const days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+      return days < 0 ? null : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+    },
+    () => null,
+  );
 }
 
 /** Desktop only: the profile ring sits inside the next-step card, on the right, where the folder picture is on phones. */
@@ -367,7 +508,7 @@ function ProfileRingBadge({ percent }: { percent: number }) {
     <Link
       href="/applicant/profile"
       aria-label={`Your profile is ${percent}% complete. Open profile`}
-      className="absolute top-1/2 right-8 hidden -translate-y-1/2 flex-col items-center gap-1.5 text-(--ap-ink)! min-[768px]:flex"
+      className="absolute top-1/2 right-8 hidden -translate-y-1/2 flex-col items-center gap-1.5 text-(--ap-ink)! min-[768px]:flex min-[1000px]:hidden"
     >
       <span className="relative flex size-[104px] items-center justify-center rounded-full bg-white/70" role="img" aria-label={`${percent}% complete`}>
         <svg viewBox="0 0 84 84" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
@@ -463,22 +604,22 @@ function DesktopHero({ jobs }: { jobs: Job[] }) {
   const open = jobs.filter((j) => !j.closed);
   const top = open[0];
   return (
-    <Reveal as="section" aria-label="Find a role" className="relative hidden h-[360px] overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#EBDDF5,#F6EEFB_55%,#F8EFD9)] min-[768px]:block">
+    <Reveal as="section" aria-label="Find a role" className="relative hidden h-[360px] overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#EBDDF5,#F6EEFB_55%,#F8EFD9)] min-[768px]:block min-[1000px]:h-[330px] min-[1000px]:bg-none min-[1000px]:bg-[#efe3f6]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={heroImage(gender)} alt="" aria-hidden="true" className="pointer-events-none absolute right-[3%] bottom-0 h-[80%] w-auto max-w-none object-contain object-bottom drop-shadow-[0_18px_18px_rgba(37,0,68,.2)] min-[1280px]:h-[84%]" />
-      <div className="relative z-[1] flex h-full max-w-[calc(100%-270px)] flex-col justify-center px-8 min-[1100px]:px-10 min-[1280px]:max-w-[660px]">
+      <img src={heroImage(gender)} alt="" aria-hidden="true" className="pointer-events-none absolute right-[3%] bottom-0 h-[80%] w-auto max-w-none object-contain object-bottom drop-shadow-[0_18px_18px_rgba(37,0,68,.2)] min-[1280px]:h-[84%] min-[1000px]:right-[40px] min-[1000px]:h-[100%]! min-[1000px]:drop-shadow-none" />
+      <div className="relative z-[1] flex h-full max-w-[calc(100%-270px)] flex-col justify-center px-8 min-[1100px]:px-10 min-[1280px]:max-w-[720px] min-[1000px]:px-9">
         <div className="ap-eb">Beeliv Jobs</div>
-        <h2 className="mt-2 text-[34px] leading-[1.12] font-bold text-(--ap-ink) min-[1100px]:text-[40px]">
+        <h2 className="mt-2 text-[34px] leading-[1.12] font-bold text-(--ap-ink) min-[1100px]:text-[40px] min-[1000px]:mt-3.5 min-[1000px]:font-[family-name:var(--font-serif-d)] min-[1000px]:leading-[1.1] min-[1000px]:font-medium min-[1000px]:tracking-[-.01em]">
           Find your next
           <br />
           hospitality role
         </h2>
-        <p className="mt-2 text-[16px] leading-snug text-(--ap-ink-2)">Roles from hotels, restaurants and lounges across Nigeria.</p>
+        <p className="mt-2 text-[16px] leading-snug text-(--ap-ink-2) min-[1000px]:text-[15px] min-[1000px]:text-(--ap-muted)">Roles from hotels, restaurants and lounges across Nigeria.</p>
         <form
           role="search"
           onSubmit={hs.submit}
           aria-label="Search jobs by role and place"
-          className="mt-5 flex h-16 w-full min-w-0 items-center rounded-full border border-(--ap-line) bg-white pr-2 pl-5 shadow-[0_6px_18px_rgba(42,11,71,.08)]"
+          className="mt-5 flex h-16 w-full min-w-0 items-center rounded-full border border-(--ap-line) bg-white pr-2 pl-5 shadow-[0_6px_18px_rgba(42,11,71,.08)] min-[1000px]:mt-3.5 min-[1000px]:h-[60px] min-[1000px]:max-w-[640px] min-[1000px]:border-0 min-[1000px]:pr-[7px] min-[1000px]:shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)]"
         >
           <Search className="size-5 shrink-0 text-(--ap-muted)" aria-hidden="true" />
           <input
@@ -508,26 +649,26 @@ function DesktopHero({ jobs }: { jobs: Job[] }) {
               </option>
             ))}
           </select>
-          <button data-seg type="submit" className="ml-2 inline-flex h-12 w-[120px] shrink-0 items-center justify-center gap-2 rounded-full bg-(--ap-violet) text-[15px] font-bold text-white">
-            <Search className="size-[18px]" aria-hidden="true" />
+          <button data-seg type="submit" className="ml-2 inline-flex h-12 w-[120px] shrink-0 items-center justify-center gap-2 rounded-full bg-(--ap-violet) text-[15px] font-bold text-white min-[1000px]:h-[46px] min-[1000px]:w-auto min-[1000px]:px-6">
+            <Search className="size-[18px] min-[1000px]:hidden" aria-hidden="true" />
             Search
           </button>
         </form>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 min-[1000px]:mt-3.5">
           {DESKTOP_CHIPS.map((t) => (
-            <Link key={t} href={`/applicant/jobs?q=${encodeURIComponent(t)}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/75 px-4 text-[14px] font-semibold text-(--ap-ink-2)">
-              <BriefcaseBusiness className="size-4 text-(--ap-violet)" aria-hidden="true" />
+            <Link key={t} href={`/applicant/jobs?q=${encodeURIComponent(t)}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/75 px-4 text-[14px] font-semibold text-(--ap-ink-2) min-[1000px]:h-[38px] min-[1000px]:gap-2 min-[1000px]:bg-white min-[1000px]:font-bold min-[1000px]:text-(--ap-ink)">
+              <BriefcaseBusiness className="size-4 text-(--ap-violet) min-[1000px]:size-[15px] min-[1000px]:text-(--ap-ink)" aria-hidden="true" />
               {t}
             </Link>
           ))}
-          <span className="ml-1 inline-flex items-center gap-2 text-[14px] font-semibold text-(--ap-ink-2)">
-            <span className="size-2 rounded-full bg-(--ap-ok)" aria-hidden="true" />
+          <span className="ml-1 inline-flex items-center gap-2 text-[14px] font-semibold text-(--ap-ink-2) min-[1000px]:ml-2 min-[1000px]:text-[13.5px] min-[1000px]:font-bold min-[1000px]:text-(--ap-ink)">
+            <span className="size-2 rounded-full bg-(--ap-ok) min-[1000px]:bg-(--ap-ok-dot)" aria-hidden="true" />
             {open.length} open {open.length === 1 ? "role" : "roles"} right now
           </span>
         </div>
         {/* A real role as a quiet link on the left, so nothing covers the illustration. */}
         {top ? (
-          <Link href={`/applicant/jobs/${top.id}`} className="mt-3 inline-flex max-w-full items-center gap-2 self-start text-[14px] font-semibold text-(--ap-violet)!">
+          <Link href={`/applicant/jobs/${top.id}`} className="mt-3 inline-flex max-w-full items-center gap-2 self-start text-[14px] font-semibold text-(--ap-violet)! min-[1000px]:hidden">
             <span className="ap-eb shrink-0">Open now</span>
             <span className="truncate text-(--ap-ink-2)">{top.role} · {top.company}, {top.location}</span>
             <span aria-hidden="true">→</span>

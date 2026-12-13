@@ -43,6 +43,8 @@ import { SelectMenu } from "./SelectMenu";
 
 const ICON_BTN =
   "inline-flex size-12 items-center justify-center rounded-xl text-(--ap-ink-2) hover:bg-(--ap-line-2) focus-visible:outline-2 focus-visible:outline-(--ap-violet)";
+const DESK_ICON_BTN =
+  "inline-flex size-9 items-center justify-center rounded-lg text-(--ap-muted) hover:bg-(--ap-line-2) hover:text-(--ap-ink) focus-visible:outline-2 focus-visible:outline-(--ap-violet) disabled:opacity-50";
 
 /** Module-level so the id (and the demo file key built from it) is chosen in an event handler, not during render. */
 const newDocId = (type: string) => `doc-${type}-${Date.now()}`;
@@ -66,7 +68,11 @@ export function DocumentsBody() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id) return;
-    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "center" }), 250);
+    // Phones/tablets render "doc-<id>", desktop (1000px+) "dk-doc-<id>": scroll to whichever is on screen.
+    const t = window.setTimeout(() => {
+      const el = [document.getElementById(id), document.getElementById(`dk-${id}`)].find((e) => e && e.offsetParent !== null);
+      el?.scrollIntoView({ block: "center" });
+    }, 250);
     return () => window.clearTimeout(t);
   }, []);
   const verifiedCount = applicationDocs.filter((d) => d.status === "verified").length;
@@ -100,10 +106,100 @@ export function DocumentsBody() {
     );
   }
 
+  const docApps = store.applications.filter((a) => a.lifecycle === "submitted" && a.stage === 3);
+  const sentBack = applicationDocs.filter((d) => d.status === "action-required");
+  const onFile = applicationDocs.filter((d) => d.status !== "action-required");
+
   return (
     <div>
       <PageHeading title="Documents" subtitle="Stored once, reused across your applications. Only verified files are shared with employers." />
 
+      {/* Desktop (1000px+, prototype DK_ADocuments): the next step, then "To do" and "On file" side by side, then one privacy line. */}
+      <div className="hidden flex-col gap-6 min-[1000px]:flex">
+        {docApps.map((a) => (
+          <section key={a.id} aria-label="Next step" className="flex items-center gap-[22px] rounded-[22px] bg-[#f6ecd9] px-[26px] py-[22px]">
+            <span className="flex size-[84px] shrink-0 items-center justify-center rounded-full bg-white/70 text-[#7a5d1e]" aria-hidden="true">
+              <FilePenLine className="size-9" strokeWidth={1.6} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-[12px] font-extrabold tracking-[.08em] text-[#7a5d1e] uppercase">
+                Next step · {a.role} at {a.company}
+              </span>
+              <b className="text-[20px] text-(--ap-ink)">Finish your documentation</b>
+              <span className="text-[13.5px] text-(--ap-muted)">Personal details, employment, next of kin, NIN and bank details, and the onboarding terms.</span>
+            </span>
+            <Link href={`/applicant/applications/${a.id}/documentation`} className="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+              Continue
+              <span className="flex size-[34px] items-center justify-center rounded-full bg-white/15" aria-hidden="true">
+                <ArrowRight className="size-[17px]" />
+              </span>
+            </Link>
+          </section>
+        ))}
+        {verifyingApps.map((a) => (
+          <Link key={a.id} href={`/applicant/applications/${a.id}`} className="flex items-center gap-3.5 rounded-[22px] bg-[#F1E8F7] p-4 text-(--ap-ink)!">
+            <IconTile icon={Check} className="size-11 shrink-0 rounded-full" />
+            <span className="min-w-0 flex-1">
+              <b className="block text-[15px]">Documentation submitted</b>
+              <span className="block text-[14px] text-(--ap-ink-2)">Beeliv is verifying it for {a.role} at {a.company}.</span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-(--ap-violet)" aria-hidden="true" />
+          </Link>
+        ))}
+        <div className="grid grid-cols-2 items-start gap-5">
+          <section aria-labelledby="dk-todo-h" className={DESK_CARD}>
+            <h2 id="dk-todo-h" className="px-6 pt-5 pb-2.5 text-[17px] font-bold text-(--ap-ink)">
+              To do <span className="text-[13.5px] font-semibold text-(--ap-muted)">{todoCount}</span>
+            </h2>
+            {todoCount === 0 ? (
+              <p className="border-t border-(--ap-line-2) px-6 py-5 text-[14px] text-(--ap-muted)">Nothing to do right now. Beeliv will ask here if they need anything.</p>
+            ) : (
+              <ul className="m-0 list-none p-0">
+                {requested.map((r) => {
+                  const app = store.applications.find((a) => a.id === r.forApplicationId);
+                  return <RequiredDocCard key={r.id} doc={r} applicationLabel={app ? `${app.role} · ${app.company}` : ""} neededFor={app?.role} desk />;
+                })}
+                {sentBack.map((d) => (
+                  <DocRow key={d.id} doc={d} desk />
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="dk-onfile-h" className={DESK_CARD}>
+            <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-2.5">
+              <h2 id="dk-onfile-h" className="text-[17px] font-bold text-(--ap-ink)">
+                On file <span className="text-[13.5px] font-semibold text-(--ap-muted)">{onFile.length}</span>
+              </h2>
+              {adding ? null : (
+                <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum)">
+                  <Plus className="size-4" aria-hidden="true" />
+                  Add document
+                </button>
+              )}
+            </div>
+            {adding ? (
+              <div className="px-6">
+                <AddDocumentPanel onClose={() => setAdding(false)} />
+              </div>
+            ) : null}
+            {onFile.length === 0 ? (
+              <p className="border-t border-(--ap-line-2) px-6 py-5 text-[14px] text-(--ap-muted)">No documents on file yet. Add your CV, a passport photograph and a valid ID.</p>
+            ) : (
+              <ul className="m-0 list-none p-0">
+                {onFile.map((d) => (
+                  <DocRow key={d.id} doc={d} desk />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        <p className="flex items-center gap-2 text-[13.5px] text-(--ap-muted)">
+          <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+          Only Beeliv&apos;s team can open your documents. PDF, JPG or PNG up to 5 MB.
+        </p>
+      </div>
+
+      <div className="min-[1000px]:hidden">
       {/* Applications at the Documentation stage (index 3) → the onboarding documentation form */}
       {store.applications
         .filter((a) => a.lifecycle === "submitted" && a.stage === 3)
@@ -230,7 +326,41 @@ export function DocumentsBody() {
       <DocumentChecklist documents={store.documents} />
       </div>
       </div>
+      </div>
     </div>
+  );
+}
+
+const DESK_CARD = "overflow-hidden rounded-[20px] border border-[#ebe7ee] bg-white";
+const DESK_DOT: Record<string, string> = { ok: "bg-(--ap-ok-dot)", warn: "bg-(--ap-warn-dot)", info: "bg-(--ap-violet)", mute: "bg-(--ap-mute-dot)" };
+
+/** Desktop "To do" row: the prototype row (sand tile, name, what it is for, a dot and a word); click to open the upload or form. */
+function DeskTodoRow({ id, icon: Icon, name, sub, status, children }: { id: string; icon: typeof FileText; name: string; sub: string; status: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  // Deep link (#doc-<id>) from a notification: open this row so the action is on screen.
+  useEffect(() => {
+    if (window.location.hash !== `#${id.replace(/^dk-/, "")}`) return;
+    const t = window.setTimeout(() => setOpen(true), 0);
+    return () => window.clearTimeout(t);
+  }, [id]);
+  return (
+    <li id={id} className="scroll-mt-24 border-t border-(--ap-line-2)">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-[72px] w-full items-center gap-4 px-6 py-3.5 text-left hover:bg-(--ap-tint)/40">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#fbefc9] text-[#7a5d1e]" aria-hidden="true">
+          <Icon className="size-5" strokeWidth={1.8} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-[15px] text-(--ap-ink)">{name}</b>
+          <span className="block truncate text-[13.5px] text-(--ap-muted)">{sub}</span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-[7px] text-[13.5px] font-bold whitespace-nowrap text-(--ap-ink)">
+          <span className="size-2 rounded-full bg-(--ap-warn-dot)" aria-hidden="true" />
+          {status}
+        </span>
+        <ChevronDown className={`size-4.5 shrink-0 text-(--ap-muted) transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open ? <div className="px-6 pb-5">{children}</div> : null}
+    </li>
   );
 }
 
@@ -382,7 +512,7 @@ function Plain({ render }: { render: () => ReactNode }) {
   return <>{render()}</>;
 }
 
-function DocRow({ doc: d }: { doc: ApplicantDocument }) {
+function DocRow({ doc: d, desk = false }: { doc: ApplicantDocument; /** Desktop (1000px+) "To do" / "On file" row. */ desk?: boolean }) {
   const ok = d.status === "verified";
   const status = documentStatus(d);
   // Valid ID: show which accepted ID was supplied (e.g. "NIN slip").
@@ -395,6 +525,13 @@ function DocRow({ doc: d }: { doc: ApplicantDocument }) {
   const ownerName = useApplicantStore().profile.fullName;
   const [open, setOpen] = useState(false);
   if (d.status === "action-required" && d.resubmission) {
+    if (desk) {
+      return (
+        <DeskTodoRow id={`dk-doc-${d.id}`} icon={documentIcon(d)} name={d.name} sub="Beeliv asked for a new copy" status="To upload">
+          <ResubmitNotice doc={d} />
+        </DeskTodoRow>
+      );
+    }
     return (
       <li id={`doc-${d.id}`} className="scroll-mt-24 border-t border-(--ap-line-2) py-3.5">
         <div className="mb-3 flex items-center gap-3.5">
@@ -443,7 +580,67 @@ function DocRow({ doc: d }: { doc: ApplicantDocument }) {
       }}
     />
   );
-  const row = (p: { replace: () => void; busy: boolean; input: ReactNode; status: ReactNode }) => (
+  const DocIcon = documentIcon(d);
+  const actions = (p: { replace: () => void; busy: boolean; input: ReactNode }, btn: string, icon: string) => (
+    <>
+        <button type="button" aria-label={`View ${d.name}`} title="View" onClick={() => (meta ? setOpen(true) : toast.add({ title: "Opens a secure preview", description: demo ? "This sample has no file. Replace it with a real one to try the preview." : undefined }))} className={btn}>
+          <Eye className={icon} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Download ${d.name}`}
+          title="Download"
+          onClick={() => {
+            if (meta) void downloadDemoFile(fileKey).then((ok) => ok || toast.add({ title: "We couldn't open this document", description: "Please try again in a moment.", type: "error" }));
+            else toast.add({ title: `Downloads ${d.fileName ?? d.name}`, description: demo ? "This sample has no file. Replace it with a real one to try the download." : "File storage isn't connected in this preview." });
+          }}
+          className={btn}
+        >
+          <Download className={icon} aria-hidden="true" />
+        </button>
+        <button type="button" aria-label={`Replace ${d.name}`} title="Replace" disabled={p.busy} onClick={p.replace} className={btn}>
+          <RefreshCw className={icon} aria-hidden="true" />
+        </button>
+        {p.input}
+    </>
+  );
+  const preview =
+    open && meta ? (
+      <DocumentPreviewDialog
+        fileKey={fileKey}
+        title={d.name}
+        ownerName={ownerName}
+        label={d.name}
+        canReplace
+        onReplaced={(m) => void replaceDocumentFile(d.id, m.name, formatBytes(m.size))}
+        onClose={() => setOpen(false)}
+      />
+    ) : null;
+  // Desktop (1000px+, prototype DK_ADocuments "On file"): tile, name, who checked it, a dot and a word; the same three actions, small.
+  const deskRow = (p: { replace: () => void; busy: boolean; input: ReactNode; status: ReactNode }) => (
+    <li id={`dk-doc-${d.id}`} className="scroll-mt-24 border-t border-(--ap-line-2) px-6 py-3.5">
+      <div className="flex min-h-11 items-center gap-4">
+        <span className={`flex size-11 shrink-0 items-center justify-center rounded-[13px] ${ok ? "bg-[#dcf1e4] text-[#1d6b3f]" : "bg-(--ap-tint) text-(--ap-violet)"}`} aria-hidden="true">
+          {ok ? <ShieldCheck className="size-5" strokeWidth={1.8} /> : <DocIcon className="size-5" strokeWidth={1.8} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-[15px] text-(--ap-ink)">
+            {d.name}
+            {example ? <span className="font-medium text-(--ap-muted)"> · {example}</span> : null}
+          </b>
+          <span className="block truncate text-[13.5px] text-(--ap-muted)">{ok ? "Checked by Beeliv" : "Waiting for Beeliv to check"}</span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-[7px] text-[13.5px] font-bold whitespace-nowrap text-(--ap-ink)">
+          <span className={`size-2 rounded-full ${ok ? "bg-(--ap-ok-dot)" : DESK_DOT[status.tone]}`} aria-hidden="true" />
+          {status.label}
+        </span>
+        <span className="-mr-2 flex shrink-0">{actions(p, DESK_ICON_BTN, "size-[18px]")}</span>
+      </div>
+      {preview}
+      {p.status ? <div className="mt-2 grid">{p.status}</div> : null}
+    </li>
+  );
+  const row = (p: { replace: () => void; busy: boolean; input: ReactNode; status: ReactNode }) => desk ? deskRow(p) : (
     <li id={`doc-${d.id}`} className="scroll-mt-24 grid grid-cols-[44px_minmax(0,1.3fr)_minmax(0,1fr)_auto_auto] items-center gap-3.5 border-t border-(--ap-line-2) py-3.5 max-[1599px]:grid-cols-[44px_minmax(0,1fr)_auto] max-[640px]:grid-cols-[40px_minmax(0,1fr)] max-[640px]:gap-y-2">
       <IconTile icon={documentIcon(d)} className="size-11 rounded-xl max-[640px]:size-10" />
       <div className="min-w-0">
@@ -465,44 +662,16 @@ function DocRow({ doc: d }: { doc: ApplicantDocument }) {
         </Chip>
       </span>
       <span className="flex gap-1 max-[1599px]:col-start-2 max-[1599px]:col-end-[-1] max-[1599px]:-my-1.5 max-[1599px]:-ml-2.5">
-        <button type="button" aria-label={`View ${d.name}`} title="View" onClick={() => (meta ? setOpen(true) : toast.add({ title: "Opens a secure preview", description: demo ? "This sample has no file. Replace it with a real one to try the preview." : undefined }))} className={ICON_BTN}>
-          <Eye className="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label={`Download ${d.name}`}
-          title="Download"
-          onClick={() => {
-            if (meta) void downloadDemoFile(fileKey).then((ok) => ok || toast.add({ title: "We couldn't open this document", description: "Please try again in a moment.", type: "error" }));
-            else toast.add({ title: `Downloads ${d.fileName ?? d.name}`, description: demo ? "This sample has no file. Replace it with a real one to try the download." : "File storage isn't connected in this preview." });
-          }}
-          className={ICON_BTN}
-        >
-          <Download className="size-5" aria-hidden="true" />
-        </button>
-        <button type="button" aria-label={`Replace ${d.name}`} title="Replace" disabled={p.busy} onClick={p.replace} className={ICON_BTN}>
-          <RefreshCw className="size-5" aria-hidden="true" />
-        </button>
-        {p.input}
+        {actions(p, ICON_BTN, "size-5")}
       </span>
-      {open && meta ? (
-        <DocumentPreviewDialog
-          fileKey={fileKey}
-          title={d.name}
-          ownerName={ownerName}
-          label={d.name}
-          canReplace
-          onReplaced={(m) => void replaceDocumentFile(d.id, m.name, formatBytes(m.size))}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
+      {preview}
       {p.status}
     </li>
   );
   return slot ? <SlotReplace slot={slot} verified={ok} render={row} /> : <Plain render={() => row({ replace: legacyReplace, busy: false, input: legacyInput, status: null })} />;
 }
 
-function RequiredDocCard({ doc: r, applicationLabel }: { doc: ApplicantDocument; applicationLabel: string }) {
+function RequiredDocCard({ doc: r, applicationLabel, neededFor, desk = false }: { doc: ApplicantDocument; applicationLabel: string; /** Desktop row: the role it is needed for. */ neededFor?: string; /** Desktop (1000px+) "To do" row. */ desk?: boolean }) {
   const done = r.status !== "action-required";
   const [uploading, setUploading] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -544,21 +713,8 @@ function RequiredDocCard({ doc: r, applicationLabel }: { doc: ApplicantDocument;
 
   const refsReady = refs.n1.trim() && refs.c1.trim() && refs.n2.trim() && refs.c2.trim();
 
-  return (
-    <div id={`doc-${r.id}`} className={done ? "scroll-mt-24 rounded-2xl border border-(--ap-line) bg-white p-[18px] max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:py-4 max-[767px]:not-first:border-t max-[767px]:not-first:border-[#E6D9B8]" : "scroll-mt-24 rounded-2xl border border-[#FCD34D] bg-linear-to-b from-[#FFFBEB] to-white p-[18px] max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-none max-[767px]:p-0 max-[767px]:py-4 max-[767px]:not-first:border-t max-[767px]:not-first:border-[#E6D9B8]"}>
-      <div className="mb-3.5 flex items-start justify-between gap-3 max-[640px]:flex-wrap">
-        <div className="flex gap-3 max-[640px]:flex-[1_1_100%]">
-          <IconTile icon={done ? Check : Icon} tone={done ? "ok" : "a"} />
-          <div className="min-w-0">
-            <b className="block text-base">{r.name}</b>
-            <span className="text-[13px] text-(--ap-muted)">{[applicationLabel, r.due ? formatDueLabel(r.due) : ""].filter(Boolean).join(" · ")}</span>
-          </div>
-        </div>
-        {/* A request still waiting on the applicant is already counted in "N to do" above, so on phones its chip is spoken, not repeated on every row. */}
-        <span className={`max-[640px]:ml-14 ${done ? "" : "max-[767px]:sr-only"}`}>
-          <Chip tone={status.tone}>{status.label}</Chip>
-        </span>
-      </div>
+  const body = (
+    <>
       {r.resubmission && !done ? <ResubmitNotice doc={r} /> : null}
 
       {r.description && !done && !r.resubmission ? <p className="ap-bd -mt-1 mb-3.5 text-(--ap-ink-2)">{r.description}</p> : null}
@@ -670,6 +826,34 @@ function RequiredDocCard({ doc: r, applicationLabel }: { doc: ApplicantDocument;
         </label>
       )}
       {viewing && meta ? <DocumentPreviewDialog fileKey={fileKey} title={r.name} ownerName={ownerName} label={r.name} canReplace onClose={() => setViewing(false)} onReplaced={(m) => void fulfilPreEmploymentDocument(r.id, m.name, formatBytes(m.size))} /> : null}
+    </>
+  );
+
+  if (desk) {
+    const sub = [neededFor ? `Needed for ${neededFor}` : applicationLabel, r.due ? formatDueLabel(r.due) : ""].filter(Boolean).join(" · ");
+    return (
+      <DeskTodoRow id={`dk-doc-${r.id}`} icon={Icon} name={r.name} sub={sub} status={r.isReferenceForm ? "To add" : "To upload"}>
+        {body}
+      </DeskTodoRow>
+    );
+  }
+
+  return (
+    <div id={`doc-${r.id}`} className={done ? "scroll-mt-24 rounded-2xl border border-(--ap-line) bg-white p-[18px] max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:py-4 max-[767px]:not-first:border-t max-[767px]:not-first:border-[#E6D9B8]" : "scroll-mt-24 rounded-2xl border border-[#FCD34D] bg-linear-to-b from-[#FFFBEB] to-white p-[18px] max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-none max-[767px]:p-0 max-[767px]:py-4 max-[767px]:not-first:border-t max-[767px]:not-first:border-[#E6D9B8]"}>
+      <div className="mb-3.5 flex items-start justify-between gap-3 max-[640px]:flex-wrap">
+        <div className="flex gap-3 max-[640px]:flex-[1_1_100%]">
+          <IconTile icon={done ? Check : Icon} tone={done ? "ok" : "a"} />
+          <div className="min-w-0">
+            <b className="block text-base">{r.name}</b>
+            <span className="text-[13px] text-(--ap-muted)">{[applicationLabel, r.due ? formatDueLabel(r.due) : ""].filter(Boolean).join(" · ")}</span>
+          </div>
+        </div>
+        {/* A request still waiting on the applicant is already counted in "N to do" above, so on phones its chip is spoken, not repeated on every row. */}
+        <span className={`max-[640px]:ml-14 ${done ? "" : "max-[767px]:sr-only"}`}>
+          <Chip tone={status.tone}>{status.label}</Chip>
+        </span>
+      </div>
+      {body}
     </div>
   );
 }
