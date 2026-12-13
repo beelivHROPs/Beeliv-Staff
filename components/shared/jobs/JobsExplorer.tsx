@@ -214,7 +214,7 @@ export function JobsExplorer({
           setSubmitted((n) => n + 1);
           (document.activeElement as HTMLElement | null)?.blur();
         }}
-        className="mb-[22px] grid max-[767px]:hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] gap-2.5 rounded-[18px] border border-(--ap-line) bg-white p-2.5 shadow-(--ap-shadow) max-[1040px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[767px]:grid-cols-[minmax(0,1fr)_auto] max-[767px]:gap-2 max-[767px]:rounded-2xl max-[767px]:p-2"
+        className="mb-6 grid max-w-[760px] grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-0 rounded-full border border-(--ap-line) bg-white p-2 pl-3 shadow-[0_12px_30px_-18px_rgba(28,18,40,.35)] max-[1040px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[767px]:hidden [&>label]:border-0 [&>label]:shadow-none! [&>div]:rounded-none [&>div]:border-0 [&>div]:border-l [&>div]:border-(--ap-line) [&>div]:shadow-none!"
       >
         <label htmlFor="jq" className={`${SCH} max-[767px]:h-12`}>
           <Search className="size-5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -240,19 +240,68 @@ export function JobsExplorer({
           <Funnel className="size-[18px]" strokeWidth={1.7} aria-hidden="true" />
           {nf ? <span className="inline-flex h-[22px] items-center rounded-full bg-[#F8F3FA] px-2 text-[13px] font-semibold text-(--ap-violet) tabular-nums">{nf}</span> : null}
         </button>
-        <button type="submit" className="ap-btn ap-btn-p px-[26px] max-[767px]:hidden">
+        <button type="submit" className="ap-btn ap-btn-p h-12 rounded-full! px-[26px] max-[767px]:hidden">
           Search
         </button>
       </form>
 
+      {/* Desktop (prototype DK_AJobs): All jobs | Saved, quick chips, sort - one row above the filters and cards. */}
+      <div className="mb-5 flex flex-wrap items-center gap-2.5 max-[767px]:hidden" role="group" aria-label="Job lists and quick filters">
+        {(
+          [
+            ["all", "All jobs", allMatches.length],
+            ["saved", "Saved", savedJobs.length],
+          ] as const
+        ).map(([k, label, n]) => {
+          const on = (k === "saved") === savedView;
+          return (
+            <button key={k} type="button" aria-pressed={on} onClick={() => setSavedView(k === "saved")} className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-extrabold ${on ? "bg-(--ap-violet) text-white" : "border border-(--ap-line) bg-white text-(--ap-ink)"}`}>
+              {k === "saved" ? <Bookmark className="size-[15px]" aria-hidden="true" /> : null}
+              {label} <span className="tabular-nums">{n}</span>
+            </button>
+          );
+        })}
+        <span className="mx-1 h-6 w-px bg-(--ap-line)" aria-hidden="true" />
+        {(
+          [
+            ["dept", "Kitchen"],
+            ["dept", "Bar"],
+            ["dept", "Front of house"],
+            ["type", "Full-time"],
+            ["type", "Part-time"],
+          ] as const
+        ).map(([key, value]) => {
+          const on = filters[key].includes(value);
+          return (
+            <button key={key + value} type="button" aria-pressed={on} onClick={() => toggle(key, value)} className={`inline-flex h-10 items-center rounded-full border px-4 text-[14px] font-bold whitespace-nowrap ${on ? "border-(--ap-violet) bg-[rgba(91,8,123,.06)] text-(--ap-violet)" : "border-(--ap-line) bg-white text-(--ap-ink)"}`}>
+              {value}
+            </button>
+          );
+        })}
+        <span className="flex-1" />
+        <span className="text-[13px] text-(--ap-muted)">Sort</span>
+        <SelectMenu
+          id="js-d"
+          label="Sort jobs"
+          variant="compact"
+          align="right"
+          value={filters.sort}
+          onChange={(v) => setFilters((f) => ({ ...f, sort: v as Sort }))}
+          options={[
+            { value: "recent", label: "Most recent" },
+            { value: "pay", label: "Pay listed first" },
+          ]}
+        />
+      </div>
+
       {/* .jgrid */}
-      <div className="grid grid-cols-1 items-start gap-6 min-[1041px]:grid-cols-[260px_minmax(0,1fr)] min-[1241px]:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 min-[1041px]:grid-cols-[250px_minmax(0,1fr)]">
         <aside className="max-[767px]:hidden min-[1041px]:sticky min-[1041px]:top-[var(--jx-top,88px)] min-[1041px]:max-h-[calc(100dvh/var(--ps-zoom,1)-var(--jx-top,88px)-12px)] min-[1041px]:overflow-y-auto min-[1041px]:pb-1 min-[1041px]:[scrollbar-width:thin]">
-          <div className="rounded-[20px] border border-(--ap-line) bg-white p-6 max-[1040px]:hidden min-[1041px]:max-[1100px]:p-[22px]">
+          <div className="rounded-[20px] border border-(--ap-line) bg-white px-6 pt-5 pb-3 shadow-[0_1px_2px_rgba(28,18,40,.04),0_12px_26px_-18px_rgba(28,18,40,.22)] max-[1040px]:hidden">
             <div className="flex items-baseline justify-between">
-              <h2 className="ap-serif m-0 text-[25px]">Filters</h2>
+              <h2 className="m-0 text-[17px] font-bold">Filters</h2>
               <button type="button" onClick={clearAll} className="ap-hit text-sm font-bold text-(--ap-violet) hover:text-(--ap-plum)">
-                Reset all
+                Reset
               </button>
             </div>
             <FilterBody filters={filters} idPrefix="fl" onLocation={setLoc} onPosted={setPosted} onToggle={toggle} />
@@ -264,7 +313,7 @@ export function JobsExplorer({
           {/* All jobs | Saved (project-lead addition, styled as the wireframe's .tabs) */}
           <FilterTabs
             label="Job lists"
-            className="mb-3.5"
+            className="mb-3.5 min-[768px]:hidden"
             value={savedView ? "saved" : "all"}
             onChange={(k) => setSavedView(k === "saved")}
             options={[
@@ -274,7 +323,7 @@ export function JobsExplorer({
           />
 
           {/* .rhead */}
-          <div className="mb-3 flex items-center justify-between gap-3 max-[767px]:justify-end">
+          <div className="mb-3 flex items-center justify-between gap-3 max-[767px]:justify-end min-[768px]:sr-only">
             <b className="text-lg font-bold tabular-nums max-[767px]:sr-only" aria-live="polite">
               {searching ? (
                 "Searching…"
@@ -337,7 +386,7 @@ export function JobsExplorer({
               <span className="text-[15px] font-semibold">Searching roles</span>
             </div>
           ) : list.length ? (
-            <div className="flex flex-col">
+            <div className="flex flex-col min-[768px]:grid min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1241px]:grid-cols-3">
               {/* Unsaving in Saved jobs (or changing filters): leaving cards fold
                   away and the rest glide up; entering cards rise in, staggered. */}
               <AnimatePresence initial={false}>
@@ -349,7 +398,7 @@ export function JobsExplorer({
                     animate={{ opacity: 1, y: 0, transition: { ...SPRING_SOFT, delay: Math.min(i, 6) * 0.045 } }}
                     exit={{ opacity: 0, height: 0, marginBottom: 0, overflow: "hidden", transition: { duration: 0.24, ease: [0.4, 0, 0.2, 1] } }}
                     transition={SPRING_SOFT}
-                    className="mb-3.5 last:mb-0"
+                    className="mb-3.5 last:mb-0 min-[768px]:mb-0"
                   >
                     {renderCard(job)}
                   </motion.div>

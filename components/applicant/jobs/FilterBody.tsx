@@ -70,7 +70,7 @@ export function FilterBody({
   onPosted: (v: string) => void;
   onToggle: (key: ListKey, value: string) => void;
 }) {
-  const fg = "flex flex-col gap-3 border-b border-(--ap-line) py-[18px] last:border-b-0 last:pb-0";
+  const fg = "flex flex-col gap-3 border-b border-(--ap-line) py-[14px] last:border-b-0 last:pb-0";
   const h3 = "m-0 text-[15px] font-bold";
   // Lead 2026-12-02: the chip groups fold away so the panel is never cut short. A group with a selection starts open.
   const [openGroups, setOpenGroups] = useState<Set<ListKey>>(() => new Set(OPTION_GROUPS.filter((g) => filters[g.key].length > 0).map((g) => g.key)));
@@ -82,27 +82,9 @@ export function FilterBody({
   });
   return (
     <>
-      <div className={fg}>
-        <h3 className={h3}>Location</h3>
-        <LocationSelect id={`${idPrefix}-loc`} value={filters.loc} onChange={onLocation} />
-      </div>
-      <div className={fg}>
-        <h3 className={h3} id={`${idPrefix}-posted-h`}>
-          Date posted
-        </h3>
-        <div className={SCH}>
-          <SelectMenu
-            id={`${idPrefix}-posted`}
-            label="Date posted"
-            variant="bare"
-            icon={<Calendar className="size-5 shrink-0 text-(--ap-muted)" strokeWidth={1.6} aria-hidden="true" />}
-            value={filters.posted}
-            onChange={onPosted}
-            options={DATE_POSTED_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-            menuClassName="-left-3.5! top-[calc(100%+14px)]!"
-          />
-        </div>
-      </div>
+      <Fold id={`${idPrefix}-loc`} title="Location" picked={filters.loc ? 1 : 0}>
+        <LocationSelect id={`${idPrefix}-loc-select`} value={filters.loc} onChange={onLocation} />
+      </Fold>
       {OPTION_GROUPS.map((g) => {
         const isOpen = openGroups.has(g.key);
         const picked = filters[g.key].length;
@@ -151,6 +133,41 @@ export function FilterBody({
         </div>
         );
       })}
+      <Fold id={`${idPrefix}-posted`} title="Date posted" picked={filters.posted ? 1 : 0}>
+        <div className={SCH}>
+          <SelectMenu
+            id={`${idPrefix}-posted-select`}
+            label="Date posted"
+            variant="bare"
+            icon={<Calendar className="size-5 shrink-0 text-(--ap-muted)" strokeWidth={1.6} aria-hidden="true" />}
+            value={filters.posted}
+            onChange={onPosted}
+            options={DATE_POSTED_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            menuClassName="-left-3.5! top-[calc(100%+14px)]!"
+          />
+        </div>
+      </Fold>
     </>
+  );
+}
+
+/** One filter row that opens (prototype: Location / Department / ... / Date posted rows with a chevron). Starts open when it has a value. */
+function Fold({ id, title, picked, children }: { id: string; title: string; picked: number; children: React.ReactNode }) {
+  const [open, setOpen] = useState(picked > 0);
+  return (
+    <div className={`flex flex-col border-b border-(--ap-line) py-[14px] last:border-b-0 last:pb-0 ${open ? "gap-3" : ""}`} role="group" aria-label={title}>
+      <h3 className="m-0 text-[15px] font-bold">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 text-left text-[15px] font-bold text-(--ap-ink)">
+          <span className="flex items-center gap-2">
+            {title}
+            {picked ? <span className="inline-flex h-[22px] items-center rounded-full bg-[#F8F3FA] px-2 text-[13px] font-semibold text-(--ap-violet) tabular-nums">{picked}</span> : null}
+          </span>
+          <ChevronDown className={`size-[18px] shrink-0 text-(--ap-muted) transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </h3>
+      <div id={id} hidden={!open}>
+        {children}
+      </div>
+    </div>
   );
 }

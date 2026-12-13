@@ -18,20 +18,15 @@ export function JobsShell({ children }: { children: ReactNode }) {
     <MenuProvider>
       <PageHeader activeHref={JOBS_NAV_ACTIVE} />
       <main>
-        <section className="mx-auto flex max-w-[calc(1440*var(--u))] flex-col gap-3.5 px-5 pt-9 pb-2 wf-d:grid wf-d:grid-cols-2 wf-d:items-end wf-d:gap-[calc(96*var(--u))] wf-d:px-[calc(96*var(--u))] wf-d:pt-[calc(72*var(--u))] wf-d:pb-10">
+        <section className="mx-auto flex max-w-[calc(1440*var(--u))] flex-col gap-3.5 px-5 pt-9 pb-2 wf-d:px-[calc(96*var(--u))] wf-d:pt-[calc(64*var(--u))] wf-d:pb-7">
           <Reveal when="mount" className="flex flex-col gap-3 wf-d:gap-[18px]">
             <Eyebrow className="!text-[11px] wf-d:!text-[12px]">{JOBS_HERO.eyebrow}</Eyebrow>
-            <h1 className="ps-serif [--fs-d:66] [--fs-m:42] leading-[1.02]">
+            <h1 className="ps-serif [--fs-d:54] [--fs-m:42] leading-[1.05]">
               <T>{JOBS_HERO.headlineLead}</T>{" "}
               <span className="text-(--beeliv-purple) not-italic">
                 <T>{JOBS_HERO.headlineAccent}</T>
               </span>
             </h1>
-          </Reveal>
-          <Reveal when="mount" delay={0.08}>
-            <p className="ps-bd">
-              <T>{JOBS_HERO.body}</T>
-            </p>
           </Reveal>
         </section>
 
