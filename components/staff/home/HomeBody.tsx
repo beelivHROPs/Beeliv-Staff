@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { useStaffHome, useStaffProfile } from "@/lib/staff/hooks";
+import type { StaffHome } from "@/lib/staff/types";
+import { runClock } from "./HomeHero";
 import { HomeMobile } from "./HomeMobile";
+import { PhoneHome } from "./PhoneHome";
 import { HomeDesktop, HomeDesktopSkeleton } from "./HomeDesktop";
 import { HomeError, HomeGate, HomeSkeleton } from "./HomeStates";
 import { OnboardingJourney, OnboardingSkeleton } from "./OnboardingJourney";
@@ -13,8 +17,26 @@ import { FormHomeCard } from "../forms/FormPrompt";
  * `contents` wrappers: left = assignment / upcoming / required / leave /
  * training, right = today / attendance / announcements / notifications / help.
  */
+/**
+ * The outlet's QR holds a Talent link ending in ?scan=123456, so a phone's own camera app opens Home with the code.
+ * Clock in (or out) with it straight away, once, then take the code out of the address.
+ */
+const usedScanCodes = new Set<string>();
+function useScanLink(home: StaffHome | null | undefined) {
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("scan");
+    if (!code || !/^\d{6}$/.test(code) || usedScanCodes.has(code) || !home) return;
+    const state = home.today.state;
+    if (state !== "ready" && state !== "checked-in") return;
+    usedScanCodes.add(code);
+    window.history.replaceState(null, "", window.location.pathname);
+    void runClock(state === "ready" ? "in" : "out", home.today.shift, code);
+  }, [home]);
+}
+
 export function HomeBody() {
   const { data: home, status, retry } = useStaffHome();
+  useScanLink(home);
   // The shell already loaded the profile, so new staff see a skeleton that matches their own screen.
   const onboarding = useStaffProfile().data?.accountStatus === "onboarding";
   if (status === "loading")
@@ -38,10 +60,14 @@ export function HomeBody() {
   // Phones keep the calm single-column Home; from 1000px the richer dashboard takes over.
   return (
     <>
-      <div className="mb-5 empty:hidden">
+      <div className="mb-5 empty:hidden max-[767px]:mb-3.5">
         <FormHomeCard />
       </div>
-      <div className="min-[1000px]:hidden">
+      {/* Phones: the approved phone prototype (PT_SHome). Tablets keep the single-column Home. */}
+      <div className="min-[768px]:hidden">
+        <PhoneHome home={home} />
+      </div>
+      <div className="max-[767px]:hidden min-[1000px]:hidden">
         <HomeMobile home={home} />
       </div>
       <div className="max-[999px]:hidden">

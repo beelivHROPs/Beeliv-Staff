@@ -6,8 +6,9 @@ import { toast } from "@/components/ui/toast";
 import { STAFF_ART } from "@/lib/staff/assets";
 import { displayName, todayISO, formatClock, formatClockRange, formatDateTimeClock, greetingForNow, longDate } from "@/lib/staff/format";
 import { checkIn, checkOut } from "@/lib/staff/service";
+import { canScanHere, scanOutletCode, showScanDone } from "../attendance/ScanSheet";
 import type { StaffHome } from "@/lib/staff/types";
-import { LogIn, CircleCheck } from "../icons";
+import { LogIn, CircleCheck, ScanQr } from "../icons";
 import { LogOut } from "@/components/applicant/icons";
 import { StaffHeroDeco } from "../StaffHeroDeco";
 import { ActionPill, confirmAction } from "../kit";
@@ -93,38 +94,38 @@ function beforeShiftEnd(shift: StaffHome["today"]["shift"]): boolean {
   return Number.isFinite(end) && Date.now() < end;
 }
 
-export async function runClock(kind: "in" | "out", shift: StaffHome["today"]["shift"]) {
+/** Scan = check-in (lead 2026-12-13). Leaving early asks for the reason first, then the scan. */
+export async function runClock(kind: "in" | "out", shift: StaffHome["today"]["shift"], presetCode?: string) {
+  // Phones and tablets only: on a computer, point them to their phone instead of opening a webcam.
+  if (!presetCode && !canScanHere()) {
+    await confirmAction({
+      tone: "neutral",
+      icon: ScanQr,
+      title: kind === "in" ? "Clock in on your phone" : "Clock out on your phone",
+      description: "Scanning only works on a phone. Open Beeliv on your phone at the outlet and scan the check-in code on your manager's screen.",
+      confirmLabel: "OK",
+      hideCancel: true,
+    });
+    return;
+  }
+  let reason = "";
   if (kind === "out" && beforeShiftEnd(shift)) {
-    let reason = "";
     const early = await confirmAction({
       tone: "caution",
       icon: LogOut,
       title: "Leaving early?",
-      description: shift ? `Your shift ends at ${formatClock(shift.endTime)}. Add a short reason and Beeliv will see it with your check-out.` : "Add a short reason and Beeliv will see it with your check-out.",
-      confirmLabel: "Check out",
+      description: shift ? `Your shift ends at ${formatClock(shift.endTime)}. Add a short reason, then scan the check-in code to clock out.` : "Add a short reason, then scan the check-in code to clock out.",
+      confirmLabel: "Next: scan",
       cancelLabel: "Stay on shift",
       input: { label: "Reason", placeholder: "For example: Manager sent me home early", min: 3, max: 300, onChange: (v) => (reason = v) },
     });
     if (!early) return;
-    try {
-      await withStaffPreloader("check-out", () => checkOut(reason.trim()));
-      toast.add({ title: "You're checked out", description: "Marked as left early.", type: "success" });
-    } catch (e) {
-      toast.add({ title: "We couldn't record that", description: errorMessage(e), type: "error" });
-    }
-    return;
   }
-  const ok = await confirmAction({
-    tone: "neutral",
-    icon: kind === "in" ? LogIn : LogOut,
-    title: kind === "in" ? "Check in for your shift?" : "Check out of your shift?",
-    description: shift ? `This records your ${kind === "in" ? "check-in" : "check-out"} for today's shift, ${formatClockRange(shift.startTime, shift.endTime)}.` : undefined,
-    confirmLabel: kind === "in" ? "Check in" : "Check out",
-  });
-  if (!ok) return;
+  const code = presetCode ?? (await scanOutletCode(kind, shift?.outlet ?? null));
+  if (!code) return;
   try {
-    await withStaffPreloader(kind === "in" ? "check-in" : "check-out", () => (kind === "in" ? checkIn() : checkOut()));
-    toast.add({ title: kind === "in" ? "You're checked in" : "You're checked out", type: "success" });
+    await withStaffPreloader(kind === "in" ? "check-in" : "check-out", () => (kind === "in" ? checkIn(code) : checkOut(code, reason.trim() || undefined)));
+    showScanDone(kind, shift?.outlet ?? null);
   } catch (e) {
     toast.add({ title: "We couldn't record that", description: errorMessage(e), type: "error" });
   }
@@ -189,8 +190,8 @@ function AttendanceCard({ home }: { home: StaffHome }) {
         </div>
       </div>
       {action ? (
-        <ActionPill icon={action === "in" ? LogIn : LogOut} variant="purple" disabled={disabled} onClick={() => run(action)} className="mt-4">
-          {action === "in" ? "Check in" : "Check out"}
+        <ActionPill icon={ScanQr} variant="purple" disabled={disabled} onClick={() => run(action)} className="mt-4">
+          {action === "in" ? "Scan to clock in" : "Scan to clock out"}
         </ActionPill>
       ) : today.state === "attention" ? (
         <ActionPill icon={CircleAlert} href="/staff/attendance" variant="purple" className="mt-4">

@@ -7,12 +7,12 @@
  * verifies attendance, lateness or corrections. Tablet and desktop keep the existing layout.
  */
 import Link from "next/link";
-import { useMemo } from "react";
-import { ChevronRight, CircleAlert, LogOut, MapPin } from "@/components/applicant/icons";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, CircleAlert, LogOut } from "@/components/applicant/icons";
 import { addDays, dayMonth, dayNumber, formatClock, formatDateTimeClock, parseDate, todayISO, weekday } from "@/lib/staff/format";
 import { useAttendanceHistory, useTodayAttendance } from "@/lib/staff/hooks";
 import type { AttendanceRecord, TodayAttendance } from "@/lib/staff/types";
-import { CircleCheck, History, LogIn } from "../icons";
+import { CircleCheck, History, LogIn, ScanQr } from "../icons";
 import { runClock } from "../home/HomeHero";
 import { ActionPill, HERO_SURFACE, HeroDeco, LIFT, Sk, StateCard } from "../kit";
 
@@ -85,6 +85,22 @@ function HoursBars({ records, today }: { records: AttendanceRecord[]; today: str
       <p className="mt-3 text-[15px] text-white/90">{sentence}</p>
     </>
   );
+}
+
+/** Morning / Afternoon / Evening from the real start time (display only). */
+function bandOf(start: string): string {
+  const h = Number(start.slice(0, 2));
+  return h < 12 ? "Morning shift" : h < 17 ? "Afternoon shift" : "Evening shift";
+}
+
+/** The time now, ticking each half minute. */
+function NowClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return <b className="ap-serif text-[52px] leading-none font-semibold text-(--ap-ink) tabular-nums">{now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</b>;
 }
 
 function StatusWord({ s }: { s: AttendanceRecord["status"] }) {
@@ -180,30 +196,43 @@ export function AttendancePhone() {
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2 min-[1000px]:grid min-[1000px]:grid-cols-[minmax(0,460px)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-x-8">
       <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink) max-[767px]:sr-only min-[1000px]:col-span-2">Attendance</h1>
-      <section aria-label="Today's attendance" className={`${HERO_SURFACE} p-5 min-[768px]:p-6`}>
-        <HeroDeco />
-        <p className="inline-flex items-center rounded-full bg-white/16 px-3 py-1 text-[14px] font-semibold">{d.label}</p>
-        {d.sub ? <p className="mt-2 text-[16px] text-white/88">{d.sub}</p> : null}
-        {shift ? (
-          <p className="mt-1 flex items-center gap-1 text-[14px] text-white/78">
-            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {shift.outlet} · {shift.section}
-            </span>
-          </p>
-        ) : null}
-        <div className="mt-4">
-          <HoursBars records={records} today={day} />
-        </div>
+      {/* Prototype PT_ClockIn: the shift, the time now, and one big round scan button. */}
+      <section aria-label="Clock in" className="flex flex-col items-center gap-3 py-4 text-center">
+        <p className="text-[13.5px] font-bold text-(--ap-muted)">{shift ? `${bandOf(shift.startTime)} · ${shift.outlet}` : d.label}</p>
+        <NowClock />
+        <p className="text-[14px] text-(--ap-muted)">{parseDate(day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</p>
         {d.action ? (
-          <ActionPill icon={Icon} disabled={d.disabled} onClick={() => runClock(d.action, shift)} className="mt-5">
-            {d.action === "in" ? "Check in" : "Check out"}
-          </ActionPill>
-        ) : t.state === "attention" ? (
-          <ActionPill icon={CircleAlert} href="/staff/help" className="mt-5">
+          <button
+            type="button"
+            disabled={d.disabled}
+            onClick={() => runClock(d.action, shift)}
+            className="mt-5 flex size-[190px] flex-col items-center justify-center gap-1.5 rounded-full bg-(--ap-violet) text-white shadow-[0_0_0_14px_var(--ap-tint),0_0_0_15px_rgba(214,190,130,.55),0_26px_40px_-16px_#2c1f6e] transition-transform active:scale-[.97] disabled:opacity-55"
+          >
+            <ScanQr className="size-10" aria-hidden="true" />
+            <b className="text-[18px] leading-tight">
+              Scan to
+              <br />
+              {d.action === "in" ? "clock in" : "clock out"}
+            </b>
+          </button>
+        ) : (
+          <span className={`mt-5 flex size-[150px] items-center justify-center rounded-full ${t.state === "attention" ? "bg-(--ap-warn-bg,#f5ecd8) text-(--ap-warn,#7a5d1e)" : "bg-(--ap-tint) text-(--ap-violet)"}`}>
+            <Icon className="size-12" aria-hidden="true" />
+          </span>
+        )}
+        <p className="mt-5 max-w-[290px] text-[14px] leading-snug text-(--ap-ink-2)">
+          {d.action === "in" && !d.disabled ? "Your manager shows a check-in code in the Beeliv Client app. Scan it there to clock in." : d.sub}
+        </p>
+        {t.state === "attention" ? (
+          <ActionPill icon={CircleAlert} href="/staff/help" variant="purple" compact className="mt-1">
             Contact Beeliv
           </ActionPill>
         ) : null}
+      </section>
+
+      <section aria-label="This week" className={`${HERO_SURFACE} p-5`}>
+        <HeroDeco />
+        <HoursBars records={records} today={day} />
       </section>
 
       {history.status === "loading" ? (
