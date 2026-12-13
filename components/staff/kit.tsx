@@ -137,23 +137,14 @@ export function ActionPill({ icon: I, children, href, onClick, variant = "dark",
 }) {
   const t = PILL_TONE[variant];
   const off = disabled || loading;
-  const disc = compact ? "size-9" : "size-11";
-  const cls = `inline-flex ${compact ? "min-h-12 gap-2.5 py-1.5 pr-1.5 pl-1.5 text-[15px]" : `min-h-14 ${fit ? "w-auto" : "w-full"} gap-3 py-1.5 pr-1.5 pl-2 text-[17px]`} items-center rounded-full text-left font-bold transition-transform active:scale-[.985] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-2 focus-visible:outline-none ${t.box} ${arrow && variant !== "ghost" ? "" : "pr-5!"} ${off ? "opacity-60" : ""} ${className}`;
+  // Prototype button (locked design, lead 2026-12-13): a plain pill, label centred, any icon inline. No icon disc and
+  // no arrow disc (the old design); `arrow` is kept for callers but no longer draws anything.
+  void arrow;
+  const cls = `inline-flex ${compact ? "min-h-11 gap-2 px-5 text-[15px]" : `min-h-12 ${fit ? "w-auto" : "w-full"} gap-2.5 px-6 text-[16px]`} items-center justify-center rounded-full text-center font-extrabold transition-transform active:scale-[.985] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-2 focus-visible:outline-none ${t.box} ${off ? "opacity-60" : ""} ${className}`;
   const inner = (
     <>
-      {I || loading ? (
-        <span className={`flex ${disc} shrink-0 items-center justify-center rounded-full ${t.lead}`}>{loading ? <PillSpinner /> : I ? <I className="size-5" aria-hidden="true" /> : null}</span>
-      ) : (
-        <span className="w-3 shrink-0" aria-hidden="true" />
-      )}
-      <span className={compact ? "flex-1 px-0.5" : "flex-1"}>{children}</span>
-      {arrow && variant !== "ghost" ? (
-        <span className={`flex ${disc} shrink-0 items-center justify-center rounded-full ${t.tail}`} aria-hidden="true">
-          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </span>
-      ) : null}
+      {loading ? <PillSpinner /> : I ? <I className="size-[18px] shrink-0" aria-hidden="true" /> : null}
+      <span>{children}</span>
     </>
   );
   if (href && !off && external) {
