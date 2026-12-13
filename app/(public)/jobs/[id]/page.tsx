@@ -4,7 +4,9 @@ import { JobDetailBody } from "@/components/public/JobDetail";
 import { sampleDataOn } from "@/lib/env/sample-data";
 import { findPublicJob, listPublicJobIds } from "@/lib/public-site/job-lookup";
 import { getLivePublicJobs, publicJobsEnabled } from "@/lib/server/public-jobs/runtime";
-import { LiveJobDetail } from "@/components/shared/jobs/LiveJobDetail";
+import { applicantJobFromLive } from "@/lib/applicant/live-jobs";
+import { liveApplicantJobs } from "@/lib/server/public-jobs/applicant-jobs";
+import type { ApplicantJob } from "@/lib/applicant/jobs";
 import { PageHeader } from "@/components/public/PageHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { MenuProvider } from "@/components/public/SiteHeader";
@@ -48,8 +50,14 @@ export default async function JobDetailPage({ params }: { params: Params }) {
     let result;
     try {result=await getLivePublicJobs({lookup:id,limit:1});}
     catch {return <MenuProvider><PageHeader activeHref="/jobs"/><main className="mx-auto max-w-5xl px-4 py-12"><p role="alert">Jobs are temporarily unavailable. Please try again.</p></main><SiteFooter/></MenuProvider>;}
-    const job=result.items[0];if(!job)notFound();
-    return <MenuProvider><PageHeader activeHref="/jobs"/><LiveJobDetail job={job}/><SiteFooter/></MenuProvider>;
+    if(!result.items[0])notFound();
+    // The approved public job page with the REAL vacancy; similar roles: other open ones, same department first.
+    const job=applicantJobFromLive(result.items[0]);
+    let all: ApplicantJob[] = [];
+    try { all = await liveApplicantJobs(); } catch { all = []; }
+    const open=all.filter((j)=>j.id!==job.id&&!j.closed);
+    const same=open.filter((j)=>j.department===job.department);
+    return <JobDetailBody job={job} related={[...same,...open.filter((j)=>!same.includes(j))].slice(0,3)} />;
   }
   const found = sampleDataOn() ? await findPublicJob(id) : null;
   if (!found) notFound();

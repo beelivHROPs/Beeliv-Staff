@@ -192,36 +192,60 @@ function DeskNeedsYou({ home }: { home: StaffHome }) {
   );
 }
 
+/** Your hours, with the same Week / Month switch as the phone Home (lead 2026-12-13). */
 function DeskHours({ shifts, r }: { shifts: Shift[]; r: ReturnType<typeof useRange> }) {
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = addDays(r.monday, i);
-    const day = shifts.filter((s) => s.date === d && s.status !== "cancelled");
-    return { d, hrs: day.reduce((n, s) => n + hoursOf(s), 0), now: d === r.today, past: d < r.today };
-  });
-  const live = shifts.filter((s) => s.status !== "cancelled" && s.date >= r.monday && s.date <= r.sunday);
+  const [mode, setMode] = useState<"week" | "month">("week");
+  const bars = useMemo(() => {
+    const live = (from: string, to: string) => shifts.filter((s) => s.status !== "cancelled" && s.date >= from && s.date <= to);
+    if (mode === "week")
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(r.monday, i);
+        return { key: d, label: weekday(d).slice(0, 3), hrs: live(d, d).reduce((n, s) => n + hoursOf(s), 0), now: d === r.today, past: d < r.today };
+      });
+    const out: { key: string; label: string; hrs: number; now: boolean; past: boolean }[] = [];
+    let mon = addDays(r.monthStart, -((parseDate(r.monthStart).getDay() + 6) % 7));
+    let n = 1;
+    while (mon <= r.monthEnd) {
+      const end = addDays(mon, 6);
+      const from = mon < r.monthStart ? r.monthStart : mon;
+      const to = end > r.monthEnd ? r.monthEnd : end;
+      out.push({ key: mon, label: `Wk ${n}`, hrs: live(from, to).reduce((x, s) => x + hoursOf(s), 0), now: r.today >= mon && r.today <= end, past: end < r.today });
+      mon = addDays(mon, 7);
+      n += 1;
+    }
+    return out;
+  }, [mode, shifts, r]);
+  const [from, to] = mode === "week" ? [r.monday, r.sunday] : [r.monthStart, r.monthEnd];
+  const live = shifts.filter((s) => s.status !== "cancelled" && s.date >= from && s.date <= to);
   const planned = live.reduce((n, s) => n + hoursOf(s), 0);
   const done = live.filter((s) => s.date < r.today || s.status === "completed").reduce((n, s) => n + hoursOf(s), 0);
-  const max = Math.max(1, ...week.map((w) => w.hrs));
+  const max = Math.max(1, ...bars.map((b) => b.hrs));
   return (
     <section aria-labelledby="dk-hours" className={`${CARD} p-6`}>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2 id="dk-hours" className="text-[17px] font-bold text-(--ap-ink)">Your hours</h2>
-        <span className="text-[13px] text-(--ap-muted)">This week</span>
+        <div className="flex rounded-full bg-(--ap-tint-soft,#f4f1fb) p-[3px]" role="group" aria-label="Show">
+          {(["week", "month"] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`h-[30px] rounded-full px-3.5 text-[13px] font-bold ${mode === m ? "bg-[#2c1f6e] text-white" : "text-(--ap-ink-2)"}`}>
+              {m === "week" ? "Week" : "Month"}
+            </button>
+          ))}
+        </div>
       </div>
       <p className="mt-3 tabular-nums">
         <b className="text-[30px] leading-none text-(--ap-ink)">{fmtH(done)}</b>
         <span className="ml-1.5 text-[14px] text-(--ap-muted)">
-          of {fmtH(planned)} hrs · {live.length} {live.length === 1 ? "shift" : "shifts"}
+          of {fmtH(planned)} hrs · {live.length} {live.length === 1 ? "shift" : "shifts"} {mode === "week" ? "this week" : "this month"}
         </span>
       </p>
-      <ol className="mt-5 grid grid-cols-7 gap-2" aria-label="Hours for each day this week">
-        {week.map((w) => (
-          <li key={w.d} className="flex flex-col items-center gap-2" aria-label={`${weekday(w.d)}: ${w.hrs ? `${fmtH(w.hrs)} hours` : "no shift"}`}>
+      <ol className={`mt-5 grid gap-2 ${mode === "week" ? "grid-cols-7" : "grid-cols-5"}`} aria-label={mode === "week" ? "Hours for each day this week" : "Hours for each week this month"}>
+        {bars.map((b) => (
+          <li key={b.key} className="flex flex-col items-center gap-2" aria-label={`${b.label}: ${b.hrs ? `${fmtH(b.hrs)} hours` : "no shift"}`}>
             <span className="flex h-[64px] w-full items-end justify-center" aria-hidden="true">
-              <span className={`block w-full max-w-[26px] rounded-full ${w.now ? "bg-[#4f3aa8]" : w.hrs ? (w.past ? "bg-[#c9c0ec]" : "bg-[#e2dcf6]") : "bg-(--ap-line)"}`} style={{ height: w.hrs ? Math.max(18, Math.round((w.hrs / max) * 64)) : 6 }} />
+              <span className={`block w-full max-w-[26px] rounded-full ${b.now ? "bg-[#4f3aa8]" : b.hrs ? (b.past ? "bg-[#c9c0ec]" : "bg-[#e2dcf6]") : "bg-(--ap-line)"}`} style={{ height: b.hrs ? Math.max(18, Math.round((b.hrs / max) * 64)) : 6 }} />
             </span>
-            <span className={`text-[12.5px] ${w.now ? "font-extrabold text-(--ap-ink)" : "font-semibold text-(--ap-muted)"}`} aria-hidden="true">
-              {weekday(w.d).slice(0, 3)}
+            <span className={`text-[12.5px] ${b.now ? "font-extrabold text-(--ap-ink)" : "font-semibold text-(--ap-muted)"}`} aria-hidden="true">
+              {b.label}
             </span>
           </li>
         ))}

@@ -7,7 +7,7 @@ import { getApplicantJobs } from "@/lib/applicant/jobs";
 import { sampleDataOn } from "@/lib/env/sample-data";
 import { RolesSoon } from "@/components/public/jobs/RolesSoon";
 import { publicJobsEnabled } from "@/lib/server/public-jobs/runtime";
-import { LiveJobsList } from "@/components/shared/jobs/LiveJobsList";
+import { liveApplicantJobs } from "@/lib/server/public-jobs/applicant-jobs";
 
 export const metadata: Metadata = {
   title: "Find Jobs",
@@ -23,7 +23,17 @@ export const dynamic = "force-dynamic";
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
-  if (publicJobsEnabled()) return <JobsShell><LiveJobsList params={await searchParams}/></JobsShell>;
+  // Live: the REAL vacancies in the approved jobs design (the same explorer as the Applicant Find Jobs page).
+  if (publicJobsEnabled()) {
+    let live: Awaited<ReturnType<typeof liveApplicantJobs>> = [];
+    try { live = await liveApplicantJobs(); } catch { live = []; }
+    const { filters, saved } = filtersFromParams(await searchParams);
+    return (
+      <JobsShell>
+        {live.length ? <PublicJobsExplorer key={`${filters.q}|${saved}`} jobs={live} initialFilters={filters} initialSaved={saved} /> : <RolesSoon />}
+      </JobsShell>
+    );
+  }
   // The ONE shared sample list (lib/jobs/shared.ts): open, closing soon, or closed within 5 days. Swap for the
   // single public jobs projection later - nothing here changes.
   // No sample jobs on a live domain until the real jobs feed exists (lib/env/sample-data.ts).
