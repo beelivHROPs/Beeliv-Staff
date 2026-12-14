@@ -160,11 +160,9 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
             </span>
             {primary.review ? <UnderReviewBadge size="sm" className="mt-1 self-start" /> : null}
           </span>
-          <Link href={primary.href} className="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+          <Link href={primary.href} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-(--ap-violet) px-6 text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+            <StepIcon className="size-[18px]" aria-hidden="true" />
             {primary.cta}
-            <span className="flex size-[34px] items-center justify-center rounded-full bg-white/15" aria-hidden="true">
-              <StepIcon className="size-[17px]" />
-            </span>
           </Link>
         </div>
         </>

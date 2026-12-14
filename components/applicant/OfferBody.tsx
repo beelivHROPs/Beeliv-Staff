@@ -11,7 +11,7 @@ import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BriefcaseBusiness, Calendar, Check, ChevronLeft, Download, Eye, FileText, MapPin, Sparkles, UserRound, Users } from "@/components/applicant/icons";
+import { Award, Check, ChevronLeft, ChevronRight, Download, FileText, Sparkles } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
 import { acceptOffer, confirmPlacement, declineOffer, isLiveApplicant, LiveApplicationFailure, markOfferSeen, useApplicantStore } from "@/lib/applicant/service";
 import { STAFF_HUB_HOST } from "@/lib/applicant/staff-access";
@@ -19,7 +19,7 @@ import { formatDate } from "@/lib/applicant/time";
 import { OfferAcceptedDialog } from "./OfferAcceptedDialog";
 import { withPreloader } from "./Preloader";
 import { confirmAction } from "./ConfirmDialog";
-import { CompanyLogo, EmptyState } from "./primitives";
+import { EmptyState } from "./primitives";
 import { CARD } from "./SectionCard";
 import { Reveal } from "./motion";
 
@@ -119,17 +119,17 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
     router.push("/applicant/staff-access");
   }
 
-  const facts: [string, string, typeof BriefcaseBusiness][] = [
-    ["Position", offer.role, BriefcaseBusiness],
-    ...(offer.pay ?? []).map((p) => [p.label, p.value, FileText] as [string, string, typeof BriefcaseBusiness]),
-    ["Outlet", offer.outlet, Users],
-    ["Location", offer.location, MapPin],
-    ["Employment", offer.employmentType, FileText],
-    ["Resumption date", formatDate(offer.resumptionDate), Calendar],
-    ...(offer.reportingTo ? ([["Reporting to", offer.reportingTo, UserRound]] as [string, string, typeof BriefcaseBusiness][]) : []),
-  ];
 
   const placed = offer.status === "accepted" && profile.staffEntitlement.granted;
+  // Headline pay (first pay line, if Beeliv set one) and the short fact rows under the card.
+  const headlinePay = offer.pay?.[0] ?? null;
+  const rows: [string, string][] = [
+    ...(offer.pay ?? []).slice(1).map((x) => [x.label, x.value] as [string, string]),
+    ["Outlet", `${offer.outlet}, ${offer.location}`],
+    ["Employment", offer.employmentType],
+    ...(offer.reportingTo ? ([["Reporting to", offer.reportingTo]] as [string, string][]) : []),
+    ...(offer.status === "pending" && offer.respondBy ? ([["Reply by", formatDate(offer.respondBy)]] as [string, string][]) : []),
+  ];
 
   return (
     <div>
@@ -137,79 +137,61 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
 
       <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-[1100px]:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-5">
-          {/* Offer header */}
-          <Reveal as="section" className={`${CARD} relative overflow-hidden p-6 max-[767px]:p-5`}>
-            <span className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(138,10,163,.12),transparent_70%)]" aria-hidden="true" />
-            <div className="relative flex items-start gap-4 max-[640px]:flex-col">
-              <CompanyLogo name={offer.outlet} size={60} />
-              <div className="min-w-0 flex-1">
-                <span className="ap-eb">Employment offer</span>
-                <h1 className="ap-serif mt-1 text-[40px] max-[767px]:text-[30px]">
-                  {offer.role} at {offer.outlet}
-                </h1>
-                <p className="ap-sm mt-1.5">
-                  Sent {formatDate(offer.sentAt)}
-                  {offer.status === "pending" && offer.respondBy ? (
-                    <>
-                      {" · "}
-                      <b className="font-bold text-(--ap-warn)">Please respond by {formatDate(offer.respondBy)}</b>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-              <span
-                className={`ap-chip shrink-0 ${
-                  offer.status === "pending" ? "ap-chip-warn" : offer.status === "accepted" ? "ap-chip-ok" : "ap-chip-mute"
-                }`}
-              >
-                {offer.status === "pending" ? "Awaiting your response" : offer.status === "accepted" ? (placed ? "Placement confirmed" : "Accepted") : offer.status === "expired" ? "Expired" : "Declined"}
-              </span>
-            </div>
+          {/* Offer (prototype PT_Offer, locked design 2026-12-13): purple congratulations card with the pay, short facts, the letter, then Accept / Decline. */}
+          <Reveal as="section" className="relative overflow-hidden rounded-[22px] bg-(--ap-violet) px-6 py-7 text-center text-white shadow-[0_18px_40px_-24px_rgba(28,18,40,.6)] min-[768px]:px-9 min-[768px]:text-left">
+            <span aria-hidden="true" className="pointer-events-none absolute -top-10 -right-12 size-40 rounded-full border border-white/25" />
+            <span aria-hidden="true" className="pointer-events-none absolute top-6 -right-8 size-24 rounded-full bg-white/10" />
+            <span className="relative inline-flex items-center gap-1.5 text-[12px] font-extrabold tracking-[.1em] text-[#e8d9a8] uppercase">
+              <Award className="size-4" aria-hidden="true" />
+              {offer.status === "pending" ? "Congratulations" : offer.status === "accepted" ? (placed ? "Placement confirmed" : "Offer accepted") : offer.status === "expired" ? "Offer expired" : "Offer declined"}
+            </span>
+            <h1 className="ap-serif relative mt-2 text-[28px] leading-[1.15] font-semibold min-[768px]:text-[36px]">
+              {offer.role} at {offer.outlet}
+            </h1>
+            {headlinePay ? <p className="relative mt-3 text-[34px] leading-none font-extrabold tracking-[-.02em] tabular-nums min-[768px]:text-[40px]">{headlinePay.value}</p> : null}
+            <p className="relative mt-2 text-[14px] text-white/85">
+              {headlinePay ? `${headlinePay.label} · ` : ""}starts {formatDate(offer.resumptionDate)}
+            </p>
+          </Reveal>
 
-            <dl className="relative mt-5 grid grid-cols-3 gap-x-5 gap-y-4 border-t border-(--ap-line-2) pt-5 max-[900px]:grid-cols-2">
-              {facts.map(([k, v, Icon]) => (
-                <div key={k} className="flex min-w-0 items-start gap-2.5">
-                  <Icon className="mt-0.5 size-[18px] shrink-0 text-(--ap-violet)" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className="text-[13px] text-(--ap-muted)">{k}</dt>
-                    <dd className="m-0 text-[15px] font-bold [overflow-wrap:anywhere]">{v}</dd>
-                  </div>
+          <Reveal as="section" className="overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)]">
+            <dl className="m-0">
+              {rows.map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-4 border-t border-(--ap-line-2) px-5 py-4 first:border-t-0">
+                  <dt className="text-[14px] text-(--ap-muted)">{k}</dt>
+                  <dd className="m-0 text-right text-[15px] font-bold [overflow-wrap:anywhere]">{v}</dd>
                 </div>
               ))}
             </dl>
+          </Reveal>
 
-            {/* Offer letter (offer-letter.sql): a printable page; Download opens it with the print dialog (Save as PDF). */}
-            {offer ? <div className="relative mt-5 flex items-center gap-3 rounded-[14px] border border-(--ap-line) bg-[#fbf8fd] p-3.5 max-[640px]:flex-wrap">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-(--ap-violet) shadow-[0_1px_2px_rgba(37,0,68,.06)]">
+          {/* Offer letter (offer-letter.sql): a printable page; Download opens it with the print dialog (Save as PDF). */}
+          <Reveal as="section" className="flex items-center gap-3 rounded-[22px] bg-white p-4 shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)]">
+            <Link href={`/applicant/applications/${applicationId}/offer/letter`} className="flex min-w-0 flex-1 items-center gap-3 text-(--ap-ink)!">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-(--ap-tint) text-(--ap-violet)">
                 <FileText className="size-5" aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1">
-                <b className="block text-[15px]">Offer letter</b>
-                <span className="block truncate text-[13px] text-(--ap-muted)">{offer.letterFileName || "Your signed offer letter (PDF)"}</span>
-              </div>
-              <div className="flex gap-1.5">
-                <Link href={`/applicant/applications/${applicationId}/offer/letter`} className="ap-btn ap-btn-s ap-btn-sm">
-                  <Eye className="size-4" aria-hidden="true" /> View
-                </Link>
-                <Link href={`/applicant/applications/${applicationId}/offer/letter?print=1`} className="ap-btn ap-btn-s ap-btn-sm" aria-label="Download letter (PDF)">
-                  <Download className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div> : null}
-
-            {/* Actions */}
-            {offer.status === "pending" ? (
-              <div className="relative mt-6 flex flex-wrap items-center gap-3 max-[640px]:flex-col-reverse max-[640px]:items-stretch">
-                <button type="button" onClick={onDecline} className="ap-btn h-12 border-transparent bg-transparent px-4 text-[15px] font-semibold text-[#dc2626] hover:bg-[#fee2e2]">
-                  Decline offer
-                </button>
-                <button type="button" onClick={onAccept} className="ap-btn ap-btn-p ap-btn-hero max-[640px]:flex-none min-[641px]:ml-auto">
-                  <Check className="size-[18px]" aria-hidden="true" />
-                  Accept offer
-                </button>
-              </div>
-            ) : null}
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px]">Read your offer letter</b>
+                <span className="block truncate text-[13px] text-(--ap-muted)">PDF</span>
+              </span>
+            </Link>
+            <Link href={`/applicant/applications/${applicationId}/offer/letter?print=1`} className="flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-violet) hover:bg-(--ap-tint)" aria-label="Download letter (PDF)">
+              <Download className="size-[18px]" aria-hidden="true" />
+            </Link>
+            <ChevronRight className="size-[18px] shrink-0 text-(--ap-faint)" aria-hidden="true" />
           </Reveal>
+
+          {offer.status === "pending" ? (
+            <div className="flex flex-col gap-2.5 min-[768px]:flex-row-reverse min-[768px]:justify-start">
+              <button type="button" onClick={onAccept} className="ap-btn ap-btn-p ap-btn-hero w-full min-[768px]:w-auto min-[768px]:min-w-[200px]">
+                Accept offer
+              </button>
+              <button type="button" onClick={onDecline} className="ap-btn ap-btn-o h-12 w-full rounded-full min-[768px]:w-auto min-[768px]:min-w-[140px]">
+                Decline
+              </button>
+            </div>
+          ) : null}
 
           {offer.status === "accepted" && offer.confirmed && !placed ? (
             <Reveal as="section" className={`${CARD} flex items-center gap-4 p-5 max-[640px]:flex-col max-[640px]:items-start`}>

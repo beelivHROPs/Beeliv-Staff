@@ -53,6 +53,7 @@ export function JobsExplorer({
   renderCard,
   alert,
   className,
+  searchClassName = "",
 }: {
   jobs: Job[];
   initialFilters: JobFilters;
@@ -61,6 +62,8 @@ export function JobsExplorer({
   renderCard: (job: Job) => ReactNode;
   alert: AlertSlots;
   className?: string;
+  /** Extra classes for the desktop search bar (the Applicant page lifts it into its header). */
+  searchClassName?: string;
 }) {
   const [filters, setFilters] = useState<JobFilters>(initialFilters);
   const [savedView, setSavedView] = useState(initialSaved);
@@ -214,7 +217,7 @@ export function JobsExplorer({
           setSubmitted((n) => n + 1);
           (document.activeElement as HTMLElement | null)?.blur();
         }}
-        className="mb-6 grid max-w-[760px] grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-0 rounded-full border border-(--ap-line) bg-white p-2 pl-3 shadow-[0_12px_30px_-18px_rgba(28,18,40,.35)] max-[1040px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[767px]:hidden [&>label]:border-0 [&>label]:shadow-none! [&>div]:rounded-none [&>div]:border-0 [&>div]:border-l [&>div]:border-(--ap-line) [&>div]:shadow-none!"
+        className={`mb-6 grid max-w-[760px] grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-0 rounded-full border border-(--ap-line) bg-white p-2 pl-3 shadow-[0_12px_30px_-18px_rgba(28,18,40,.35)] max-[1040px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[767px]:hidden [&>label]:border-0 [&>label]:shadow-none! [&>div]:rounded-none [&>div]:border-0 [&>div]:border-l [&>div]:border-(--ap-line) [&>div]:shadow-none! ${searchClassName}`}
       >
         <label htmlFor="jq" className={`${SCH} max-[767px]:h-12`}>
           <Search className="size-5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
