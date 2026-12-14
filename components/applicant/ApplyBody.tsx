@@ -382,7 +382,7 @@ export function ApplyBody({ job }: { job: Job }) {
   const submitHint = isLast && submitClosed ? "Sending isn't open yet. Your draft is saved." : isLast && !canSubmit ? (missingDocs.length ? `Upload your ${missingDocsLabel} to submit.` : missing.length ? "Answer the required screening questions to submit." : test.missing.length ? "Answer every test question to submit." : "Tick the confirmation to submit.") : undefined;
 
   return (
-    <div className="ax-root">
+    <div className="ax-root ax-apply">
       {/* Phone: back arrow + step title, thin progress bar, and the save state */}
       <BackHeader
         className="-mx-[18px] -mt-1.5 max-[380px]:-mx-3.5"
@@ -610,7 +610,7 @@ function joinWords(words: string[]): string {
 function ApplySkeleton() {
   const bar = "ap-shimmer rounded-lg";
   return (
-    <div className="ax-root" aria-busy="true" aria-label="Loading your application">
+    <div className="ax-root ax-apply" aria-busy="true" aria-label="Loading your application">
       <div className={`${bar} mb-3 h-5 w-36`} />
       <div className="grid grid-cols-1 items-start gap-5 min-[1041px]:grid-cols-[260px_minmax(0,1fr)]">
         <div className={`${CARD} hidden h-[440px] p-6 min-[1041px]:block`}>
