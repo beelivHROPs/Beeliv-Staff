@@ -2137,3 +2137,13 @@ body:has(.ap-app) {
     border-color: #ece8ef;
   }
 }
+
+/* Prototype DK_N_applicant: the Notifications heading uses the same serif page title as every other Applicant page (Applicant only; other apps keep theirs). */
+@media (min-width: 768px) {
+  .applicant-shell:not(.staff-theme):not(.client-theme):not(.admin-theme) .bv-notif-title {
+    font-family: var(--font-serif-d), Georgia, "Times New Roman", serif;
+    font-weight: 500;
+    font-size: 36px;
+    letter-spacing: -0.01em;
+  }
+}
