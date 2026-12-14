@@ -2129,3 +2129,95 @@ body:has(.ap-app) {
 
 /* Applicant: height of the sticky top bar strip, used by the shared Find Jobs filter column so it fills the screen. */
 .ap-app { --jx-top: 104px; }
+
+/* =====================================================================
+   Apply flow, desktop (768px+): the prototype look replaces the older
+   cream skin. White cards with a soft shadow, white bordered fields,
+   pill buttons, lilac highlights, selected chips filled purple.
+   Phones keep their current look until the phone pass.
+   ===================================================================== */
+@media (min-width: 768px) {
+  .ax-root.ax-apply {
+    --ax-surface: #fff;
+    --ax-fill: #fff;
+    --ap-surface: #fff;
+    --ap-tint: #f6eefa;
+    --ap-tint-2: #efdff6;
+    --ap-line: #ebe7ee;
+    --ap-line-2: #f2eff4;
+    --ap-ink: #1f1a20;
+    --ap-ink-2: #4a434c;
+    --ap-muted: #6b6370;
+    --ap-faint: #6b6370;
+    --ap-info-bg: #f6eefa;
+    --ax-olive: #1d6b3f;
+    --ax-olive-bg: #dcf1e4;
+    --ap-ok: #1d6b3f;
+    --ap-ok-bg: #dcf1e4;
+  }
+  .ax-apply .border-dashed {
+    border-color: #d9c6e4;
+  }
+  .ax-apply .ax-box,
+  .ax-apply .ax-group {
+    background: #fff;
+    border-color: #ebe7ee;
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(28, 18, 40, 0.05), 0 12px 26px -14px rgba(28, 18, 40, 0.2);
+  }
+  .ax-apply .ap-input {
+    background: #fff;
+    border: 1px solid #e4dfe8;
+  }
+  .ax-apply .ap-input:hover:not(:focus):not([readonly]) {
+    border-color: #cfc6d4;
+  }
+  .ax-apply .ap-input:focus {
+    background: #fff;
+    border-color: #5b087b;
+    box-shadow: 0 0 0 3px rgba(91, 8, 123, 0.12);
+  }
+  .ax-apply .ap-input[readonly] {
+    background: #f7f5f8;
+    border-color: #ece8ef;
+  }
+  .ax-apply .ap-seg {
+    background: rgba(28, 18, 40, 0.06);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .ax-apply .ap-seg button {
+    border-radius: 999px;
+  }
+  .ax-apply .ap-pick {
+    background: #fff;
+    border-color: #e4dfe8;
+    box-shadow: 0 1px 2px rgba(28, 18, 40, 0.06);
+  }
+  .ax-apply .ap-pick[aria-pressed="true"] {
+    background: #5b087b;
+    border-color: #5b087b;
+    box-shadow: none;
+    color: #fff;
+  }
+  .ax-apply .ap-btn {
+    border-radius: 999px;
+  }
+  .ax-apply .ap-btn-p {
+    box-shadow: 0 10px 22px -12px #35044a;
+  }
+  .ax-apply .ap-btn-s,
+  .ax-apply .ap-btn-l {
+    background: #fff;
+    border-color: #e4dfe8;
+  }
+  .ax-apply .ap-btn-s:hover:not(:disabled),
+  .ax-apply .ap-btn-l:hover:not(:disabled) {
+    background: #f6eefa;
+    border-color: #d9c6e4;
+  }
+  .ax-apply .ap-drop {
+    background: #fff;
+    border-color: #e4dfe8;
+  }
+}
