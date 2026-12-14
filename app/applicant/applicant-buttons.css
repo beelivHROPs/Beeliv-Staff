@@ -2,8 +2,8 @@
  * ONE BUTTON LANGUAGE (project lead, 2026-10-19), Applicant app. Mirrors the Staff ActionPill
  * (components/staff/kit.tsx) and the shared ActionButton (components/shared/ActionButton.tsx):
  *   - full pill, 48px tall (sm = 40px with a 48px touch target), bold 700, same focus ring, same press (0.985)
- *   - HERO / MAIN actions: add .ap-btn-hero to a filled .ap-btn: leading icon disc (first child <svg>),
- *     bold label, trailing circular arrow (drawn by ::after, so never add an ArrowRight icon yourself)
+ *   - HERO / MAIN actions: add .ap-btn-hero to a filled .ap-btn: the prototype pill, label centred, icon inline,
+ *     no arrow (2026-12-13; the old icon disc + circular arrow are gone)
  *   - everything else (small, secondary, quiet): the plain pill, same shape / colours / ring
  * Colours are unchanged (.ap-btn-p violet, .ap-btn-s lavender, .ap-btn-o outline, .ap-btn-q quiet).
  * Scoped to the Applicant app: Admin, Client and Staff share applicant.css but keep their own buttons.
@@ -103,80 +103,28 @@
     outline: none;
     box-shadow: var(--ap-btn-ring);
   }
+  /* Main actions = the prototype pill (locked design, lead 2026-12-13): label centred, icon inline, no icon disc and no
+     arrow disc (the old design). Same 52px / 48px desktop height as before. */
   .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero {
-    /* Label hugs the icon disc (left-aligned); the arrow disc is pushed right by its auto margin. */
-    justify-content: flex-start;
-    gap: 12px;
+    justify-content: center;
+    gap: 8px;
     height: 52px;
     min-height: 52px;
-    padding: 0 8px 0 22px;
-    text-align: left;
+    padding: 0 24px;
+    text-align: center;
     font-size: 16px;
-  }
-  .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero:has(> svg:first-child) {
-    padding-left: 8px;
+    font-weight: 800;
   }
   .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero > svg:first-child {
-    box-sizing: border-box;
     flex: none;
-    width: 36px;
-    height: 36px;
-    padding: 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.22);
+    width: 18px;
+    height: 18px;
   }
-  .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero::after {
-    content: "";
-    margin-left: auto;
-    flex: none;
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")
-        center / 18px 18px no-repeat,
-      rgba(255, 255, 255, 0.16);
-    transition: transform 300ms var(--ap-ease, ease);
-  }
-  .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero:hover:not(:disabled)::after {
-    transform: translateX(3px);
-  }
-  .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero.ap-btn-o > svg:first-child {
-    background: var(--ap-tint-2);
-    color: var(--ap-violet);
-  }
-  .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero.ap-btn-o::after {
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b087b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")
-        center / 18px 18px no-repeat,
-      var(--ap-tint-2);
-  }
-  /* Desktop (project lead): same hero pill, 48px, content width (callers add w-full only on phones). */
   @media (min-width: 768px) {
     .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero {
       height: 48px;
       min-height: 48px;
       font-size: 15px;
-      gap: 14px;
-    }
-    .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero > svg:first-child,
-    .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero::after {
-      width: 32px;
-      height: 32px;
-    }
-    .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero > svg:first-child {
-      padding: 7px;
-    }
-    .applicant-shell:not(.admin-theme):not(.client-theme):not(.staff-theme) .ap-btn-hero:has(> svg:first-child) {
-      padding-left: 8px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .applicant-shell .ap-btn-hero::after {
-      transition: none;
-    }
-    .applicant-shell .ap-btn-hero:hover:not(:disabled)::after {
-      transform: none;
     }
   }
 }

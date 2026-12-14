@@ -481,17 +481,17 @@ function Ticket({ v, requests, announce, hero = false, live = false }: { v: Inte
             {waiting ? (
               isVideo ? (
                 <button type="button" disabled className={DESK_BTN_W}>
-                  Join call<span className={DESK_BTN_W_AR}>{joinIcon}</span>
+                  <span className={DESK_BTN_W_AR}>{joinIcon}</span>Join call
                 </button>
               ) : null
             ) : link ? (
               joinOpen ? (
                 <a href={link} target="_blank" rel="noopener noreferrer" className={DESK_BTN_W}>
-                  Join call<span className={DESK_BTN_W_AR}>{joinIcon}</span>
+                  <span className={DESK_BTN_W_AR}>{joinIcon}</span>Join call
                 </a>
               ) : (
                 <button type="button" disabled className={DESK_BTN_W}>
-                  Join call<span className={DESK_BTN_W_AR}>{joinIcon}</span>
+                  <span className={DESK_BTN_W_AR}>{joinIcon}</span>Join call
                 </button>
               )
             ) : (
@@ -606,8 +606,9 @@ function PastRow({ v, state, first }: { v: Interview; state: InterviewView | nul
   );
 }
 
-const DESK_BTN_W = "inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-white pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-(--ap-ink)! disabled:cursor-not-allowed disabled:opacity-60";
-const DESK_BTN_W_AR = "flex size-[34px] items-center justify-center rounded-full bg-(--ap-tint) text-(--ap-violet) [&_svg]:size-[17px]";
+const DESK_BTN_W = "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold whitespace-nowrap text-(--ap-ink)! disabled:cursor-not-allowed disabled:opacity-60";
+/* Prototype pill (lead 2026-12-13): icon inline before the label, no icon disc. */
+const DESK_BTN_W_AR = "flex items-center text-(--ap-violet) [&_svg]:size-[18px]";
 
 /** Desktop ticket row: a muted label column and a bold value. */
 function DeskRow({ label, children }: { label: string; children: ReactNode }) {
@@ -651,11 +652,8 @@ function TestsToTake({ live }: { live: boolean }) {
                   {t.jobTitle ? ` · for your ${t.jobTitle} application` : ""}
                 </span>
               </span>
-              <Link href={`/applicant/tests/${t.id}`} className="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+              <Link href={`/applicant/tests/${t.id}`} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-(--ap-violet) px-6 text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
                 {started ? "Continue test" : "Start test"}
-                <span className="flex size-[34px] items-center justify-center rounded-full bg-white/15" aria-hidden="true">
-                  <ArrowRight className="size-[17px]" />
-                </span>
               </Link>
             </li>
           );

@@ -46,10 +46,11 @@ export function JobsBody({ jobs, initialFilters, initialSaved }: { jobs: Job[]; 
   return (
     <div>
       {/* .jhero */}
-      <section className="relative pt-1.5 pb-[18px] max-[767px]:sr-only min-[1101px]:min-h-[190px]">
+      {/* Prototype DK_AJobs header: eyebrow + headline with the search bar under it, photo on the right in a curved frame. */}
+      <section className="relative pt-1.5 pb-[18px] max-[767px]:sr-only min-[1101px]:min-h-[200px] min-[1101px]:pb-0">
         {/* Header art: desktop only (project lead). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/applicant/jobs-header.webp" alt="" aria-hidden="true" className="pointer-events-none absolute top-0 right-0 hidden h-[190px] w-[560px] object-cover object-[right_center] min-[1101px]:block" />
+        <img src="/images/jobs/restaurant-supervisor.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute top-0 right-0 hidden h-[200px] w-[440px] rounded-[0_28px_28px_140px] object-cover shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] min-[1101px]:block" />
         <div className="ap-eb">Hospitality jobs</div>
         <h1 className="ap-serif mt-2 text-[44px] max-[767px]:mt-0 max-[767px]:text-[28px] min-[768px]:max-[1100px]:text-[44px]">
           Find your next <span className="text-(--ap-violet)">opportunity.</span>
@@ -61,6 +62,7 @@ export function JobsBody({ jobs, initialFilters, initialSaved }: { jobs: Job[]; 
         initialFilters={initialFilters}
         initialSaved={initialSaved}
         savedIds={savedIds}
+        searchClassName="min-[1101px]:relative min-[1101px]:z-[1] min-[1101px]:-mt-[92px] min-[1101px]:mb-9 min-[1101px]:max-w-[calc(100%-480px)]"
         renderCard={(job) => <JobCard job={job} state={stateFor(job)} />}
         alert={alertSlots}
       />

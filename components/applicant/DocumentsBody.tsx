@@ -128,11 +128,8 @@ export function DocumentsBody() {
               <b className="text-[20px] text-(--ap-ink)">Finish your documentation</b>
               <span className="text-[13.5px] text-(--ap-muted)">Personal details, employment, next of kin, NIN and bank details, and the onboarding terms.</span>
             </span>
-            <Link href={`/applicant/applications/${a.id}/documentation`} className="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-(--ap-violet) pr-[7px] pl-[22px] text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
+            <Link href={`/applicant/applications/${a.id}/documentation`} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-(--ap-violet) px-6 text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
               Continue
-              <span className="flex size-[34px] items-center justify-center rounded-full bg-white/15" aria-hidden="true">
-                <ArrowRight className="size-[17px]" />
-              </span>
             </Link>
           </section>
         ))}

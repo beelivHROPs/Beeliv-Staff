@@ -1,7 +1,11 @@
 "use client";
 
 /**
- * Application detail — wireframe appPage() (beeliv-website/applicant/index.html).
+ * Application detail. Desktop follows prototype DK_AAppDetail (locked design, lead 2026-12-13):
+ * photo header (status, serif role, company · place · step), "What to do now", then
+ * documents / interviews / answers on the left and "Your progress" + "About the role" on the right.
+ * Phones keep the approved phone card. Older notes:
+ * wireframe appPage() (beeliv-website/applicant/index.html).
  * .crumb back link; header card (monogram, role, meta, status chip, .nxt
  * next-action block); .two layout: left = answers (.kv2), interviews,
  * documents; right = .vtl progress (the 8 CONFIRMED recruitment stages, with
@@ -12,14 +16,12 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BriefcaseBusiness,
   CircleAlert,
   Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock3,
-  MapPin,
   MessageSquareText,
   Phone,
   Search,
@@ -34,7 +36,9 @@ import { answeredCount, readScreeningAnswers } from "@/lib/applicant/screening";
 import { SERVICE_AUDIT_CTA } from "@/lib/public-site/business-content";
 import { APPLICATION_STAGES, type Application, type ApplicantDocument } from "@/lib/applicant/types";
 import { stageColor } from "@/lib/applicant/stage-tone";
-import { Chip, EmptyState } from "./primitives";
+import { Chip, EmptyState, JobCover } from "./primitives";
+import { deptFromRole, type RolePhoto } from "./ApplicationsBody";
+import { StatusDot } from "./applications/next-step";
 import { NextActionIcon } from "./next-action";
 import { Reveal } from "./motion";
 import { markClass } from "./mark";
@@ -47,7 +51,6 @@ import { INTERVIEW_KIND_ICON, INTERVIEW_KIND_LABEL } from "./InterviewsBody";
 import {
   applicationStatus,
   CardHeading,
-  CoMonogram,
   dayDiff,
   dueIn,
   fmtActivity,
@@ -62,7 +65,7 @@ import {
 
 const WEEKDAY_LEAD = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b[.,]?\s*/;
 
-export function ApplicationDetailBody({ applicationId }: { applicationId: string }) {
+export function ApplicationDetailBody({ applicationId, photos = {} }: { applicationId: string; photos?: Record<string, RolePhoto> }) {
   const store = useApplicantStore();
   const ivRequests = useInterviewRequests();
   const router = useRouter();
@@ -103,6 +106,13 @@ export function ApplicationDetailBody({ applicationId }: { applicationId: string
   if (a.lifecycle === "draft") return null; // redirecting
 
   const { label, tone } = applicationStatus(a, store.interviews);
+  const photo: RolePhoto = (a.vacancyId && photos[a.vacancyId]) || { image: null, department: deptFromRole(a.role) };
+  const facts: [string, string][] = [
+    ...(a.submittedAt ? ([["Applied", fmtDay(a.submittedAt)]] as [string, string][]) : []),
+    ["Company", a.company],
+    ["Location", a.location],
+    ["Type", a.employmentType],
+  ];
   const interviews = store.interviews.filter((v) => v.applicationId === a.id);
   const upcoming = interviews.filter((v) => v.status === "scheduled");
   const completed = interviews.filter((v) => v.status === "completed");
@@ -182,98 +192,98 @@ export function ApplicationDetailBody({ applicationId }: { applicationId: string
         )}
       </Reveal>
 
-      <Reveal as="section" className={`${CARD} mb-5 max-[767px]:hidden`}>
-        <div className="flex items-start gap-4 max-[640px]:grid max-[640px]:grid-cols-[auto_minmax(0,1fr)] max-[640px]:gap-x-3.5 max-[640px]:gap-y-2.5">
-          <CoMonogram name={a.company} fontSize={23} className="size-16 max-[767px]:size-13 max-[767px]:text-[19px]!" />
-          <div className="min-w-0 flex-1">
-            <h1 className="ap-serif block text-2xl">{a.role}</h1>
-            <div className="ap-sm mt-1 flex flex-wrap gap-x-4.5 gap-y-1 text-(--ap-ink-2) max-[767px]:gap-x-3">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <BriefcaseBusiness className="size-4.25 text-(--ap-muted)" strokeWidth={1.6} aria-hidden="true" /> {a.company}
-              </span>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <MapPin className="size-4.25 text-(--ap-muted)" strokeWidth={1.6} aria-hidden="true" /> {a.location}
-              </span>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Clock3 className="size-4.25 text-(--ap-muted)" strokeWidth={1.6} aria-hidden="true" /> {a.employmentType}
-              </span>
-              {a.submittedAt ? <span className="whitespace-nowrap">Applied {fmtDay(a.submittedAt)}</span> : null}
-            </div>
-          </div>
-          <div className="flex items-center gap-3.5 max-[640px]:col-start-2 max-[640px]:justify-self-start">
-            <span className="flex flex-col items-end gap-1 max-[640px]:items-start">
-              {label === "Under review" ? <UnderReviewBadge size="md" /> : <Chip tone={tone}>{label}</Chip>}
-            </span>
-            {/* Stage ring: filled arc = how far along the 8 recruitment stages. */}
-            <span className="relative flex size-[64px] shrink-0 items-center justify-center max-[640px]:hidden" role="img" aria-label={`Stage ${a.stage + 1} of ${APPLICATION_STAGES.length}`}>
-              <svg viewBox="0 0 64 64" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
-                <circle cx="32" cy="32" r="27" fill="none" stroke="var(--ap-line)" strokeWidth="5" />
-                <circle cx="32" cy="32" r="27" fill="none" stroke={stageColor(a)} strokeWidth="5" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(((a.stage + 1) / APPLICATION_STAGES.length) * 100)} 100`} />
-              </svg>
-              <span className="text-center text-[13px] leading-none font-bold text-(--ap-ink) tabular-nums" aria-hidden="true">
-                {a.stage + 1}
-                <small className="block pt-0.5 text-[11px] font-semibold text-(--ap-muted)">of {APPLICATION_STAGES.length}</small>
-              </span>
-            </span>
-          </div>
+      {/* Desktop header (prototype DK_AAppDetail): role photo with status, serif role and where it is up to. */}
+      <Reveal as="section" className="relative mb-5 h-[210px] overflow-hidden rounded-[26px] shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] max-[767px]:hidden">
+        <JobCover image={photo.image} department={photo.department} className="size-full" />
+        <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,6,28,.82)_0%,rgba(20,6,28,.35)_60%,rgba(20,6,28,.1)_100%)]" />
+        <div className="absolute bottom-7 left-8 flex max-w-[70%] flex-col gap-2 text-white">
+          <span className="inline-flex self-start rounded-full bg-white/95 px-3 py-1">
+            <StatusDot tone={tone} color={a.lifecycle === "submitted" ? stageColor(a) : undefined} animate={false}>{label}</StatusDot>
+          </span>
+          <h1 className="ap-serif truncate text-[38px] leading-[1.1] font-semibold">{a.role}</h1>
+          <p className="text-[15px] text-white/90">
+            {a.company} · {a.location}
+            {a.lifecycle === "submitted" ? ` · Step ${a.stage + 1} of ${APPLICATION_STAGES.length}` : ""}
+          </p>
         </div>
-
-        {a.next ? (
-          <div className="mt-5.5 flex flex-wrap items-center gap-4 rounded-[14px] bg-linear-to-r from-(--ap-tint) to-[#fbf8fd] px-5 py-4.5 max-[767px]:gap-3 max-[767px]:p-3.5">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-(--ap-violet) max-[767px]:size-10.5 [&_svg_:is(path,rect,circle)]:fill-current [&_svg_:is(path,rect,circle)]:[fill-opacity:.16]">
-              <NextActionIcon href={a.next.href} className="size-5.5" strokeWidth={1.6} />
-            </span>
-            <div className="min-w-[220px] flex-1 max-[640px]:min-w-0">
-              <small className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-(--ap-violet)">
-                Next action
-                {dueDoc?.due ? (
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-semibold ${dayDiff(dueDoc.due) < 0 ? "bg-(--ap-rose-bg) text-(--ap-rose)" : "bg-(--ap-warn-bg) text-(--ap-warn)"}`}>
-                    <Clock3 className="size-3.25" aria-hidden="true" />
-                    {dueIn(dueDoc.due)}
-                  </span>
-                ) : nextIv?.scheduledAt ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-(--ap-ok-bg) px-2 py-0.5 text-[13px] font-semibold text-(--ap-ok)">
-                    <Calendar className="size-3.25" aria-hidden="true" />
-                    {dayDiff(nextIv.scheduledAt) <= 0 ? "Today" : dayDiff(nextIv.scheduledAt) === 1 ? "Tomorrow" : `In ${dayDiff(nextIv.scheduledAt)} days`}
-                  </span>
-                ) : null}
-              </small>
-              <b className="mt-px block text-base">{a.next.label}</b>
-              {nextDetail ? <p className="ap-bd mt-0.5 max-[767px]:hidden">{nextDetail}</p> : null}
-            </div>
-            <Link href={a.next.href} className="ap-btn ap-btn-p ap-btn-hero max-[640px]:w-full">
-              <NextActionIcon href={a.next.href} className="size-4.5" />
-              {a.next.ctaLabel}
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-4.5 flex items-start gap-2.5 rounded-xl bg-(--ap-tint) px-3.5 py-3 ap-bd text-(--ap-ink-2)">
-            {inPool || a.lifecycle === "withdrawn" ? (
-              <Users className="mt-1 size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={1.6} aria-hidden="true" />
-            ) : a.lifecycle === "completed" ? (
-              <Check className="mt-1 size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={1.6} aria-hidden="true" />
-            ) : (
-              <Clock3 className="mt-1 size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={1.6} aria-hidden="true" />
-            )}
-            <span>
-              {/* Closed lifecycles get their own note (spec §1 exit statuses) —
-                  only a live, submitted application is "being reviewed". */}
-              {inPool
-                ? <span className="ap-mark ap-mark-violet">This role was filled. You&apos;re in the talent pool, so Beeliv can suggest you for similar roles.</span>
-                : a.lifecycle === "withdrawn"
-                  ? "This application is closed. Your profile stays in the Beeliv talent pool, so you can still be considered for other roles."
-                  : a.lifecycle === "not_selected"
-                    ? "This application wasn't selected to proceed at this time."
-                    : a.lifecycle === "completed"
-                      ? "This application is complete. Nothing more is needed from you here."
-                      : "Nothing needed from you. The Beeliv team is reviewing your application and will update you here."}
-            </span>
-          </div>
-        )}
       </Reveal>
 
-      <div className="grid grid-cols-1 items-start gap-5 min-[1241px]:grid-cols-[minmax(0,1fr)_340px]">
+      {a.next ? (
+        <Reveal as="section" className="mb-5 flex items-center gap-[22px] rounded-3xl bg-[#f6ecd9] px-[26px] py-[22px] shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] max-[767px]:hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static decorative art */}
+          <img src="/images/applicant/next-action-folder.webp" alt="" aria-hidden="true" className="size-[78px] shrink-0 object-contain" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex flex-wrap items-center gap-2 text-[12px] font-extrabold tracking-[.08em] text-[#7a5d1e] uppercase">
+              What to do now
+              {dueDoc?.due ? <span className="tracking-normal normal-case">· {dueIn(dueDoc.due)}</span> : nextIv?.scheduledAt ? <span className="tracking-normal normal-case">· {dayDiff(nextIv.scheduledAt) <= 0 ? "Today" : dayDiff(nextIv.scheduledAt) === 1 ? "Tomorrow" : `In ${dayDiff(nextIv.scheduledAt)} days`}</span> : null}
+            </span>
+            <b className="ap-serif text-[21px] leading-snug font-semibold">{a.next.label}</b>
+            {nextDetail ? <span className="text-[14px] text-(--ap-muted)">{nextDetail}</span> : null}
+          </span>
+          <Link href={a.next.href} className="ap-btn ap-btn-p ap-btn-hero shrink-0">
+            <NextActionIcon href={a.next.href} className="size-4.5" />
+            {a.next.ctaLabel}
+          </Link>
+        </Reveal>
+      ) : (
+        <Reveal as="section" className="mb-5 flex items-start gap-3 rounded-3xl bg-white px-[26px] py-5 text-[15px] text-(--ap-ink-2) shadow-[0_1px_2px_rgba(28,18,40,.05),0_18px_40px_-24px_rgba(28,18,40,.45)] max-[767px]:hidden">
+          {inPool || a.lifecycle === "withdrawn" ? (
+            <Users className="mt-0.5 size-5 shrink-0 text-(--ap-violet)" strokeWidth={1.6} aria-hidden="true" />
+          ) : a.lifecycle === "completed" ? (
+            <Check className="mt-0.5 size-5 shrink-0 text-(--ap-violet)" strokeWidth={1.6} aria-hidden="true" />
+          ) : (
+            <Clock3 className="mt-0.5 size-5 shrink-0 text-(--ap-violet)" strokeWidth={1.6} aria-hidden="true" />
+          )}
+          <span>
+            {inPool
+              ? "This role was filled. You're in the talent pool, so Beeliv can suggest you for similar roles."
+              : a.lifecycle === "withdrawn"
+                ? "This application is closed. Your profile stays in the Beeliv talent pool, so you can still be considered for other roles."
+                : a.lifecycle === "not_selected"
+                  ? "This application wasn't selected to proceed at this time."
+                  : a.lifecycle === "completed"
+                    ? "This application is complete. Nothing more is needed from you here."
+                    : "Nothing needed from you. The Beeliv team is reviewing your application and will update you here."}
+          </span>
+        </Reveal>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-5">
+          {/* Documents */}
+          {requested.length || reused.length ? (
+            <Reveal as="section" className={CARD}>
+              <CardHeading
+                title="Documents for this role"
+                right={
+                  <Link href="/applicant/documents" className="ap-hit shrink-0 text-[13px] font-bold whitespace-nowrap text-(--ap-violet) hover:text-(--ap-plum)">
+                    Manage
+                  </Link>
+                }
+              />
+              {docTodos.length ? (
+                <ul className="m-0 mb-3.5 flex list-none flex-col gap-1 p-0" aria-label="To do">
+                  {docTodos.map((d) => (
+                    <li key={d.id}>
+                      <Link
+                        href={`/applicant/documents#doc-${d.id}`}
+                        className="flex min-h-11 items-center gap-2.5 rounded-xl bg-[#FFFBEB] px-3.5 py-2 text-[15px] text-(--ap-ink)! hover:bg-[#FEF3C7]"
+                      >
+                        <span className="text-[13px] font-semibold text-(--ap-muted)">To do</span>
+                        <span className="min-w-0 flex-1">Upload your {d.name.toLowerCase()} again</span>
+                        <ChevronRight className="size-4.5 shrink-0 text-(--ap-faint)" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="flex flex-col gap-2.5">
+                {[...requested, ...reused].map((d) => (
+                  <DocRow key={d.id} doc={d} />
+                ))}
+              </div>
+            </Reveal>
+          ) : null}
           {/* Answers */}
           <Reveal as="section" className={CARD}>
             <CardHeading
@@ -349,51 +359,30 @@ export function ApplicationDetailBody({ applicationId }: { applicationId: string
             )}
           </Reveal>
 
-          {/* Documents */}
-          {requested.length || reused.length ? (
-            <Reveal as="section" className={CARD}>
-              <CardHeading
-                title="Documents for this application"
-                right={
-                  <Link href="/applicant/documents" className="ap-hit shrink-0 text-[13px] font-bold whitespace-nowrap text-(--ap-violet) hover:text-(--ap-plum)">
-                    Manage
-                  </Link>
-                }
-              />
-              {docTodos.length ? (
-                <ul className="m-0 mb-3.5 flex list-none flex-col gap-1 p-0" aria-label="To do">
-                  {docTodos.map((d) => (
-                    <li key={d.id}>
-                      <Link
-                        href={`/applicant/documents#doc-${d.id}`}
-                        className="flex min-h-11 items-center gap-2.5 rounded-xl bg-[#FFFBEB] px-3.5 py-2 text-[15px] text-(--ap-ink)! hover:bg-[#FEF3C7]"
-                      >
-                        <span className="text-[13px] font-semibold text-(--ap-muted)">To do</span>
-                        <span className="min-w-0 flex-1">Upload your {d.name.toLowerCase()} again</span>
-                        <ChevronRight className="size-4.5 shrink-0 text-(--ap-faint)" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <div className="flex flex-col gap-2.5">
-                {[...requested, ...reused].map((d) => (
-                  <DocRow key={d.id} doc={d} />
-                ))}
-              </div>
-            </Reveal>
-          ) : null}
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">
           {/* Progress — confirmed 8 stages */}
           <Reveal as="section" className={CARD}>
-            <CardHeading title="Progress" aside />
+            <CardHeading title="Your progress" aside />
             <StageTimeline app={a} />
           </Reveal>
 
-          {/* Activity */}
-          <Reveal as="section" className={CARD}>
+          {/* About the role (prototype DK_AAppDetail) */}
+          <Reveal as="section" className={`${CARD} max-[767px]:hidden`}>
+            <CardHeading title="About the role" aside />
+            <dl className="m-0">
+              {facts.map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-4 border-t border-(--ap-line-2) py-3">
+                  <dt className="text-[14px] text-(--ap-muted)">{k}</dt>
+                  <dd className="m-0 text-right text-[14.5px] font-bold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+
+          {/* Activity + help: phones only; the desktop prototype keeps the side rail to progress and the role. */}
+          <Reveal as="section" className={`${CARD} min-[768px]:hidden`}>
             <CardHeading title="Activity" aside />
             <div>
               {a.activity.map((x, i) => (
@@ -412,7 +401,7 @@ export function ApplicationDetailBody({ applicationId }: { applicationId: string
           </Reveal>
 
           {/* Help */}
-          <Reveal as="section" className={`${CARD} bg-linear-to-b from-white to-[#fbf8fd]`}>
+          <Reveal as="section" className={`${CARD} bg-linear-to-b from-white to-[#fbf8fd] min-[768px]:hidden`}>
             <div className="flex items-start gap-3.5">
               <RowIcon icon={MessageSquareText} />
               <div className="min-w-0">
