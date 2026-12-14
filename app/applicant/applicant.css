@@ -2224,6 +2224,8 @@ body:has(.ap-app) {
     background: #fff;
     border-color: #e4dfe8;
   }
+}
+
 /* Prototype DK_A*: the desktop top bar is white on every page (the older cream skin tinted it on .ax-root pages). */
 @media (min-width: 768px) {
   .applicant-shell:has(.ax-root) .ap-topbar-desktop {
