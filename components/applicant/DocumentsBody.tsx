@@ -118,15 +118,17 @@ export function DocumentsBody() {
       <div className="hidden flex-col gap-6 min-[1000px]:flex">
         {docApps.map((a) => (
           <section key={a.id} aria-label="Next step" className="flex items-center gap-[22px] rounded-[22px] bg-[#f6ecd9] px-[26px] py-[22px]">
-            <span className="flex size-[84px] shrink-0 items-center justify-center rounded-full bg-white/70 text-[#7a5d1e]" aria-hidden="true">
-              <FilePenLine className="size-9" strokeWidth={1.6} />
-            </span>
+            <DoneRing done={onFile.length} total={onFile.length + todoCount} />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-[12px] font-extrabold tracking-[.08em] text-[#7a5d1e] uppercase">
                 Next step · {a.role} at {a.company}
               </span>
               <b className="text-[20px] text-(--ap-ink)">Finish your documentation</b>
-              <span className="text-[13.5px] text-(--ap-muted)">Personal details, employment, next of kin, NIN and bank details, and the onboarding terms.</span>
+              <span className="text-[13.5px] text-(--ap-muted)">
+                {todoCount > 0
+                  ? `${todoCount} ${todoCount === 1 ? "item" : "items"} left: ${[...requested, ...sentBack].map((d) => d.name.toLowerCase()).join(", ")}.`
+                  : "Personal details, employment, next of kin, NIN and bank details, and the onboarding terms."}
+              </span>
             </span>
             <Link href={`/applicant/applications/${a.id}/documentation`} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-(--ap-violet) px-6 text-[15px] font-bold whitespace-nowrap text-white! hover:bg-(--ap-plum)">
               Continue
@@ -920,4 +922,23 @@ function RefField({ id, label, placeholder, value, onChange, error }: { id: stri
 
 function lowerFirst(s: string) {
   return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+/** Prototype DK_ADocuments: a "3/6 done" ring in the next-step card (documents on file out of everything asked for). */
+function DoneRing({ done, total }: { done: number; total: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const pct = total > 0 ? done / total : 0;
+  return (
+    <span className="relative flex size-[84px] shrink-0 items-center justify-center rounded-full bg-white" role="img" aria-label={`${done} of ${total} done`}>
+      <svg viewBox="0 0 84 84" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+        <circle cx="42" cy="42" r={r} fill="none" stroke="#efe3f6" strokeWidth="6" />
+        <circle cx="42" cy="42" r={r} fill="none" stroke="var(--ap-violet)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
+      </svg>
+      <span className="relative flex flex-col items-center leading-none" aria-hidden="true">
+        <b className="text-[20px] text-(--ap-ink)">{done}/{total}</b>
+        <span className="mt-1 text-[11px] font-semibold text-(--ap-muted)">done</span>
+      </span>
+    </span>
+  );
 }
