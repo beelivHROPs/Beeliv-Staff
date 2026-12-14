@@ -31,7 +31,7 @@ import { createPortal } from "react-dom";
 import { newsreader } from "./fonts";
 import { SelectMenu } from "./SelectMenu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { personaNames, useAvatarState } from "@/lib/applicant/avatar";
+import { personaNames, promoImage, useAvatarState } from "@/lib/applicant/avatar";
 import { getProfile, markNotificationRead, setMode, unreadNotificationsCount, useApplicantStore, useApplicantNames, useIsLiveApplicant } from "@/lib/applicant/service";
 import { NotificationPopoverBody } from "@/components/shared/notifications/NotificationRow";
 import { fromApplicant } from "@/lib/notifications/adapters";
@@ -226,6 +226,21 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
           );
         })}
       </nav>
+
+      {/* Promo card, compact like the Staff sidebar: title, short copy, button, cutout. */}
+      <div className="ap-promo mt-4 min-[768px]:max-[1100px]:hidden">
+        <div className="relative z-10 p-4 pb-0">
+          <b className="ap-serif block text-[19px] leading-[1.15] text-white">Build your hospitality career with Beeliv</b>
+          <p className="mt-1.5 text-[13px] leading-[1.45] text-white/72 [@media(max-height:900px)_and_(min-width:1101px)]:hidden">
+            Explore opportunities, learn and grow with leading hospitality brands.
+          </p>
+        </div>
+        {/* Cutout fills only its own room, so it never overlaps the title above. */}
+        <div className="ap-promo-cut relative mt-2 h-[132px] [@media(max-height:900px)_and_(min-width:1101px)]:h-[112px]" aria-hidden="true">
+          <span className="absolute bottom-[-56px] left-1/2 z-[1] size-[190px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_50%_42%,rgba(201,164,92,.5),rgba(201,164,92,.16)_45%,rgba(138,10,163,0)_70%)]" />
+          <Image src={promoImage(gender)} alt="" width={260} height={300} className="ap-rise absolute bottom-0 left-1/2 z-[2] h-full w-auto max-w-none -translate-x-[46%] drop-shadow-[0_14px_16px_rgba(0,0,0,.38)]" />
+        </div>
+      </div>
 
       {/* User block (as in the Staff sidebar) */}
       <Link href="/applicant/profile" className="mt-2 flex items-center gap-2.5 rounded-[18px] bg-white/7 p-3 text-white hover:bg-white/12 min-[768px]:max-[1100px]:hidden">
