@@ -70,7 +70,7 @@ export function NotificationDesk({
   return (
     <div className="w-full pt-3 pb-4">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink)">Notifications</h1>
+        <h1 className="bv-notif-title text-[32px] leading-tight font-bold text-(--ap-ink)">Notifications</h1>
         {sorted.length > 0 ? (
           <div className="flex items-center gap-2.5">
             <div role="group" aria-label="Filter notifications" className="flex items-center gap-2">

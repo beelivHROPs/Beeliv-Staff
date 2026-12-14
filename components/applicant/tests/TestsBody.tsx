@@ -38,7 +38,8 @@ export function TestsListBody() {
   const drafts = useDraftsFor(profile.id, tests.map((t) => t.id));
 
   return (
-    <Column>
+    // Desktop: full page width like the other Applicant pages (taking a test stays in the narrow column).
+    <div className="mx-auto w-full max-w-[720px] min-[1000px]:mx-0 min-[1000px]:max-w-none">
       <ScreenHeading title="Tests" />
       {!isClient || !lp.ready ? (
         <TakeSkeleton />
@@ -63,7 +64,7 @@ export function TestsListBody() {
           </ul>
         </section>
       )}
-    </Column>
+    </div>
   );
 }
 
