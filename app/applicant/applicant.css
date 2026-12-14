@@ -2158,6 +2158,10 @@ body:has(.ap-app) {
   .ax-apply .border-dashed {
     border-color: #d9c6e4;
   }
+  /* Test answer options sit on white now: give them a visible edge. */
+  .ax-root.ax-apply label.group:not(:has(:checked)) {
+    border-color: #e4dfe8;
+  }
   .ax-apply .ax-box,
   .ax-apply .ax-group {
     background: #fff;

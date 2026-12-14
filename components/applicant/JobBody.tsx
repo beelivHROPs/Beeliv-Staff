@@ -78,7 +78,7 @@ export function JobBody({ job }: { job: Job }) {
     ) : null;
 
   return (
-    <div className="ax-root">
+    <div className="ax-root ax-apply">
       {/* Phone top bar */}
       <BackHeader
         className="-mx-[18px] -mt-1.5 max-[380px]:-mx-3.5"
