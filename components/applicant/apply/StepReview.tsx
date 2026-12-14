@@ -42,6 +42,7 @@ export function StepReview({
   setAck,
   onEdit,
   showErrors = false,
+  stepDone,
 }: {
   form: ApplyFormData;
   questions: ScreeningQuestion[];
@@ -53,6 +54,8 @@ export function StepReview({
   onEdit: (step: number) => void;
   /** After a Submit press: flag the unticked confirmation. */
   showErrors?: boolean;
+  /** Per step (by index): filled in. A section that is not gets no green tick. */
+  stepDone?: boolean[];
 }) {
   const allSkills = Object.values(form.skills).flat();
   const answers = readScreeningAnswers(form, questions);
@@ -137,8 +140,13 @@ export function StepReview({
         <section key={s.title} className="px-4 py-4" aria-label={s.title}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <b className="flex items-center gap-2 text-[15.5px]">
-              <Check className="size-4.5 shrink-0 text-(--ax-olive)" strokeWidth={2} aria-hidden="true" />
+              {stepDone?.[s.step] === false ? (
+                <span className="size-4.5 shrink-0 rounded-full border-2 border-(--ap-line)" aria-hidden="true" />
+              ) : (
+                <Check className="size-4.5 shrink-0 text-(--ax-olive)" strokeWidth={2} aria-hidden="true" />
+              )}
               {s.title}
+              {stepDone?.[s.step] === false ? <span className="text-[12.5px] font-semibold text-(--ap-muted)">Not finished</span> : null}
             </b>
             <button type="button" onClick={() => onEdit(s.step)} className={LINK_CLS} aria-label={`Edit ${s.title}`}>
               Edit

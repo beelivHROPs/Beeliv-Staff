@@ -115,6 +115,7 @@ export function JobsExplorer({
   }, [searching, target, submitted, handled]);
   const allMatches = useMemo(() => applyFilters(jobs, settled), [jobs, settled]);
   const list = useMemo(() => (savedView ? applyFilters(savedJobs, settled) : allMatches), [savedView, savedJobs, allMatches, settled]);
+  const openCount = useMemo(() => list.filter((j) => !j.closed).length, [list]);
   const newThisWeek = allMatches.filter((j) => j.daysAgo < 7).length;
 
   // Phones: when a search or filter leaves nothing, bring "No roles match" into view so nobody has to scroll to find out.
@@ -332,7 +333,8 @@ export function JobsExplorer({
                 "Searching…"
               ) : (
                 <>
-                  {list.length} {savedView ? "saved " : ""}role{list.length === 1 ? "" : "s"}
+                  {/* "available" counts open roles only (same as Home); a closed role stays listed for 5 days but is not available. */}
+                  {savedView ? list.length : openCount} {savedView ? "saved " : ""}role{(savedView ? list.length : openCount) === 1 ? "" : "s"}
                   {savedView ? "" : " available"}
                 </>
               )}

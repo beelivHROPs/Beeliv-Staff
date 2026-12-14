@@ -363,6 +363,14 @@ export function ApplyBody({ job }: { job: Job }) {
   const isLast = step === total - 1;
   const missing = missingRequired(form, questions);
   const canSubmit = !submitClosed && ack && missing.length === 0 && missingDocs.length === 0 && test.missing.length === 0;
+  // A step is ticked only when it is filled in (passing it is not enough): personal, experience, skills, documents, screening.
+  const stepDone = [
+    Boolean(form.fullName && form.phone && form.email),
+    Boolean(form.yearsExperience && form.availability),
+    Object.values(form.skills).flat().length > 0,
+    missingDocs.length === 0,
+    missing.length === 0 && test.missing.length === 0,
+  ];
   const missingDocsLabel = joinWords(missingDocs.map((d) => d.short));
   const sidePct = Math.max(Math.round((step / total) * 100), 8);
   const stepPct = Math.round(((step + 1) / total) * 100);
@@ -440,7 +448,7 @@ export function ApplyBody({ job }: { job: Job }) {
           </div>
           <ol className="m-0 flex list-none flex-col p-0">
             {APPLY_STEPS.map((label, i) => {
-              const done = i < step;
+              const done = i < step && stepDone[i] !== false;
               const current = i === step;
               return (
                 <li key={label}>
@@ -499,6 +507,7 @@ export function ApplyBody({ job }: { job: Job }) {
                 setAck={setAck}
                 showErrors={tried}
                 onEdit={(s) => void goTo(s)}
+                stepDone={stepDone}
                 summary={{
                   name: form.fullName,
                   phone: form.phone,
