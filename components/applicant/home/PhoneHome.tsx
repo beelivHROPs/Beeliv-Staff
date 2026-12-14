@@ -16,7 +16,7 @@ import { formatTime } from "@/lib/applicant/time";
 import { stageColor } from "@/lib/applicant/stage-tone";
 import { useSavedJobs } from "@/lib/applicant/saved";
 import { useJobAlert } from "../jobs/alert-store";
-import { APPLICATION_STAGES, type Application, type Interview } from "@/lib/applicant/types";
+import { APPLICATION_STAGES, APPLICATION_STAGES_SHORT, type Application, type Interview } from "@/lib/applicant/types";
 import { describeApplicationStatus } from "@/lib/applicant/status";
 import { Award, Bell, Bookmark, Check, ChevronRight, Eye, MapPin, Pencil, Search, Upload, UserRound, Video, type IconComponent } from "@/components/applicant/icons";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
@@ -399,6 +399,8 @@ function ApplicationsRail({ applications }: { applications: Application[] }) {
       <ul className="m-0 list-none p-0">
         {rows.map((a) => {
           const { label } = describeApplicationStatus(a);
+          // Prototype DK_AHome: one short word ("Documents", "Interview"), not the full stage name.
+          const word = a.lifecycle === "submitted" && label !== "Under review" ? (APPLICATION_STAGES_SHORT[a.stage] ?? label) : label;
           const color = stageColor(a);
           return (
             <li key={a.id} className="border-t border-(--ap-line-2)">
@@ -417,7 +419,7 @@ function ApplicationsRail({ applications }: { applications: Application[] }) {
                 ) : (
                   <span className="inline-flex max-w-[45%] shrink-0 items-center gap-[7px] text-[13.5px] font-bold">
                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-                    <span className="truncate">{label}</span>
+                    <span className="truncate">{word}</span>
                   </span>
                 )}
               </Link>

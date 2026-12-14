@@ -10,7 +10,7 @@ import { useState } from "react";
 import { DraftProgress } from "./CountUp";
 import { FilePenLine, FileText, Search } from "@/components/applicant/icons";
 import { useApplicantStore } from "@/lib/applicant/service";
-import { APPLICATION_STAGES, type Application, type ApplicantDocument, type Interview } from "@/lib/applicant/types";
+import { APPLICATION_STAGES, APPLICATION_STAGES_SHORT, type Application, type ApplicantDocument, type Interview } from "@/lib/applicant/types";
 import { PremiumRing } from "@/components/shared/premium";
 import { NotchCard } from "@/components/shared/premium/NotchCard";
 import { EmptyState, JobCover } from "./primitives";
@@ -34,7 +34,7 @@ export function deptFromRole(role: string): string {
 }
 
 /** Short stage names for the desktop step line and "How it works". */
-const STAGE_SHORT = ["Application", "Review", "Interview", "Documents", "Verification", "Approval", "Onboarding", "Placement"];
+const STAGE_SHORT = APPLICATION_STAGES_SHORT;
 
 function tabGroup(app: Application): Exclude<TabKey, "all"> {
   if (app.lifecycle === "draft") return "draft";

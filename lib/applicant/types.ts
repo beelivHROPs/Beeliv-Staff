@@ -129,6 +129,9 @@ export type ProfileCompleteness = {
  * "The Journey, End to End" / docs/BEELIV-SOURCE-OF-TRUTH.md §3). Do not
  * invent alternate stage names.
  */
+/** One-word stage names for tight spaces (status words, step lines), in the same order as APPLICATION_STAGES. */
+export const APPLICATION_STAGES_SHORT = ["Application", "Review", "Interview", "Documents", "Verification", "Approval", "Onboarding", "Placement"];
+
 export const APPLICATION_STAGES = [
   "Application",
   "Application Review/Shortlisting",
