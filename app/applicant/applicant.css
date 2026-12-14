@@ -2129,3 +2129,11 @@ body:has(.ap-app) {
 
 /* Applicant: height of the sticky top bar strip, used by the shared Find Jobs filter column so it fills the screen. */
 .ap-app { --jx-top: 104px; }
+
+/* Prototype DK_A*: the desktop top bar is white on every page (the older cream skin tinted it on .ax-root pages). */
+@media (min-width: 768px) {
+  .applicant-shell:has(.ax-root) .ap-topbar-desktop {
+    background: #fff;
+    border-color: #ece8ef;
+  }
+}

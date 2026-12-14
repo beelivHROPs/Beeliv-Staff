@@ -111,7 +111,7 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
         <DesktopTopbar unread={unread} />
         {OWN_PHONE_HEADER.test(pathname) ? null : <MobileTopbar unread={unread} pathname={pathname} title={(NAV_ITEMS.find((i) => i.href !== "/applicant" && isNavActive(pathname, i.href))?.label ?? fallbackTitle(pathname)).replace("Interviews & Assessments", "Interviews")} />}
 
-        <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1360px] px-[18px] pt-1.5 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[104px] min-[1361px]:px-10 min-[1361px]:pb-[104px] min-[1600px]:max-w-[1240px]">
+        <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1360px] px-[18px] pt-1.5 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-8 min-[768px]:pb-[104px] min-[1361px]:px-10 min-[1361px]:pb-[104px] min-[1600px]:max-w-[1240px]">
           {children}
         </main>
       </div>
@@ -178,6 +178,9 @@ export function ModeSwitcher({ mode, compact }: { mode: PrototypeMode; compact?:
   );
 }
 
+/** Prototype DK_A*: these live behind the bell and the account menu on desktop, not in the sidebar. */
+const SIDEBAR_HIDDEN = new Set(["/applicant/notifications", "/applicant/settings"]);
+
 function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
   const { gender } = useAvatarState();
   const names = useApplicantNames(gender);
@@ -194,14 +197,14 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
         <Image src="/images/beeliv-logo-white.png" alt="Beeliv Hospitality" width={517} height={540} priority className="h-[54px] w-auto [@media(max-height:760px)_and_(min-width:1101px)]:h-[46px] min-[768px]:max-[1100px]:h-auto min-[768px]:max-[1100px]:w-[58px]" />
       </div>
 
-      <nav className="flex flex-col gap-0.5">
-        {NAV_ITEMS.map((item) => {
+      <nav className="flex flex-1 flex-col gap-0.5">
+        {NAV_ITEMS.filter((item) => !SIDEBAR_HIDDEN.has(item.href)).map((item) => {
           const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
           const badgeCount = item.href === "/applicant/notifications" ? unread : item.href === "/applicant/applications" ? appliedCount : 0;
           return (
             <Fragment key={item.href}>
-            {item.href === "/applicant/notifications" ? <hr className="mx-2 my-2.5 border-0 border-t border-white/12 min-[768px]:max-[1100px]:mx-1" /> : null}
+            {item.href === "/applicant/help" ? <span className="flex-1" aria-hidden="true" /> : null}
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
@@ -240,7 +243,7 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
       </div>
 
       {/* User block (as in the Staff sidebar) */}
-      <Link href="/applicant/profile" className="mt-3 flex items-center gap-2.5 rounded-xl px-2 py-2 text-white hover:bg-white/7 min-[768px]:max-[1100px]:hidden">
+      <Link href="/applicant/profile" className="mt-2 flex items-center gap-2.5 rounded-[18px] bg-white/7 p-3 text-white hover:bg-white/12 min-[768px]:max-[1100px]:hidden">
         <Avatar size={36} />
         <span className="min-w-0 flex-1 leading-tight">
           <b className="block truncate text-[14px]">{names.full}</b>
@@ -249,15 +252,6 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
         <span className="text-white/62" aria-hidden="true">···</span>
       </Link>
 
-      <div className="mt-1 flex flex-col gap-3 min-[768px]:max-[1100px]:hidden">
-        <Link
-          href={PUBLIC_SITE_HOME}
-          className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[13px] font-semibold text-white/62 hover:bg-white/7 hover:text-white"
-        >
-          <ArrowUpLeft className="size-4" aria-hidden="true" />
-          Back to Beeliv website
-        </Link>
-      </div>
     </aside>
   );
 }
@@ -375,9 +369,9 @@ function ProfileMenu() {
 
 function DesktopTopbar({ unread }: { unread: number }) {
   return (
-    // Sticky strip in the page colour: content scrolls cleanly under it, nothing shows through the gap around the framed bar.
-    <div style={{ viewTransitionName: "ap-topbar" }} className="ap-topbar-wrap sticky top-0 z-20 hidden bg-[#faf6ee] px-7 pt-3 pb-3 min-[768px]:block min-[1361px]:px-10">
-      <header className="ap-topbar-desktop flex h-16 items-center gap-4 rounded-[22px] border border-(--ap-line) bg-white px-3 shadow-[0_2px_10px_rgba(40,20,60,0.06)]">
+    // Prototype DK_A*: a flat white bar across the top with a hairline under it.
+    <div style={{ viewTransitionName: "ap-topbar" }} className="ap-topbar-wrap sticky top-0 z-20 hidden min-[768px]:block">
+      <header className="ap-topbar-desktop flex h-[72px] items-center gap-4 border-b border-[#ece8ef] bg-white px-7 min-[1361px]:px-10">
         <SearchBox />
         <div className="ml-auto flex items-center gap-2">
           <NotificationsPopover unread={unread} />
