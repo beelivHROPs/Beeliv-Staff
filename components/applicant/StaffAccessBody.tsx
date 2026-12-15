@@ -18,9 +18,9 @@ import { markCelebrated, setSetupStep, setupDone, SETUP_TOTAL, STAFF_HUB_HOST, S
 import { formatDate } from "@/lib/applicant/time";
 import { SubmittedMark } from "./apply/SubmittedMark";
 import { ProgressMeter } from "./CountUp";
-import { EmptyState } from "./primitives";
 import { CARD } from "./SectionCard";
-import { StatusChrome } from "./StatusChrome";
+import { StatusGate } from "@/components/staff/StatusGate";
+import { STAFF_ART } from "@/lib/staff/assets";
 import { Reveal } from "./motion";
 
 type Platform = "iphone" | "android" | "computer";
@@ -66,22 +66,19 @@ export function StaffAccessBody() {
 
   if (!ent.granted) {
     const offerApp = applications.find((a) => a.offer && a.offer.status !== "declined");
+    // The same designed status page as the Staff Hub's own "not active yet" (was a plain card that could render blank).
     return (
-      <>
-      <StatusChrome />
-      <Reveal as="section" className={`${CARD} p-6`}>
-        <EmptyState
-          icon={Sparkles}
-          title="Staff access isn't on your account yet"
-          description="When you accept an offer and Beeliv confirms your placement, staff access is added to this same account and your Staff Hub setup appears here."
-          action={
-            <Link href={offerApp ? `/applicant/applications/${offerApp.id}/offer` : "/applicant/applications"} className="ap-btn ap-btn-s ap-btn-sm mt-1">
-              {offerApp ? "View your offer" : "My Applications"}
-            </Link>
-          }
-        />
-      </Reveal>
-      </>
+      <StatusGate
+        tone="neutral"
+        image={STAFF_ART.gateNoAccess}
+        icon={BriefcaseBusiness}
+        chip="Not active yet"
+        title="Staff access isn't on your account yet"
+        lead="Your applicant account and history are unchanged."
+        next="When you accept an offer and Beeliv confirms your placement, staff access is added to this same account and your Staff Hub setup appears here."
+        primary={offerApp ? { label: "View your offer", href: `/applicant/applications/${offerApp.id}/offer` } : { label: "My Applications", href: "/applicant/applications" }}
+        secondary={{ label: "Back to overview", href: "/applicant" }}
+      />
     );
   }
 
