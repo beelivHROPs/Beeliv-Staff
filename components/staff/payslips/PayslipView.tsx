@@ -6,6 +6,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { ChevronLeft } from "@/components/applicant/icons";
 import { Wallet } from "@/components/client/icons";
 import { longDate } from "@/lib/staff/format";
@@ -39,7 +40,7 @@ function Sheet({ p }: { p: StaffPayslip }) {
   const rate = p.days && p.days > 0 ? Math.round((p.amount / p.days) * 100) / 100 : null;
   const paid = p.status === "paid";
   return (
-    <div className="payslip-print drop-shadow-[0_18px_30px_rgba(41,32,82,.16)] print:drop-shadow-none">
+    <div className="drop-shadow-[0_18px_30px_rgba(41,32,82,.16)] print:drop-shadow-none">
       <article className="bg-white px-6 pt-8 pb-10 min-[520px]:px-9 print:pb-6" style={TEAR}>
         {/* Letterhead */}
         <header className="flex flex-col items-center text-center">
@@ -117,7 +118,9 @@ export function PayslipView({ id }: { id: string }) {
         </button>
       </div>
       <h1 className="sr-only">Payslip, {p.label}</h1>
-      <Sheet p={p} />
+      <div className="print:hidden"><Sheet p={p} /></div>
+      {/* Print copy straight on <body>, outside the app shell's scroll box, so the PDF is never blank. */}
+      {typeof document !== "undefined" && createPortal(<div className="payslip-print-root mx-auto max-w-[460px]"><Sheet p={p} /></div>, document.body)}
     </div>
   );
 }

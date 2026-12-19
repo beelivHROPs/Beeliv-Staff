@@ -553,8 +553,8 @@ html.staff-app[data-staff-theme="dark"] .dt-card.tint { background: rgba(185, 17
 @media (prefers-reduced-motion: reduce) { .staff-scan-line { animation: none; top: 50%; } }
 
 /* Payslip print / Save as PDF (lead 2026-12-19): only the payslip, never the app around it. */
+.payslip-print-root { display: none; }
 @media print {
-  body:has(.payslip-print) * { visibility: hidden; }
-  .payslip-print, .payslip-print * { visibility: visible; }
-  .payslip-print { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  body:has(.payslip-print-root) > *:not(.payslip-print-root) { display: none !important; }
+  .payslip-print-root { display: block !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
