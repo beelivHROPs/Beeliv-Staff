@@ -15,6 +15,8 @@ export interface ApiError {
   fields?: Record<string, string>;
   retryAfterSeconds?: number;
   supportRef?: string;
+  /** no_access at sign-in: the app this person CAN use (lead 2026-12-19: Admin staff kept signing in on Talent). */
+  availablePortal?: "talent" | "client" | "staff" | "admin";
 }
 
 export type InvitationKind = "client" | "staff" | "admin";

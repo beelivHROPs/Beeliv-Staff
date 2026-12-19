@@ -29,7 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
   } catch (error) {
     const inputError = error instanceof Error ? error.message : "";
     const failure = error instanceof AuthFailure || error instanceof SetupFailure ? error : error instanceof RateFailure ? new AuthFailure("rate_limited",429,error.retryAfterSeconds) : inputError === "too_large" ? new AuthFailure("invalid_request",413) : inputError === "unsupported_type" ? new AuthFailure("invalid_request",415) : inputError === "invalid_json" ? new AuthFailure("invalid_request",400) : new AuthFailure("unavailable", 503);
-    const body = authFailure({ reason: failure.code, error: { supportRef, retryAfterSeconds: failure instanceof AuthFailure ? failure.retryAfterSeconds : undefined } });
+    const body = authFailure({ reason: failure.code, error: { supportRef, retryAfterSeconds: failure instanceof AuthFailure ? failure.retryAfterSeconds : undefined, availablePortal: failure instanceof AuthFailure ? failure.availablePortal : undefined } });
     return Response.json(body, { status: failure.status, headers: { "Cache-Control": "private, no-store", ...(body.error.retryAfterSeconds ? { "Retry-After": String(body.error.retryAfterSeconds) } : {}) } });
   }
 }

@@ -29,7 +29,7 @@ export async function signIn(input: { email: string; password: string; remember:
   const result = await request("sign-in", input);
   if (result.ok) return result.value.ok === true && portalDestination(result.value.destination, input.portal) ? { ok: true, destination: result.value.destination } : { ok: false, reason: "unavailable", error: authFailure().error };
   const allowed: SignInFailure[] = ["invalid_credentials","email_unverified","rate_limited","suspended","no_access","unavailable","offline"];
-  return { ok: false, reason: allowed.includes(result.reason as SignInFailure) ? result.reason as SignInFailure : "unavailable", error: result.error };
+  return { ok: false, reason: allowed.includes(result.reason as SignInFailure) ? result.reason as SignInFailure : "unavailable", error: result.error, ...(result.reason === "no_access" && result.error.availablePortal ? { availablePortal: result.error.availablePortal } : {}) };
 }
 export async function signOut(portal: Portal): Promise<SimpleResult> {
   const result = await request("sign-out", { portal });

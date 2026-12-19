@@ -38,5 +38,6 @@ export function authFailure(value?: unknown, fallback: AuthFailureReason = "unav
   const error: ApiError = { code: reason, message: AUTH_ERROR_MESSAGES[reason] };
   if (typeof source?.supportRef === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(source.supportRef)) error.supportRef = source.supportRef;
   if (typeof source?.retryAfterSeconds === "number" && Number.isInteger(source.retryAfterSeconds) && source.retryAfterSeconds >= 1 && source.retryAfterSeconds <= 86400) error.retryAfterSeconds = source.retryAfterSeconds;
+  if (typeof source?.availablePortal === "string" && ["talent", "client", "staff", "admin"].includes(source.availablePortal)) error.availablePortal = source.availablePortal as ApiError["availablePortal"];
   return { ok: false, reason, error };
 }
