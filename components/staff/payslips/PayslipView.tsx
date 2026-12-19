@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * One payslip (lead 2026-12-19: "proper breakdown"). Net pay hero, then Earnings (days x day rate = pay),
- * Deductions line by line, the net pay sum, and the details. Download / print saves only the payslip.
+ * One payslip as a classic paper payslip (lead 2026-12-19): one white sheet, Beeliv header, employee block,
+ * Earnings and Deductions side by side, Net pay band. Download / print saves only the sheet.
  */
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "@/components/applicant/icons";
 import { Wallet } from "@/components/client/icons";
@@ -11,51 +12,88 @@ import { longDate } from "@/lib/staff/format";
 import { usePayslips } from "@/lib/staff/hooks";
 import type { StaffPayslip } from "@/lib/staff/types";
 import { ErrorPanel } from "../ErrorPanel";
-import { HERO_SURFACE, LIFT, PANEL, StateCard } from "../kit";
+import { StateCard } from "../kit";
 import { naira } from "./PayslipsBody";
 
-const LABEL = "text-[12px] font-bold tracking-[.08em] text-(--ap-muted) uppercase";
+const CAP = "text-[11px] font-bold tracking-[.16em] text-(--ap-muted) uppercase";
+const DASH = "border-t border-dashed border-(--ap-ink)/20";
 
-function Line({ label, sub, value, tone = "normal" }: { label: string; sub?: string; value: string; tone?: "normal" | "minus" | "total" }) {
+function Line({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex items-baseline justify-between gap-4 ${tone === "total" ? "pt-3 text-[17px] font-extrabold text-(--ap-ink)" : "py-2.5 text-[15px]"}`}>
-      <span className="min-w-0">
-        <span className={tone === "total" ? "" : "font-semibold text-(--ap-ink)"}>{label}</span>
-        {sub ? <span className="mt-0.5 block text-[13px] text-(--ap-muted)">{sub}</span> : null}
-      </span>
-      <span className={`shrink-0 tabular-nums ${tone === "minus" ? "text-(--ap-rose)" : tone === "total" ? "" : "font-semibold text-(--ap-ink)"}`}>{value}</span>
+    <div className={`flex items-baseline gap-2 py-1.5 text-[14.5px] ${strong ? "font-bold text-(--ap-ink)" : "text-(--ap-ink-2)"}`}>
+      <span className="min-w-0 break-words">{label}</span>
+      <span aria-hidden="true" className="mb-1 min-w-4 flex-1 border-b border-dotted border-(--ap-ink)/20" />
+      <span className="shrink-0 tabular-nums">{value}</span>
     </div>
   );
 }
 
-function Breakdown({ p }: { p: StaffPayslip }) {
-  const dedTotal = p.deductions.reduce((n, d) => n + d.amount, 0);
+/** Torn receipt edge (zigzag) at the bottom of the sheet. */
+const TEAR = {
+  WebkitMask: "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%",
+  mask: "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%",
+} as const;
+
+function Sheet({ p }: { p: StaffPayslip }) {
+  const ded = Math.round((p.amount - p.net) * 100) / 100;
   const rate = p.days && p.days > 0 ? Math.round((p.amount / p.days) * 100) / 100 : null;
+  const paid = p.status === "paid";
   return (
-    <section className={`${PANEL} ${LIFT} p-5 min-[700px]:p-7`} aria-labelledby="ps-breakdown">
-      <h2 id="ps-breakdown" className="text-[18px] font-bold text-(--ap-ink)">Breakdown</h2>
+    <div className="payslip-print drop-shadow-[0_18px_30px_rgba(41,32,82,.16)] print:drop-shadow-none">
+      <article className="bg-white px-6 pt-8 pb-10 min-[520px]:px-9 print:pb-6" style={TEAR}>
+        {/* Letterhead */}
+        <header className="flex flex-col items-center text-center">
+          <Image src="/images/beeliv-logo-full-colour.png" alt="Beeliv Hospitality" width={197} height={207} className="h-14 w-auto" />
+          <b className="mt-2 text-[14px] tracking-[.14em] text-(--ap-ink)">BEELIV HOSPITALITY</b>
+          <span className="text-[12.5px] text-(--ap-muted)">Abuja, Nigeria</span>
+        </header>
 
-      <p className={`${LABEL} mt-5`}>Earnings</p>
-      <div className="divide-y divide-(--ap-line-2)">
-        <Line label="Pay for this period" sub={rate !== null ? `${p.days} ${p.days === 1 ? "day" : "days"} worked × ${naira(rate)} a day` : p.days === null ? "Days worked not recorded" : undefined} value={naira(p.amount)} />
-      </div>
+        <div className={`${DASH} my-5`} />
 
-      <p className={`${LABEL} mt-6`}>Deductions</p>
-      {p.deductions.length === 0 ? (
-        <p className="py-2.5 text-[15px] text-(--ap-muted)">No deductions this period.</p>
-      ) : (
-        <div className="divide-y divide-(--ap-line-2)">
-          {p.deductions.map((d, i) => <Line key={i} label={d.reason} value={`−${naira(d.amount)}`} tone="minus" />)}
-          {p.deductions.length > 1 ? <Line label="Total deductions" value={`−${naira(dedTotal)}`} tone="minus" /> : null}
+        <div className="text-center">
+          <p className={CAP}>Payslip</p>
+          <p className="mt-1 text-[22px] font-bold text-(--ap-ink)">{p.label}</p>
+          <p className="mt-0.5 text-[12.5px] text-(--ap-muted)">{longDate(p.periodStart)} – {longDate(p.periodEnd)}</p>
+          <span className={`mt-3 inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold ${paid ? "bg-(--ap-ok-bg) text-(--ap-ok)" : "bg-(--ap-warn-bg) text-(--ap-warn)"}`}>
+            {paid ? `Paid${p.paidAt ? ` · ${longDate(p.paidAt.slice(0, 10))}` : ""}` : "Being paid"}
+          </span>
         </div>
-      )}
 
-      <div className="mt-5 rounded-2xl bg-(--ap-tint-soft) px-4 py-3 print:bg-transparent print:px-0">
-        <div className="flex justify-between text-[14px] text-(--ap-ink-2)"><span>Pay</span><span className="tabular-nums">{naira(p.amount)}</span></div>
-        <div className="mt-1 flex justify-between text-[14px] text-(--ap-ink-2)"><span>Deductions</span><span className="tabular-nums">{dedTotal ? `−${naira(dedTotal)}` : naira(0)}</span></div>
-        <div className="mt-2 border-t-2 border-(--ap-line)"><Line label="Net pay" value={naira(p.net)} tone="total" /></div>
-      </div>
-    </section>
+        <div className={`${DASH} my-5`} />
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[14px]">
+          <dt className="text-(--ap-muted)">Name</dt><dd className="m-0 text-right font-semibold text-(--ap-ink)">{p.name}</dd>
+          <dt className="text-(--ap-muted)">Role</dt><dd className="m-0 text-right text-(--ap-ink-2)">{p.role || "Not set"}</dd>
+          <dt className="text-(--ap-muted)">Client</dt><dd className="m-0 text-right break-words text-(--ap-ink-2)">{p.clientName}</dd>
+          <dt className="text-(--ap-muted)">Outlet</dt><dd className="m-0 text-right text-(--ap-ink-2)">{p.outletName ?? "All outlets"}</dd>
+          <dt className="text-(--ap-muted)">Ref</dt><dd className="m-0 text-right tabular-nums text-(--ap-ink-2)">{p.reference}</dd>
+        </dl>
+
+        <div className={`${DASH} my-5`} />
+
+        <p className={`${CAP} mb-1`}>Earnings</p>
+        <Line label="Days worked" value={p.days === null ? "–" : String(p.days)} />
+        <Line label="Day rate" value={rate === null ? "–" : naira(rate)} />
+        <Line label="Pay for the period" value={naira(p.amount)} strong />
+
+        <p className={`${CAP} mt-5 mb-1`}>Deductions</p>
+        {p.deductions.length === 0 ? <Line label="None this period" value={naira(0)} /> : p.deductions.map((d, i) => <Line key={i} label={d.reason} value={naira(d.amount)} />)}
+        <Line label="Total deductions" value={naira(ded)} strong />
+
+        <div className="mt-5 border-t-2 border-(--ap-ink) pt-4">
+          <div className="flex items-end justify-between gap-3">
+            <span className="text-[13px] font-bold tracking-[.16em] text-(--ap-ink) uppercase">Net pay</span>
+            <b className="text-[30px] leading-none tabular-nums text-(--ap-ink)">{naira(p.net)}</b>
+          </div>
+        </div>
+        <div className={`${DASH} mt-4`} />
+        <div className={`${DASH} mt-1`} />
+
+        <p className="mt-6 text-center text-[12px] leading-relaxed text-(--ap-muted)">
+          Thank you for your work.<br />Questions about this payslip? Contact Beeliv HR.
+        </p>
+      </article>
+    </div>
   );
 }
 
@@ -63,62 +101,23 @@ export function PayslipView({ id }: { id: string }) {
   const { data, status, retry } = usePayslips();
   const p = (data ?? []).find((x) => x.id === id) ?? null;
   const back = (
-    <Link href="/staff/payslips" className="mb-4 inline-flex items-center gap-1 text-[14px] font-bold text-(--ap-violet) print:hidden">
+    <Link href="/staff/payslips" className="inline-flex items-center gap-1 text-[14px] font-bold text-(--ap-violet) print:hidden">
       <ChevronLeft className="size-4" aria-hidden="true" /> Payslips
     </Link>
   );
-  if (status === "loading") return <div className="mx-auto max-w-[980px]">{back}<div className="ap-shimmer h-[420px] rounded-[22px]" role="status" aria-busy="true" aria-label="Loading payslip" /></div>;
-  if (status === "error") return <div className="mx-auto max-w-[980px]">{back}<ErrorPanel title="We couldn't load this payslip" retry={retry} /></div>;
-  if (!p) return <div className="mx-auto max-w-[980px]">{back}<StateCard icon={Wallet} title="Payslip not found" text="It may not have been sent yet. Your payslips list shows every one Beeliv has processed." /></div>;
-
-  const paid = p.status === "paid";
-  const details: [string, string][] = [
-    ["Name", p.name], ["Role", p.role || "Not set"], ["Client", p.clientName], ["Outlet", p.outletName ?? "All outlets"],
-    ["Pay period", `${longDate(p.periodStart)} to ${longDate(p.periodEnd)}`], ["Reference", p.reference],
-  ];
+  if (status === "loading") return <div className="mx-auto max-w-[460px]"><div className="mb-4">{back}</div><div className="ap-shimmer h-[520px] rounded-[18px]" role="status" aria-busy="true" aria-label="Loading payslip" /></div>;
+  if (status === "error") return <div className="mx-auto max-w-[460px]"><div className="mb-4">{back}</div><ErrorPanel title="We couldn't load this payslip" retry={retry} /></div>;
+  if (!p) return <div className="mx-auto max-w-[460px]"><div className="mb-4">{back}</div><StateCard icon={Wallet} title="Payslip not found" text="It may not have been sent yet. Your payslips list shows every one Beeliv has processed." /></div>;
   return (
-    <div className="mx-auto w-full max-w-[980px] pt-1 pb-6">
-      {back}
-      <div className="payslip-print flex flex-col gap-5">
-        {/* Hero: the one number that matters. */}
-        <section className={`${HERO_SURFACE} p-6 min-[700px]:p-8 print:bg-none print:text-(--ap-ink) print:shadow-none`}>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-[13px] font-bold tracking-[.08em] text-white/75 uppercase print:text-(--ap-muted)">Beeliv Hospitality · Payslip</p>
-              <h1 className="mt-1 text-[24px] leading-tight font-bold min-[700px]:text-[28px]">{p.label}</h1>
-            </div>
-            <span className={`inline-flex items-center rounded-full px-3 py-1 text-[13px] font-bold ${paid ? "bg-white text-(--ap-ok)" : "bg-white/18 text-white"} print:border print:border-(--ap-line)`}>
-              {paid ? `Paid${p.paidAt ? ` ${longDate(p.paidAt.slice(0, 10))}` : ""}` : "Being paid"}
-            </span>
-          </div>
-          <p className="mt-6 text-[14px] text-white/80 print:text-(--ap-muted)">Net pay</p>
-          <p className="text-[40px] leading-none font-extrabold tabular-nums min-[700px]:text-[48px]">{naira(p.net)}</p>
-          <p className="mt-3 text-[14px] text-white/85 print:text-(--ap-ink-2)">
-            {naira(p.amount)} pay{p.deductions.length ? ` − ${naira(p.amount - p.net)} deductions` : ", no deductions"}
-          </p>
-        </section>
-
-        <div className="grid grid-cols-1 items-start gap-5 min-[1000px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Breakdown p={p} />
-          <section className={`${PANEL} ${LIFT} p-5 min-[700px]:p-7`} aria-labelledby="ps-details">
-            <h2 id="ps-details" className="text-[18px] font-bold text-(--ap-ink)">Details</h2>
-            <dl className="mt-3 divide-y divide-(--ap-line-2)">
-              {details.map(([k, v]) => (
-                <div key={k} className="py-2.5">
-                  <dt className={LABEL}>{k}</dt>
-                  <dd className="m-0 mt-0.5 text-[15px] break-words text-(--ap-ink)">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-[12.5px] leading-snug text-(--ap-muted)">Issued by Beeliv Hospitality. Questions about this payslip? Contact Beeliv HR.</p>
-          </section>
-        </div>
-      </div>
-      <div className="mt-5 flex justify-end print:hidden">
+    <div className="mx-auto w-full max-w-[460px] pt-1 pb-6">
+      <div className="mb-4 flex items-center justify-between gap-3 print:hidden">
+        {back}
         <button type="button" onClick={() => window.print()} className="ap-btn ap-btn-p">
-          Download / print
+          Download PDF
         </button>
       </div>
+      <h1 className="sr-only">Payslip, {p.label}</h1>
+      <Sheet p={p} />
     </div>
   );
 }
