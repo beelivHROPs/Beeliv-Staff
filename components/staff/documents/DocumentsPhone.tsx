@@ -53,7 +53,7 @@ export function DocumentsPhoneSkeleton() {
   );
 }
 
-function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { doc: StaffDocument; ownerName: string; busy: boolean; disabled: boolean; onFile: (f: File) => void; flat?: boolean }) {
+function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false, row = false }: { doc: StaffDocument; ownerName: string; busy: boolean; disabled: boolean; onFile: (f: File) => void; flat?: boolean; row?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const fileKey = staffFileKey(doc.id);
   const stored = useDemoFileMeta(staffMode() === "mock" ? fileKey : null);
@@ -78,14 +78,14 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { do
     });
   }
   return (
-    <li className={flat ? "border-t border-(--ap-line-2) p-4 first:border-t-0 min-[1000px]:[&:nth-child(2)]:border-t-0 min-[1000px]:even:border-l" : `rounded-[22px] p-4 ${urgent ? PASTEL.sand : "bg-(--ap-surface,#fff)"} ${LIFT}`}>
-      <div className="flex items-start gap-3.5">
+    <li className={row ? `grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-t border-(--ap-line-2) px-6 py-4 first:border-t-0 ${urgent ? "bg-[#fffaf0]" : ""}` : flat ? "border-t border-(--ap-line-2) p-4 first:border-t-0" : `rounded-[22px] p-4 ${urgent ? PASTEL.sand : "bg-(--ap-surface,#fff)"} ${LIFT}`}>
+      <div className="flex min-w-0 items-start gap-3.5">
         <Disc icon={(doc.hasCurrentFile ?? Boolean(doc.fileName)) ? FileText : Upload} size={48} className={urgent ? "" : "bg-(--ap-tint) text-(--ap-violet) shadow-none"} />
         <div className="min-w-0 flex-1 leading-snug">
-          {urgent ? <p className="text-[14px] font-semibold text-(--ap-warn)">{w.word}{doc.dueDate ? ` · ${dueLabel(doc.dueDate)}` : ""}</p> : null}
-          <b className="block text-[17px] text-(--ap-ink)">{doc.name}</b>
-          <span className="block truncate text-[14px] text-(--ap-ink-2)">{detail}</span>
-          {urgent ? null : (
+          {urgent && !row ? <p className="text-[14px] font-semibold text-(--ap-warn)">{w.word}{doc.dueDate ? ` · ${dueLabel(doc.dueDate)}` : ""}</p> : null}
+          <b className={`block text-(--ap-ink) ${row ? "text-[16px]" : "text-[17px]"}`}>{doc.name}</b>
+          <span className="block truncate text-[14px] text-(--ap-ink-2)">{row && urgent && doc.dueDate ? `${detail} · ${dueLabel(doc.dueDate)}` : detail}</span>
+          {urgent && !row ? null : (
             <span className={`mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold ${w.pill}`}>
               <span className={`size-2 rounded-full ${w.dot}`} aria-hidden="true" />
               {w.word}
@@ -93,8 +93,8 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false }: { do
           )}
         </div>
       </div>
-      {doc.requestNote && urgent ? <p className="mt-3 rounded-2xl bg-(--ap-tint-soft) px-3.5 py-2.5 text-[15px] text-(--ap-ink-2)">{doc.requestNote}</p> : null}
-      <div className="mt-3.5 flex items-center gap-2.5">
+      {doc.requestNote && urgent ? <p className={`rounded-2xl bg-(--ap-tint-soft) px-3.5 py-2.5 text-[15px] text-(--ap-ink-2) ${row ? "col-start-1 row-start-2 mt-2.5 ml-[62px]" : "mt-3"}`}>{doc.requestNote}</p> : null}
+      <div className={row ? "col-start-2 row-start-1 flex items-center justify-end gap-2.5" : "mt-3.5 flex items-center gap-2.5"}>
         <ActionPill icon={Upload} variant={urgent ? "purple" : "outline"} compact arrow={false} loading={busy} disabled={disabled || doc.uploadPending} onClick={() => ((doc.hasCurrentFile ?? Boolean(doc.fileName)) && !urgent ? void askReplace() : input.current?.click())} ariaLabel={`${label}: ${doc.name}`} className="min-w-0 flex-1 min-[768px]:flex-none">
           {busy ? "Uploading..." : label}
         </ActionPill>
@@ -158,9 +158,21 @@ export function DocumentsPhone({ docs, status, retry, ownerName, busyId, onFile 
   const todo = docs.filter(needsAction);
   const done = docs.filter((d) => !needsAction(d));
   const item = (d: StaffDocument, flat = false) => <PhoneDoc key={d.id} doc={d} ownerName={ownerName} busy={busyId === d.id} disabled={busyId !== null} onFile={(f) => onFile(d, f)} flat={flat} />;
+  const updates = todo.filter((d) => d.status === "update-required").length;
+  const summary = [todo.length - updates ? `${todo.length - updates} to upload` : "", updates ? `${updates} need${updates === 1 ? "s" : ""} an update` : "", done.length ? `${done.length} on file` : ""].filter(Boolean).join(" · ");
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2 min-[1000px]:grid min-[1000px]:grid-cols-2 min-[1000px]:items-start min-[1000px]:gap-x-6 min-[1000px]:gap-y-5">
-      <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink) max-[767px]:sr-only min-[1000px]:col-span-2">Documents</h1>
+    <>
+    {/* Desktop (lead 2026-12-19, prototype PT_SDocuments style): one aligned list, to-do first, status and actions lined up on the right. */}
+    <div className="mx-auto w-full max-w-[1040px] pt-2 pb-2 max-[999px]:hidden">
+      <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink)">Documents</h1>
+      <p className="mt-1 text-[15px] text-(--ap-ink-2)">{summary || "Nothing to upload right now."}</p>
+      <ul className={`${PANEL} mt-5 overflow-hidden`} aria-label="Your documents">
+        {[...todo, ...done].map((d) => <PhoneDoc key={d.id} doc={d} ownerName={ownerName} busy={busyId === d.id} disabled={busyId !== null} onFile={(f) => onFile(d, f)} row />)}
+      </ul>
+      <p className="mt-4 px-1 text-[14px] text-(--ap-muted)">Only Beeliv HR sees your identity and bank documents. {FORMATS}.</p>
+    </div>
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2 min-[1000px]:hidden">
+      <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink) max-[767px]:sr-only">Documents</h1>
       {todo.length > 0 ? (
         <section aria-labelledby="docs-todo">
           <h2 id="docs-todo" className="mb-3 text-[18px] font-bold text-(--ap-ink)">
@@ -185,7 +197,8 @@ export function DocumentsPhone({ docs, status, retry, ownerName, busyId, onFile 
           <ul className={`${PANEL} overflow-hidden`}>{done.map((d) => item(d, true))}</ul>
         </section>
       ) : null}
-      <p className="px-1 text-[14px] text-(--ap-muted) min-[1000px]:col-span-2">{FORMATS}. Only upload what Beeliv has asked for.</p>
+      <p className="px-1 text-[14px] text-(--ap-muted)">{FORMATS}. Only upload what Beeliv has asked for.</p>
     </div>
+    </>
   );
 }
