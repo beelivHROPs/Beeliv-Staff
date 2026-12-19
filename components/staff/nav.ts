@@ -5,6 +5,7 @@
 import type { LucideIcon } from "@/components/applicant/icons";
 import { Briefcase, Calendar, CircleHelp, Clock3, DoorOpen, Files, House, Settings, UserRound } from "@/components/applicant/icons";
 import { BookOpen, ClipboardList } from "./icons";
+import { Wallet } from "@/components/client/icons";
 
 export type StaffNavItem = {
   href: string;
@@ -25,6 +26,7 @@ export const STAFF_NAV: StaffNavItem[] = [
   { href: "/staff/leave", label: "Leave", icon: DoorOpen, mobilePrimary: true },
   { href: "/staff/documents", label: "Documents", icon: Files },
   { href: "/staff/sops-training", label: "SOPs & Training", icon: BookOpen },
+  { href: "/staff/payslips", label: "Payslips", icon: Wallet },
   // Forms: no menu item (lead 2026-11-24). Waiting forms open from a pop-up and a Home card (components/staff/forms/FormPrompt.tsx).
   { href: "/staff/records", label: "Warnings & Records", icon: ClipboardList },
   { href: "/staff/profile", label: "Profile", icon: UserRound },
@@ -35,7 +37,7 @@ export const STAFF_NAV: StaffNavItem[] = [
 export const STAFF_SETTINGS: StaffNavItem = { href: "/staff/settings", label: "Account / Settings", icon: Settings };
 export const STAFF_NOTIFICATIONS_HREF = "/staff/notifications";
 
-export const MORE_ROUTES = ["/staff/assignment", "/staff/documents", "/staff/sops-training", "/staff/forms", "/staff/records", "/staff/application-history", "/staff/profile", "/staff/settings", "/staff/help", "/staff/notifications"];
+export const MORE_ROUTES = ["/staff/assignment", "/staff/documents", "/staff/sops-training", "/staff/forms", "/staff/records", "/staff/payslips", "/staff/application-history", "/staff/profile", "/staff/settings", "/staff/help", "/staff/notifications"];
 
 export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/staff") return pathname === "/staff";

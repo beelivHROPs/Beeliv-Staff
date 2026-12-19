@@ -28,6 +28,7 @@ import type {
   StaffPersonalDetails,
   StaffProfile,
   StaffRecord,
+  StaffPayslip,
   StaffSensitiveStatus,
   TodayAttendance,
   TrainingAssignment,
@@ -57,6 +58,7 @@ export interface StaffAdapter {
   getSopLibrary(): Promise<SopItem[]>;
   getTraining(): Promise<TrainingAssignment[]>;
   getStaffRecords(): Promise<StaffRecord[]>;
+  getPayslips(): Promise<StaffPayslip[]>;
   getAnnouncements(): Promise<Announcement[]>;
   getNotifications(): Promise<Notification[]>;
   getPersonalDetails(): Promise<StaffPersonalDetails>;

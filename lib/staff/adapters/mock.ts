@@ -429,6 +429,14 @@ export const mockStaffAdapter: StaffAdapter = {
   },
   async getTraining() { await gate(); return clone(db.training); },
   async getStaffRecords() { await gate(); return clone(db.records); },
+  // Localhost sample only (never live): two payslips, one with a deduction.
+  async getPayslips() {
+    await gate();
+    return [
+      { id: "ps-2", reference: "BLV-PAY-000012", label: "November 2026", periodStart: "2026-11-01", periodEnd: "2026-11-30", clientName: "Demo Hotel Abuja", outletName: "Main building", name: "Sarah Okafor", role: "Waiter / Waitress", days: 22, amount: 120000, deductions: [{ reason: "Lateness (3 days)", amount: 6000 }], net: 114000, status: "paid" as const, paidAt: "2026-12-05T10:00:00Z" },
+      { id: "ps-1", reference: "BLV-PAY-000008", label: "October 2026", periodStart: "2026-10-01", periodEnd: "2026-10-31", clientName: "Demo Hotel Abuja", outletName: "Main building", name: "Sarah Okafor", role: "Waiter / Waitress", days: 23, amount: 120000, deductions: [], net: 120000, status: "paid" as const, paidAt: "2026-11-04T10:00:00Z" },
+    ];
+  },
   async getAnnouncements() { await gate(); return clone(db.announcements); },
   async getNotifications() { await chrome(); return clone(db.notifications); },
   async getPersonalDetails() { await chrome(); return clone(db.personal); },

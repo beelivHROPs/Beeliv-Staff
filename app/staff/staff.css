@@ -551,3 +551,10 @@ html.staff-app[data-staff-theme="dark"] .dt-card.tint { background: rgba(185, 17
 @keyframes staff-scan-sweep { 0% { top: 6%; } 50% { top: 92%; } 100% { top: 6%; } }
 .staff-scan-line { animation: staff-scan-sweep 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .staff-scan-line { animation: none; top: 50%; } }
+
+/* Payslip print / Save as PDF (lead 2026-12-19): only the payslip, never the app around it. */
+@media print {
+  body:has(.payslip-print) * { visibility: hidden; }
+  .payslip-print, .payslip-print * { visibility: visible; }
+  .payslip-print { position: absolute; inset: 0 auto auto 0; width: 100%; }
+}
