@@ -14,6 +14,7 @@ import { liveAttendanceHistory, liveCancelLeave, liveCheck, liveHomeShifts, live
 import type { AdapterEvent, StaffAdapter } from "../adapter";
 import { liveAssignments } from "../assignment-live";
 import { liveAcknowledgeRecord, liveStaffRecords } from "../warnings-live";
+import { livePayslips } from "../payslips-live";
 import { enrollmentCall, enrollmentWrite, StaffNotConnectedError } from "../enrollment-transport";
 import { onboardingFromChecklist, type EnrollmentChecklist } from "../onboarding-checklist";
 import type { AccessibilityInput, AccountStatus, Entitlements, StaffProfile, BankDetailsInput, NextOfKinInput, NinInput, StaffEmployer, StaffEmployment, StaffHome, StaffPersonalDetails, StaffSensitiveStatus } from "../types";
@@ -118,6 +119,7 @@ export const liveStaffAdapter: StaffAdapter = {
   getSopLibrary: () => liveSops(),
   getTraining: () => nothingYet(),
   getStaffRecords: () => liveStaffRecords(),
+  getPayslips: () => livePayslips(),
   getAnnouncements: () => nothingYet(),
   getNotifications: async () => [],
   getPersonalDetails: () => enrollmentCall<StaffPersonalDetails>("personal-get"),

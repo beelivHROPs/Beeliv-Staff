@@ -98,6 +98,7 @@ export async function workforceStaff(action: string, input: Rec) {
       return d.ok === true ? projectMyAssignment(d) : d;
     }
     // Own warnings only (the session is the person); acknowledge with an optional comment.
+    case "payslips-mine": return validNoInput(input) ? call("talent", "staff_payslips_mine", {}) : bad();
     case "warning-mine": return validNoInput(input) ? call("talent", "staff_warning_mine", {}) : bad();
     case "warning-ack": return call("talent", "staff_warning_acknowledge", parseWarningAck(input) ?? bad());
     default: throw new AuthFailure("invalid_request", 404);

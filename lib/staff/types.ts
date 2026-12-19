@@ -439,3 +439,22 @@ export interface Loadable<T> {
   status: LoadStatus;
   retry: () => void;
 }
+
+/** One payslip: the staff member's own line in a pay period Beeliv has sent (lead 2026-12-19). */
+export interface StaffPayslip {
+  id: string;
+  reference: string;
+  label: string;
+  periodStart: string;
+  periodEnd: string;
+  clientName: string;
+  outletName: string | null;
+  name: string;
+  role: string;
+  days: number | null;
+  amount: number;
+  deductions: { reason: string; amount: number }[];
+  net: number;
+  status: "due" | "reported" | "paid";
+  paidAt: string | null;
+}

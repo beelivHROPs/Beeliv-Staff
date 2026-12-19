@@ -31,6 +31,7 @@ import type {
   StaffPersonalDetails,
   StaffProfile,
   StaffRecord,
+  StaffPayslip,
   StaffSensitiveStatus,
   TodayAttendance,
   TrainingAssignment,
@@ -98,6 +99,7 @@ export const useSOPs = (): Loadable<SOPAssignment[]> => useLoad(service.getSOPs,
 export const useSopLibrary = (): Loadable<SopItem[]> => useLoad(service.getSopLibrary, emptyList);
 export const useTraining = (): Loadable<TrainingAssignment[]> => useLoad(service.getTraining, emptyList);
 export const useStaffRecords = (): Loadable<StaffRecord[]> => useLoad(service.getStaffRecords, emptyList);
+export const usePayslips = (): Loadable<StaffPayslip[]> => useLoad(service.getPayslips, emptyList);
 export const useAnnouncements = (): Loadable<Announcement[]> => useLoad(service.getAnnouncements, emptyList);
 export const useNotifications = (): Loadable<Notification[]> => useLoad(service.getNotifications, emptyList);
 export const usePersonalDetails = (): Loadable<StaffPersonalDetails> => useLoad(service.getPersonalDetails, never);

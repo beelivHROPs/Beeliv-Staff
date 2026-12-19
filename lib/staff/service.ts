@@ -54,6 +54,7 @@ export const getSOPs = () => adapter.getSOPs();
 export const getSopLibrary = () => adapter.getSopLibrary();
 export const getTraining = () => adapter.getTraining();
 export const getStaffRecords = () => adapter.getStaffRecords();
+export const getPayslips = () => adapter.getPayslips();
 export const getAnnouncements = () => adapter.getAnnouncements();
 export const getPersonalDetails = () => adapter.getPersonalDetails();
 export const getEmployment = () => adapter.getEmployment();
