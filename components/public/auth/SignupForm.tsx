@@ -213,6 +213,12 @@ export function SignupForm({
           sub={copy.sub}
         />
 
+        {/* Invited people already have an account waiting: point them to their link. Static on purpose, so it
+            never reveals whether an email has an invite. */}
+        <p className="ps-sm m-0 rounded-xl border border-(--line,rgba(0,0,0,.08)) px-4 py-3 text-[14.5px] text-(--ink)">
+          <b>Invited by Beeliv?</b> Don&rsquo;t sign up here. Open the link in your invitation email, or the access link HR sent you.
+        </p>
+
         {jobNotice ? (
           <p role="status" className="ps-sm m-0 rounded-xl bg-[rgba(91,8,123,.06)] px-4 py-3 text-[15px] text-(--ink)">
             {jobNotice}
