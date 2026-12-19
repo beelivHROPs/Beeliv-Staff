@@ -65,8 +65,19 @@ async function getEntitlements(): Promise<Entitlements> {
  * No fixtures: nothing here is invented. Identity fields are blank because this slice does not serve them, and the account is
  * "onboarding" only while a profile item is still open (otherwise "active"). Everything else is empty.
  */
+/** Beeliv's staff file (their own documentation form, lead 2026-12-19). The reference letter is optional. */
+const STAFF_FILE_DOCS = new Set(["passport-photo", "valid-id", "birth-certificate", "certificates", "guarantor-form", "reference-letter"]);
+const DOC_WHY: Record<string, string> = {
+  "passport-photo": "A clear, recent photo of you.",
+  "valid-id": "NIN slip, Voter's card, Driver's licence or International passport.",
+  "birth-certificate": "Your birth certificate or an age declaration.",
+  certificates: "School, culinary or training certificates, in one file.",
+  "guarantor-form": "Ask your HR for the form, then upload the signed copy.",
+  "reference-letter": "Optional: a letter from your previous place of work.",
+};
+
 async function getStaffHome(): Promise<StaffHome> {
-  const [checklist, today, shifts, who, placed, balance] = await Promise.all([
+  const [checklist, today, shifts, who, placed, balance, docs] = await Promise.all([
     enrollmentCall<EnrollmentChecklist>("checklist-get"),
     // Shifts and attendance are real (workforce-shifts-attendance.sql); if they can't load, Home still opens with none.
     liveToday().catch(() => ({ state: "no-shift" as const, shift: null, checkedInAt: null, checkedOutAt: null, attentionReason: null })),
@@ -77,15 +88,26 @@ async function getStaffHome(): Promise<StaffHome> {
     liveAssignments().catch(() => null),
     // This year's annual leave balance (leave-balance.sql); none if it can't load.
     liveLeaveBalance().catch(() => null),
+    // Beeliv's staff file documents (lead 2026-12-19): missing ones become Home actions. None if they can't load.
+    getLiveStaffDocuments().catch(() => []),
   ]);
-  const onboarding = onboardingFromChecklist(checklist);
-  const open = onboarding.some((i) => !i.done);
+  const profileItems = onboardingFromChecklist(checklist);
+  // Account status still follows the profile items only, so staff who are already active never drop back to the new-starter Home.
+  const open = profileItems.some((i) => !i.done);
+  const fileDocs = docs.filter((d) => STAFF_FILE_DOCS.has(d.id));
+  const docDone = (status: string) => status === "verified" || status === "under-review";
+  const onboarding = [...profileItems, ...fileDocs.map((d) => ({ id: `ob-doc-${d.id}`, kind: "document" as const, label: `Upload: ${d.name}`, done: docDone(d.status), agreement: null, href: "/staff/documents", detail: DOC_WHY[d.id] ?? "Beeliv needs this for your staff file.", dueDate: null }))];
+  const requiredActions = fileDocs.filter((d) => !docDone(d.status) && d.id !== "reference-letter").map((d) => ({
+    id: `req-doc-${d.id}`, kind: (d.status === "update-required" ? "document-request" : "document") as "document" | "document-request",
+    title: d.status === "update-required" ? `Update: ${d.name}` : `Upload: ${d.name}`, detail: DOC_WHY[d.id] ?? "Beeliv needs this for your staff file.",
+    dueDate: null, href: "/staff/documents", actionLabel: d.status === "update-required" ? "Update" : "Upload",
+  }));
   return {
     profile: { id: "", staffId: "", ...splitFullName(typeof who?.fullName === "string" ? who.fullName : ""), preferredName: null, email: typeof who?.email === "string" ? who.email : "", phone: typeof who?.phone === "string" && who.phone.trim() ? who.phone : null, avatarUrl: null, roleLabel: "Staff", accountStatus: open ? "onboarding" : "active" },
     assignment: placed?.current ?? null,
     today,
     todaysShifts: shifts.todaysShifts,
-    requiredActions: [],
+    requiredActions,
     upcoming: shifts.upcoming,
     recentAttendance: shifts.recentAttendance,
     leave: [],

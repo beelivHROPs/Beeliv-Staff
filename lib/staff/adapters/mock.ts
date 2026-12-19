@@ -190,9 +190,16 @@ function makeDb(mode: PrototypeMode): Db {
 
   const documents: StaffDocument[] =
     mode === "onboarding"
-      ? [{ id: "doc-photo", name: "Passport photograph", group: "identity", status: "required", dueDate: addDays(today, 2), fileName: null, updatedAt: null, requestNote: null }]
+      ? [
+          { id: "doc-photo", name: "Passport photograph", group: "identity", status: "required", dueDate: addDays(today, 2), fileName: null, updatedAt: null, requestNote: null },
+          { id: "valid-id", name: "Valid ID (NIN slip, Voter's card, Driver's licence or International passport)", group: "identity", status: "required", dueDate: addDays(today, 7), fileName: null, updatedAt: null, requestNote: null },
+          { id: "guarantor-form", name: "Signed guarantor's form", group: "identity", status: "required", dueDate: addDays(today, 7), fileName: null, updatedAt: null, requestNote: null },
+        ]
       : [
           { id: "doc-food", name: "Food handler certificate", group: "certificates", status: "update-required", dueDate: addDays(today, 3), fileName: "food-handler-2024.pdf", updatedAt: at(addDays(today, -300), "10:00"), requestNote: "Please upload your renewed certificate." },
+          // Beeliv's staff file (lead 2026-12-19): sample of what a new staff member still owes.
+          { id: "guarantor-form", name: "Signed guarantor's form", group: "identity", status: "required", dueDate: addDays(today, 7), fileName: null, updatedAt: null, requestNote: null },
+          { id: "birth-certificate", name: "Birth certificate or age declaration", group: "identity", status: "required", dueDate: addDays(today, 7), fileName: null, updatedAt: null, requestNote: null },
           { id: "doc-id", name: "Identity document", group: "identity", status: "verified", dueDate: null, fileName: "identity.pdf", updatedAt: at(addDays(today, -70), "10:00"), requestNote: null },
         ];
 
