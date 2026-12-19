@@ -6,7 +6,8 @@ const STATES: Record<OwnSlotDto["state"], DocumentStatus> = {
   requested: "required", checking: "under-review", available: "under-review", verified: "verified",
   "update-required": "update-required", rejected: "update-required", expired: "expired",
 };
-const SLOTS = new Set(["passport-photo", "profile-photo", "nin-copy", "medical-fitness"]);
+const SLOTS = new Set(["passport-photo", "profile-photo", "nin-copy", "medical-fitness", "valid-id", "birth-certificate", "certificates", "guarantor-form", "reference-letter"]);
+const CERTIFICATE_SLOTS = new Set(["medical-fitness", "certificates", "reference-letter"]);
 /** Set from Profile, not a document Beeliv asks for: kept off the Documents page. */
 const PROFILE_PHOTO = "profile-photo";
 
@@ -32,7 +33,7 @@ export async function getLiveStaffDocuments(includeProfilePhoto = false): Promis
   return checklist.items.filter(item => includeProfilePhoto || item.slot !== PROFILE_PHOTO).map(item => {
     if (!SLOTS.has(item.slot) || !Object.hasOwn(STATES, item.state) || typeof item.label !== "string") throw new Error("Documents are temporarily unavailable.");
     return {
-      id: item.slot, name: item.label, group: item.slot === "medical-fitness" ? "certificates" : "identity",
+      id: item.slot, name: item.label, group: CERTIFICATE_SLOTS.has(item.slot) ? "certificates" : "identity",
       status: STATES[item.state], dueDate: item.current?.expiresOn ?? null, fileName: null,
       hasCurrentFile: item.current !== null, uploadPending: item.incoming?.status === "checking" || item.incoming?.status === "awaiting-bytes",
       updatedAt: item.current?.uploadedAt ?? null, requestNote: item.current?.message ?? null,
