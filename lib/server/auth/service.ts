@@ -10,7 +10,7 @@ import { authConfig } from "./config";
 import { appForPortal, destinationFor, hasAccess, maskEmail, readAccess, validInviteToken, type AuthApp, type AccessContext } from "./policy";
 
 export class AuthFailure extends Error {
-  constructor(public code: string, public status = 400, public retryAfterSeconds?: number) { super(code); }
+  constructor(public code: string, public status = 400, public retryAfterSeconds?: number, public availablePortal?: "talent" | "client" | "staff" | "admin") { super(code); }
 }
 function credentials(input: Record<string, unknown>) {
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
@@ -37,6 +37,22 @@ function providerError(code?: string) {
   if (code === "invalid_credentials") return new AuthFailure("invalid_credentials", 401);
   return new AuthFailure("unavailable", 503);
 }
+/** The other Beeliv app this person may use, so a wrong-site sign-in says where to go (never names anyone else). */
+async function otherPortal(app: AuthApp, userId: string): Promise<"talent" | "client" | "staff" | "admin" | undefined> {
+  try {
+    const server = adminClient(app);
+    const { data: person } = await server.from("auth_people").select("id").eq("auth_user_id", userId).eq("status", "active").maybeSingle();
+    if (!person?.id) return undefined;
+    const { data: rows } = await server.from("auth_app_access").select("app,entitlements,status").eq("person_id", person.id).in("status", ["active", "invited"]);
+    const other = (rows ?? []).find((r: { app: string }) => r.app !== app);
+    if (!other) return undefined;
+    if (other.app === "admin" || other.app === "client") return other.app;
+    return Array.isArray(other.entitlements) && other.entitlements.includes("staff") ? "staff" : "talent";
+  } catch {
+    return undefined;
+  }
+}
+const noAccess = async (app: AuthApp, userId: string) => new AuthFailure("no_access", 403, undefined, await otherPortal(app, userId));
 export async function signIn(input: Record<string, unknown>) {
   const app = requestedApp(input); const c = credentials(input);
   await limitCaller(app, "sign_in_ip");
@@ -53,7 +69,7 @@ export async function signIn(input: Record<string, unknown>) {
       const registration = await finishApplicantRegistration(client, data.user.id);
       if (!registration.ok && registration.reason !== "not_applicant") throw new AuthFailure("no_access", 403);
     }
-    const binding = await bindFreshSession(client, adminClient(app), app, data.user.id).catch((e: unknown) => { throw e instanceof Error && e.message === "auth_no_access" ? new AuthFailure("no_access", 403) : e; });
+    const binding = await bindFreshSession(client, adminClient(app), app, data.user.id).catch(async (e: unknown) => { throw e instanceof Error && e.message === "auth_no_access" ? await noAccess(app, data.user.id) : e; });
     if (binding.purpose === "setup") {
       await setupForClient(client, app);
       await audit(app, "sign_in", data.user.id);
@@ -66,7 +82,7 @@ export async function signIn(input: Record<string, unknown>) {
       return { ok: true, destination: app === "admin" ? "/admin/setup" : app === "client" ? "/client/setup" : "/staff" };
     }
     if (access && access.status !== "active") throw new AuthFailure("suspended", 403);
-    if (!hasAccess(access)) throw new AuthFailure("no_access", 403);
+    if (!hasAccess(access)) throw await noAccess(app, data.user.id);
     await audit(app, "sign_in", data.user.id);
     return { ok: true, destination: destinationFor(access!, input.next) };
   } catch (error) { await discardFreshSession(client, app); throw error; }
