@@ -418,6 +418,10 @@ function AcceptForm({
     if (submitted || v) setErrors((e) => ({ ...e, [f]: check(f, v) }));
   };
 
+  // Phone only: once the code is sent, the screen becomes its own "Check your email" step.
+  const codeStep = !!codeSentTo && !existing;
+  const phoneHideOnCode = codeStep ? "max-[767px]:hidden" : "";
+
   return (
     <>
       <OfflineBanner />
@@ -445,9 +449,14 @@ function AcceptForm({
                 : "Create your password to continue."
             }
             delay={0.15}
+            phone={
+              codeStep
+                ? { lead: "Check your", accent: "email.", sub: `We sent a 6-digit code to ${codeSentTo}. It expires in 10 minutes.` }
+                : undefined
+            }
           />
 
-          <Reveal when="mount" y={12} delay={0.25}>
+          <Reveal when="mount" y={12} delay={0.25} className={phoneHideOnCode}>
             <div className="au-panel">
               <p className="text-[14px] text-(--muted-text)">
                 Invitation sent to <b className="text-(--ink)">{preview.emailMasked}</b>
@@ -496,7 +505,7 @@ function AcceptForm({
               </p>
             </>
           ) : (
-            <>
+            <div className={`contents ${phoneHideOnCode}`}>
               <AuthField
                 id="iv-n"
                 label="Full name"
@@ -545,7 +554,7 @@ function AcceptForm({
                 onChange={(e) => setVal("confirm", e.target.value)}
                 onBlur={(e) => blur("confirm", e.target.value)}
               />
-            </>
+            </div>
           )}
 
           {limit !== null && (
@@ -622,13 +631,19 @@ function AcceptForm({
           )}
 
           {codeSentTo && !existing ? (
-            <div className="mt-2 rounded-2xl border border-(--ap-line,#e8e1ea) bg-[#F6EFF8] p-4">
-              <p className="m-0 text-[15px] font-bold text-[#1F1726]">Check your email</p>
-              <p className="mt-1 mb-3 text-[14px] text-[#5E5468]">We sent a 6-digit code to {codeSentTo}. Enter it to confirm this email is yours. It expires in 10 minutes.</p>
+            <div className="mt-2 rounded-2xl border border-(--ap-line,#e8e1ea) bg-[#F6EFF8] p-4 max-[767px]:mt-0 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0">
+              <p className="m-0 text-[15px] font-bold text-[#1F1726] max-[767px]:hidden">Check your email</p>
+              <p className="mt-1 mb-3 text-[14px] text-[#5E5468] max-[767px]:hidden">We sent a 6-digit code to {codeSentTo}. Enter it to confirm this email is yours. It expires in 10 minutes.</p>
               <CodeBoxes id="iv-code" value={code} onChange={setCode} label="Six-digit code from your email" hint="" disabled={pending} />
-              <button type="button" className="mt-3 text-[14px] font-semibold underline underline-offset-4" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
+              <button type="button" className="mt-3 text-[14px] font-semibold underline underline-offset-4 max-[767px]:hidden" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
                 Didn&apos;t get it? Change details or send a new code
               </button>
+              <p className="mt-4 text-center text-[14px] text-(--muted-text) min-[768px]:hidden">
+                Didn&apos;t get it?{" "}
+                <button type="button" className="au-resend font-semibold text-(--beeliv-purple)" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
+                  Change details or send a new code
+                </button>
+              </p>
             </div>
           ) : null}
 
