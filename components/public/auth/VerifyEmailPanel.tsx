@@ -91,7 +91,7 @@ export function VerifyEmailPanel({
   return (
     <AuthFrame screen="verify" skeleton={skeleton}>
       <AuthBody as="div" logo={false}>
-        <IconTile slot="authVerifyIllustration">
+        <IconTile slot="authVerifyIllustration" phoneHide>
           <MailCheckIcon still={skeleton} />
         </IconTile>
 
