@@ -44,7 +44,7 @@ export function applicantJobFromLive(v: PublishedVacancy, now = new Date()): App
     location: v.location,
     employmentType: v.employmentType,
     department: v.department,
-    image: null,
+    image: v.image ?? null,
     shift: shiftFrom(v.conditions.shiftSystem),
     match: null,
     jobRef: v.reference,

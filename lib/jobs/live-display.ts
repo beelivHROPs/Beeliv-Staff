@@ -62,7 +62,7 @@ export function toLiveJobDisplay(job: PublishedVacancy, asOf: string): LiveJobDi
     publicHref: `/jobs/${job.id}`, applicantHref: `/applicant/jobs/${job.id}`,
     role: job.title, company: job.companyName, location: job.location,
     employmentType: job.employmentType, department: job.department, openings: job.openings,
-    image: null, pay: payLabel(job.salary), postedLabel: postedLabel(daysAgo), closes,
+    image: job.image ?? null, pay: payLabel(job.salary), postedLabel: postedLabel(daysAgo), closes,
     state, closed, daysAgo, daysSinceEnd,
     postedAt: job.postedAt, closesOn: job.closesOn, closedAt: job.closedAt,
     expectedResumption: job.expectedResumption, about: job.about,

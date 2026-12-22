@@ -1,4 +1,5 @@
 ﻿/** Public DTO projection only. Not connected to persistence or sample-data factories. */
+import { resolveJobPhoto } from '@/lib/admin/vacancies/jobPhotos';
 export type VacancyForPublicProjection = {
   id: string; reference: string; title: string; department: string;
   client: { id: string; name: string }; location: string; employmentType: string;
@@ -13,6 +14,8 @@ export type VacancyForPublicProjection = {
   conditions: { workingDays: string; shiftSystem: string; hours: string; weekends: string; publicHolidays: string };
   requiredDocuments: { atApplication: string[]; afterSelection: string[] };
   recruitmentProcess: string[];
+  /** HR's photo choice (library or department default). Never an upload URL. */
+  image?: { source: 'default' | 'library'; ref: string; alt: string } | null;
 };
 function validDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -54,6 +57,13 @@ export function projectPublicVacancy(vacancy: VacancyForPublicProjection, now = 
     conditions: { workingDays: vacancy.conditions.workingDays, shiftSystem: vacancy.conditions.shiftSystem, hours: vacancy.conditions.hours, weekends: vacancy.conditions.weekends, publicHolidays: vacancy.conditions.publicHolidays },
     requiredDocuments: { atApplication: [...vacancy.requiredDocuments.atApplication], afterSelection: [...vacancy.requiredDocuments.afterSelection] },
     recruitmentProcess: [...vacancy.recruitmentProcess],
+    image: publicPhoto(vacancy),
   };
+}
+/** The card photo: HR's library pick or the department default; null = the branded neutral cover. */
+function publicPhoto(vacancy: VacancyForPublicProjection): { src: string; alt: string } | null {
+  const pick = vacancy.image && (vacancy.image.source === 'library' || vacancy.image.source === 'default') ? vacancy.image : null;
+  const shown = resolveJobPhoto(pick, vacancy.department, `Photo for ${vacancy.title}`);
+  return shown.src && shown.src.startsWith('/images/jobs/') ? { src: shown.src, alt: shown.alt } : null;
 }
 export type PublicVacancy = NonNullable<ReturnType<typeof projectPublicVacancy>>;
