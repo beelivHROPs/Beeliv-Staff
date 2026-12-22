@@ -133,11 +133,13 @@ export function SignupForm({
     if (next === "hire-talent") {
       if (motionOk) {
         redirectTimer.current = setTimeout(
-          () => router.push(AUTH_ROUTES.requestFromSignup),
+          // A full load: the request page lives on the website domain (server redirect), which
+          // client-side navigation cannot follow.
+          () => window.location.assign(AUTH_ROUTES.requestFromSignup),
           REDIRECT_DELAY_MS,
         );
       } else {
-        router.push(AUTH_ROUTES.requestFromSignup);
+        window.location.assign(AUTH_ROUTES.requestFromSignup);
       }
     }
   }
@@ -211,11 +213,16 @@ export function SignupForm({
           lead={copy.headLead}
           accent={job ? `${job.role}.` : SIGNUP_COPY.general.headAccent}
           sub={copy.sub}
+          phone={
+            job
+              ? { lead: "Apply for", accent: "this job.", sub: "Create your account to send your application." }
+              : { lead: "Join", accent: "Beeliv.", sub: "Apply for hospitality jobs and track every step." }
+          }
         />
 
         {/* Invited people already have an account waiting: point them to their link. Static on purpose, so it
             never reveals whether an email has an invite. */}
-        <p className="ps-sm m-0 rounded-xl border border-(--line,rgba(0,0,0,.08)) px-4 py-3 text-[14.5px] text-(--ink)">
+        <p className="ps-sm m-0 rounded-xl border border-(--line,rgba(0,0,0,.08)) px-4 py-3 text-[14.5px] text-(--ink) max-[767px]:hidden">
           <b>Invited by Beeliv?</b> Don&rsquo;t sign up here. Open the link in your invitation email, or the access link HR sent you.
         </p>
 
@@ -233,10 +240,28 @@ export function SignupForm({
             when="mount"
             y={16}
             delay={stagger(2, 0.1)}
-            className="[@media(min-width:1280px)_and_(min-height:780px)]:hidden"
+            className="max-[767px]:hidden [@media(min-width:1280px)_and_(min-height:780px)]:hidden"
           >
             <RoleCard job={job} step={step} tone="page" />
           </Reveal>
+        )}
+
+        {job && (
+          // Phone only: the approved sheet's simple job card (icon, role, place and type).
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e6e0ea] bg-white p-3.5 min-[768px]:hidden">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(91,8,123,.1)] text-(--beeliv-purple)" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="7" width="18" height="13" rx="2" />
+                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+            </span>
+            <span className="min-w-0">
+              <b className="block truncate text-[15px] text-(--ink)">{job.role}</b>
+              <span className="block truncate text-[13px] text-(--muted-text)">
+                {job.location} · {job.employmentType}
+              </span>
+            </span>
+          </div>
         )}
 
         {!job && (
@@ -338,6 +363,7 @@ export function SignupForm({
 
           <SubmitButton
               label={copy.submit}
+              phoneLabel={job ? "Create account and apply" : "Continue"}
               pendingLabel={SIGNUP_COPY.submitting}
               pending={pending}
               icon={<UserIcon />}
@@ -346,7 +372,7 @@ export function SignupForm({
           <FormAlert>{failure}</FormAlert>
           <FlowNotice>{notice}</FlowNotice>
 
-          <Reveal when="mount" y={12} delay={stagger(9, 0.1)}>
+          <Reveal when="mount" y={12} delay={stagger(9, 0.1)} className="max-[767px]:hidden">
             <p className="ps-sm text-center">
               <T>{SIGNUP_COPY.hiringPrompt.trimEnd()}</T>{" "}
               <ArrowLink
@@ -367,6 +393,7 @@ export function SignupForm({
               : AUTH_ROUTES.login
           }
           label={SIGNUP_COPY.loginLink}
+          phoneLabel={job ? "Log in to apply" : undefined}
           delay={stagger(10, 0.1)}
         />
       </AuthBody>

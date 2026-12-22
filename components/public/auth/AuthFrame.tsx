@@ -285,7 +285,7 @@ function MobileTop({
       >
         <ChevronLeftIcon />
       </MotionLink>
-      {portal ? <span className="au-brandname absolute top-[26px] right-5 z-[3] text-[14px] font-bold text-white">{PORTAL_NAME[portal]}</span> : null}
+      <span className="au-brandname absolute top-[26px] right-5 z-[3] text-[14px] font-bold text-white">{portal ? PORTAL_NAME[portal] : "Beeliv Talent"}</span>
     </div>
   );
 }
