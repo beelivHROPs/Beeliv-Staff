@@ -171,7 +171,7 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
 
       {!staffGranted ? <StaffTransitionBanner hidePendingOffer /> : null}
 
-      {/* 4. Roles for you: the shared JobCard, swipeable, with View all always visible. */}
+      {/* 4. Roles for you: the approved photo job card on every screen size, swipeable on phones, with View all always visible. */}
       <Reveal as="section" aria-label="Roles for you">
         <div className="min-[1000px]:hidden">
           <SectionHeading title="Roles for you" moreHref="/applicant/jobs" moreLabel="View all" />
@@ -190,6 +190,7 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
             <div key={job.id} className="flex-[0_0_88%] snap-start min-[768px]:min-w-0">
               <JobCard
                 job={job}
+                photoAlways
                 state={{
                   applied: applications.some((a) => a.vacancyId === job.id && a.lifecycle !== "draft"),
                   draft: applications.some((a) => a.vacancyId === job.id && a.lifecycle === "draft"),

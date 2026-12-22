@@ -69,6 +69,7 @@ export function JobCard({
   detailHref,
   saveSlot,
   showMatch = true,
+  photoAlways = false,
 }: {
   job: JobCardData;
   state: JobCardState | null;
@@ -77,6 +78,8 @@ export function JobCard({
   /** The bookmark control. Default: the Applicant app's saved-jobs bookmark. */
   saveSlot?: ReactNode;
   showMatch?: boolean;
+  /** Use the approved photo card on phones too (Home "Roles for you"). Default: phones get the list card. */
+  photoAlways?: boolean;
 }) {
   const detail = detailHref ?? `/applicant/jobs/${job.id}`;
   const draft = Boolean(state?.draft && !state.applied);
@@ -87,8 +90,8 @@ export function JobCard({
   return (
     <>
       {/* Desktop and tablet: the prototype's photo card (DK_AJobs). Phones keep the list card below. */}
-      <PhotoCard job={job} detail={detail} primaryHref={primaryHref} draft={draft} applied={Boolean(state?.applied)} bookmark={bookmark} />
-      <div className="min-[768px]:hidden">
+      <PhotoCard job={job} detail={detail} primaryHref={primaryHref} draft={draft} applied={Boolean(state?.applied)} bookmark={bookmark} phone={photoAlways} />
+      {photoAlways ? null : <div className="min-[768px]:hidden">
     <JobShell badge={badge} badgeLabel={badgeLabel}>
       <div className="@container"><div className="grid grid-cols-[116px_minmax(0,1fr)] gap-x-5 @max-[420px]:grid-cols-[84px_minmax(0,1fr)] @max-[420px]:gap-x-3.5 @max-[330px]:grid-cols-[68px_minmax(0,1fr)]">
         <Link
@@ -154,13 +157,13 @@ export function JobCard({
         </Link>
       </div>
     </JobShell>
-      </div>
+      </div>}
     </>
   );
 }
 
 /** Prototype DK_AJobs card: photo with the status, bookmark and title on it; pay; type · department and "View role". */
-function PhotoCard({ job, detail, primaryHref, draft, applied, bookmark }: { job: JobCardData; detail: string; primaryHref: string; draft: boolean; applied: boolean; bookmark: ReactNode }) {
+function PhotoCard({ job, detail, primaryHref, draft, applied, bookmark, phone = false }: { job: JobCardData; detail: string; primaryHref: string; draft: boolean; applied: boolean; bookmark: ReactNode; phone?: boolean }) {
   const st = cardState(job);
   const status = applied
     ? { label: "Applied", dot: "bg-(--ap-ok)" }
@@ -173,7 +176,7 @@ function PhotoCard({ job, detail, primaryHref, draft, applied, bookmark }: { job
           : { label: STATE_CHIP[st], dot: "bg-(--ap-faint)" };
   const [amount, per] = (job.pay ?? "").split(/\s*\/\s*/);
   return (
-    <article className="group relative overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(28,18,40,.05),0_14px_30px_-18px_rgba(28,18,40,.3)] transition-shadow hover:shadow-[0_1px_2px_rgba(28,18,40,.06),0_20px_38px_-18px_rgba(28,18,40,.38)] max-[767px]:hidden">
+    <article className={`group relative overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(28,18,40,.05),0_14px_30px_-18px_rgba(28,18,40,.3)] transition-shadow hover:shadow-[0_1px_2px_rgba(28,18,40,.06),0_20px_38px_-18px_rgba(28,18,40,.38)] ${phone ? "h-full" : "max-[767px]:hidden"}`}>
       <Link href={detail} className="relative block h-[178px] overflow-hidden bg-[#F6EEF9]" aria-label={`${job.role} at ${job.company}`}>
         {job.image ? (
           // eslint-disable-next-line @next/next/no-img-element -- job photos come from the vacancy record (any host); same as JobThumb
