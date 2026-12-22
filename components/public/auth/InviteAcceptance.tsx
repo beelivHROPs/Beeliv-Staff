@@ -59,6 +59,11 @@ import { AuthFoot, AuthHeading } from "./parts";
 import { StatusPanel } from "./StatusPanel";
 import { CodeBoxes } from "@/components/shared/auth/CodeBoxes";
 
+/** Supabase email codes last 10 minutes (the email says so too). */
+const CODE_EXPIRY_SECONDS = 600;
+/** Wait before another code can be sent (Supabase allows one email a minute). */
+const CODE_RESEND_SECONDS = 60;
+
 /** The only previews this screen can be given. */
 export type ValidInvitation = Extract<InvitationPreview, { state: "valid-new-account" | "valid-existing-account" }>;
 
@@ -200,6 +205,19 @@ function AcceptForm({
   const [success, setSuccess] = useState(false);
   /** Email proof (lead 2026-11-24): after the details are accepted, a 6-digit code is emailed to the invited address. */
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  // Phone code step: live expiry clock and resend cooldown, read off one tick.
+  const [codeSentAt, setCodeSentAt] = useState(0);
+  const [nowTick, setNowTick] = useState(0);
+  useEffect(() => {
+    if (!codeSentTo) return;
+    const tick = () => setNowTick(Date.now());
+    const id = setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [codeSentTo]);
   const [code, setCode] = useState("");
   /** "Check completion" (observation only): in flight, its latest plain-wording result, its own rate limit. */
   const [checking, setChecking] = useState(false);
@@ -237,7 +255,7 @@ function AcceptForm({
   // Dirty = the person has typed something.
   const dirty = !success && (!!fullName || !!phone || !!email || !!password || !!confirm);
 
-  async function attempt() {
+  async function attempt(resend = false) {
     if (pending || checking || limit !== null) return;
     setSubmitted(true);
     setFailure(null);
@@ -278,7 +296,7 @@ function AcceptForm({
         profile: existing
           ? undefined
           : { fullName: fullName.trim(), phone: canonicalAccountPhone(phone) ?? phone.trim() },
-        ...(codeSentTo && code ? { code } : {}),
+        ...(codeSentTo && code && !resend ? { code } : {}),
       },
       mode,
       demo,
@@ -286,6 +304,9 @@ function AcceptForm({
     setPending(false);
     if (res.ok && res.status === "code_sent") {
       setCodeSentTo(res.emailMasked);
+      const sentAt = Date.now();
+      setCodeSentAt(sentAt);
+      setNowTick(sentAt);
       setCode("");
       setSummary(null);
       return;
@@ -421,6 +442,9 @@ function AcceptForm({
   // Phone only: once the code is sent, the screen becomes its own "Check your email" step.
   const codeStep = !!codeSentTo && !existing;
   const phoneHideOnCode = codeStep ? "max-[767px]:hidden" : "";
+  const codeLeft = codeStep ? Math.max(0, Math.ceil((codeSentAt + CODE_EXPIRY_SECONDS * 1000 - nowTick) / 1000)) : 0;
+  const resendLeft = codeStep ? Math.max(0, Math.ceil((codeSentAt + CODE_RESEND_SECONDS * 1000 - nowTick) / 1000)) : 0;
+  const codeClock = `${Math.floor(codeLeft / 60)}:${String(codeLeft % 60).padStart(2, "0")}`;
 
   return (
     <>
@@ -451,7 +475,7 @@ function AcceptForm({
             delay={0.15}
             phone={
               codeStep
-                ? { lead: "Check your", accent: "email.", sub: `We sent a 6-digit code to ${codeSentTo}. It expires in 10 minutes.` }
+                ? { lead: "Check your", accent: "email.", sub: codeLeft > 0 ? (<>We sent a 6-digit code to {codeSentTo}. It expires in <b className="font-bold tabular-nums text-(--beeliv-purple)">{codeClock}</b>.</>) : `The code sent to ${codeSentTo} has expired. Send a new one below.` }
                 : undefined
             }
           />
@@ -638,10 +662,10 @@ function AcceptForm({
               <button type="button" className="mt-3 text-[14px] font-semibold underline underline-offset-4 max-[767px]:hidden" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
                 Didn&apos;t get it? Change details or send a new code
               </button>
-              <p className="mt-4 text-center text-[14px] text-(--muted-text) min-[768px]:hidden">
+              <p className="mt-4 text-center text-[13px] text-(--muted-text) min-[768px]:hidden">
                 Didn&apos;t get it?{" "}
-                <button type="button" className="au-resend font-semibold text-(--beeliv-purple)" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
-                  Change details or send a new code
+                <button type="button" className="font-semibold text-(--beeliv-purple) no-underline tabular-nums disabled:text-(--muted-text)" disabled={pending || resendLeft > 0} onClick={() => { setCode(""); void attempt(true); }}>
+                  {resendLeft > 0 ? `Resend code in ${resendLeft}s` : "Resend code"}
                 </button>
               </p>
             </div>
@@ -664,6 +688,15 @@ function AcceptForm({
             pending={pending}
             blocked={limit !== null || !canSubmitAgain(flow, existing) || (!!codeSentTo && code.length !== 6)}
           />
+
+          {codeStep ? (
+            <p className="-mt-1 text-center text-[13px] text-(--muted-text) min-[768px]:hidden">
+              Entered something wrong?{" "}
+              <button type="button" className="font-semibold text-(--beeliv-purple) no-underline" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
+                Edit your details
+              </button>
+            </p>
+          ) : null}
 
           <AuthFoot
             lead={existing ? "Not your account? " : "Already have an account? "}
