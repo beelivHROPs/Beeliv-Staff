@@ -24,6 +24,9 @@ const interHeading = localFont({ src: [{ path: "./fonts/noto-sans-latin.woff2", 
 // Desktop (768px and up) keeps the original pair: Newsreader headings + Karla body (see globals.css).
 const desktopSerif = localFont({ src: [{ path: "./fonts/newsreader-latin.woff2", weight: "200 800", style: "normal" }], variable: "--font-serif-d", display: "swap", adjustFontFallback: "Times New Roman" });
 const desktopSans = localFont({ src: [{ path: "./fonts/karla-latin.woff2", weight: "200 800", style: "normal" }], variable: "--font-sans-d", display: "swap", adjustFontFallback: "Arial" });
+// Phone sign-in and setup (lead 2026-12-22): the same pair as Admin phones, Lora titles and Karla text.
+const phoneSerif = localFont({ src: [{ path: "./fonts/lora-latin.woff2", weight: "400 700", style: "normal" }], variable: "--font-phone-serif", display: "swap", adjustFontFallback: "Times New Roman" });
+const phoneSans = localFont({ src: [{ path: "./fonts/karla-latin.woff2", weight: "200 800", style: "normal" }], variable: "--font-phone-sans", display: "swap", adjustFontFallback: "Arial" });
 const karlaBody = localFont({ src: [{ path: "./fonts/inter-latin.woff2", weight: "100 900", style: "normal" }], variable: "--font-sans", display: "swap", adjustFontFallback: "Arial" });
 
 // Non-production environments (local, staging) are never indexed; production keeps the default behaviour.
@@ -62,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${interHeading.variable} ${karlaBody.variable} ${desktopSerif.variable} ${desktopSans.variable} h-full antialiased`}
+      className={`${interHeading.variable} ${karlaBody.variable} ${desktopSerif.variable} ${desktopSans.variable} ${phoneSerif.variable} ${phoneSans.variable} h-full antialiased`}
       // The head script may add theme flags before React loads.
       suppressHydrationWarning
     >

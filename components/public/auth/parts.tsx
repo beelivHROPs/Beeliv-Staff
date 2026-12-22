@@ -23,23 +23,45 @@ export function AuthHeading({
   sub,
   headingRef,
   delay = 0.15,
+  phone,
 }: {
   lead: string;
   accent: string;
   sub: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
   delay?: number;
+  /** Optional wording for phones (under 768px). Desktop keeps lead/accent/sub. One h1 either way. */
+  phone?: { lead: string; accent: string; sub: ReactNode };
 }) {
+  const line = (l: string, a: string) => (
+    <>
+      <T>{l.trimEnd()}</T>{" "}
+      <span className="ps-hl-b">
+        <T>{a}</T>
+      </span>
+    </>
+  );
   return (
     <Reveal when="mount" delay={delay} className="flex flex-col gap-2">
       <h1 ref={headingRef} tabIndex={-1} className="ps-serif [--fs-d:48] outline-none">
-        <T>{lead.trimEnd()}</T>{" "}
-        <span className="ps-hl-b">
-          <T>{accent}</T>
-        </span>
+        {phone ? (
+          <>
+            <span className="max-[767px]:hidden">{line(lead, accent)}</span>
+            <span className="min-[768px]:hidden">{line(phone.lead, phone.accent)}</span>
+          </>
+        ) : (
+          line(lead, accent)
+        )}
       </h1>
       <p className="text-[17px] leading-[1.55] text-(--muted-text)">
-        <T>{sub}</T>
+        {phone ? (
+          <>
+            <span className="max-[767px]:hidden"><T>{sub}</T></span>
+            <span className="min-[768px]:hidden"><T>{phone.sub}</T></span>
+          </>
+        ) : (
+          <T>{sub}</T>
+        )}
       </p>
     </Reveal>
   );
@@ -58,18 +80,23 @@ export function IconTile({
   children,
   delay = 0.1,
   slot,
+  phoneHide = false,
 }: {
   children: ReactNode;
   delay?: number;
   slot?: IllustrationKey;
+  /** Hide on phones (under 768px): the approved phone sheet has no tile on this screen. */
+  phoneHide?: boolean;
 }) {
   const cfg = slot ? IMAGE_SLOTS[slot] : null;
   const art = cfg?.src ?? null;
   return (
     <motion.div
       data-ps-reveal
+      data-art={art ? "" : undefined}
+      data-phone-hide={phoneHide ? "" : undefined}
       className={cn(
-        "flex items-center justify-center text-(--beeliv-purple)",
+        "au-tile flex items-center justify-center text-(--beeliv-purple)",
         art
           ? "relative h-24 w-24 wf-d:h-14 wf-d:w-14 wf-d:rounded-[18px] wf-d:bg-[rgba(91,8,123,.08)]"
           : "h-14 w-14 rounded-[18px] bg-[rgba(91,8,123,.08)]",
@@ -96,18 +123,28 @@ export function AuthFoot({
   href,
   label,
   delay,
+  phoneLabel,
 }: {
   lead: string;
   href: string;
   label: string;
   delay: number;
+  /** Optional link wording for phones (under 768px). */
+  phoneLabel?: string;
 }) {
   return (
     <Reveal when="mount" delay={delay} y={12} className="mt-auto">
       <p className="au-foot mt-0">
         <T>{lead.trimEnd()}</T>{" "}
         <Link href={href}>
-          <T>{label}</T>
+          {phoneLabel ? (
+            <>
+              <span className="max-[767px]:hidden"><T>{label}</T></span>
+              <span className="min-[768px]:hidden"><T>{phoneLabel}</T></span>
+            </>
+          ) : (
+            <T>{label}</T>
+          )}
         </Link>
       </p>
     </Reveal>

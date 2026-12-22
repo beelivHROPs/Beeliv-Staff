@@ -482,8 +482,11 @@ export function SubmitButton({
   pending,
   blocked = false,
   icon,
+  phoneLabel,
 }: {
   label: string;
+  /** Optional wording for phones (under 768px); desktop keeps `label`. */
+  phoneLabel?: string;
   pendingLabel: string;
   pending: boolean;
   /** Not allowed to submit right now (e.g. rate limited). The form's onSubmit must also refuse. */
@@ -504,7 +507,18 @@ export function SubmitButton({
       transition={{ duration: 0.25, ease: EASE }}
     >
       {pending || icon ? <span className="au-disc" aria-hidden="true">{pending ? <SpinnerIcon /> : icon}</span> : null}
-      <span className="au-btn-label">{pending ? pendingLabel : <T>{label.replace(/\s*→$/, "")}</T>}</span>
+      <span className="au-btn-label">
+        {pending ? (
+          pendingLabel
+        ) : phoneLabel ? (
+          <>
+            <span className="max-[767px]:hidden"><T>{label.replace(/\s*→$/, "")}</T></span>
+            <span className="min-[768px]:hidden"><T>{phoneLabel}</T></span>
+          </>
+        ) : (
+          <T>{label.replace(/\s*→$/, "")}</T>
+        )}
+      </span>
       <span className="au-disc" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12h14M13 6l6 6-6 6" />
