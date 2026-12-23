@@ -48,6 +48,42 @@ function Sheet({ state, onClose }: { state: NonNullable<SheetState>; onClose: ()
     setCopied((await copyText(payload.url)) ? "yes" : "failed");
   }
 
+  // Phones: the app sheet standard (Admin PaSheet / Talent sheets): dim backdrop, 24px top corners, grab handle,
+  // 18px title + round close, the job line, round share targets, and a full-width Copy link button pinned at the bottom.
+  if (!desktop)
+    return createPortal(
+      <div className="fixed inset-0 z-[150] flex flex-col justify-end font-[family-name:var(--font-phone-sans),Karla,system-ui,sans-serif]" data-share-sheet>
+        <div className="absolute inset-0 bg-[rgba(25,12,20,.45)]" onClick={onClose} aria-hidden="true" />
+        <div ref={ref} role="dialog" aria-modal="true" aria-label="Share this job" tabIndex={-1} className="relative flex max-h-[85dvh] flex-col rounded-t-[24px] bg-white px-4 pt-2.5 pb-[calc(26px+env(safe-area-inset-bottom,0px))] outline-none">
+          <span className="mb-2 h-[5px] w-10 flex-none self-center rounded-[3px] bg-[#d9d2dc]" aria-hidden="true" />
+          <div className="mb-1 flex items-center gap-3">
+            <b className="flex-1 text-[18px] text-[#1f1a20]">Share this job</b>
+            <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 flex-none place-items-center rounded-full bg-white text-[#1f1a20] shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)]">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+          <p className="m-0 mb-4 truncate text-[14px] text-[#625a64]">{payload.title}</p>
+          <div className="grid grid-cols-4 gap-y-4">
+            {targets.map((t) => (
+              <a key={t.id} href={t.href} aria-label={t.id === "email" || t.id === "sms" ? `Share by ${t.label}` : `Share on ${t.label}`} {...(t.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} onClick={onClose} className="flex flex-col items-center gap-1.5 text-center text-[12.5px] font-semibold text-[#4a434c] no-underline">
+                <span className="grid size-[52px] place-items-center rounded-full bg-[#f6eefa] text-[#5b087b]" aria-hidden="true">{SHARE_ICONS[t.id]}</span>
+                {t.label}
+              </a>
+            ))}
+          </div>
+          <button type="button" onClick={() => void copy()} className="mt-5 flex h-12 w-full flex-none items-center justify-center gap-2 rounded-3xl bg-[#5b087b] text-[15px] font-bold text-white shadow-[0_10px_22px_-12px_#35044a]">
+            {copied === "yes" ? SHARE_ICONS.check : SHARE_ICONS.copy}
+            {copied === "yes" ? "Link copied" : "Copy link"}
+          </button>
+          <p className="sr-only" role="status" aria-live="polite">{copied === "yes" ? "Link copied" : ""}</p>
+          {copied === "failed" ? (
+            <input readOnly value={payload.url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to copy" className="mt-3 h-12 w-full rounded-xl border border-[#e6e0ea] bg-white px-3 text-[14px] text-[#1f1a20]" />
+          ) : null}
+        </div>
+      </div>,
+      document.body,
+    );
+
   return createPortal(
     <div className="fixed inset-0 z-[150]" data-share-sheet>
       <div className={`absolute inset-0 ${desktop ? "bg-transparent" : "bg-[rgba(17,17,27,0.4)]"}`} onClick={onClose} aria-hidden="true" />

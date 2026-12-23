@@ -43,6 +43,7 @@ export const PtIcon = {
   award: (s = 18) => svg(<><circle cx="12" cy="9" r="6" /><path d="M8.5 14L7 22l5-3 5 3-1.5-8" /></>, s),
   video: (s = 18) => svg(<><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3" /></>, s),
   arrow: (s = 18) => svg(<path d="M5 12h14M13 6l6 6-6 6" />, s),
+  chev: (s = 18) => svg(<path d="M9 6l6 6-6 6" />, s),
   star: (s = 18) => svg(<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />, s),
 };
 

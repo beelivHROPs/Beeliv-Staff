@@ -19,12 +19,11 @@ import { formatDueLabel } from "@/lib/applicant/time";
 import { useInterviewRequests } from "@/lib/bridge/interview-requests";
 import { interviewView } from "@/lib/applicant/interview-state";
 import { setupDone, SETUP_TOTAL, STAFF_HUB_HOST, STAFF_HUB_URL, useStaffHubSetup } from "@/lib/applicant/staff-access";
-import { applicationStatus } from "@/components/applicant/applications/shared";
+import { applicationStatus, isTerminal } from "@/components/applicant/applications/shared";
+import { AppRow } from "./PtApplications";
 import { interviewSentence, nextStepLine } from "@/components/applicant/applications/next-step";
 import { toggleSaveWithToast } from "@/components/applicant/jobs/SaveJobButton";
 import { PtAvatar, PtBell, PtChip, PtIcon, PtSectionHead, useGreeting } from "./kit";
-
-const CHIPS = ["Chef", "Waiter", "Bar", "Front desk", "Housekeeping"];
 
 export type Step = { eyebrow: string; title: string; sub: ReactNode; cta: string; href: string; icon: ReactNode; external?: boolean; progress?: { done: number; total: number; label?: string } };
 
@@ -41,6 +40,9 @@ export function PtHome({ jobs }: { jobs: Job[] }) {
   const openJobs = jobs.filter((j) => !j.closed);
   const fresh = openJobs.filter((j) => j.daysAgo <= 7).length;
   const roles = openJobs.slice(0, 4);
+  // Quick chips: the departments of the roles that are open now (nothing fixed).
+  const chips = [...new Set(openJobs.map((j) => j.department).filter(Boolean))].slice(0, 6) as string[];
+  const mine = applications.filter((a) => !isTerminal(a)).slice(0, 3);
 
   return (
     <div className="pt">
@@ -55,7 +57,7 @@ export function PtHome({ jobs }: { jobs: Job[] }) {
       </header>
 
       <div className="pt-body">
-        <Hero open={openJobs.length} fresh={fresh} />
+        <Hero open={openJobs.length} fresh={fresh} chips={chips} />
 
         <NextStepCard step={step} />
 
@@ -76,12 +78,21 @@ export function PtHome({ jobs }: { jobs: Job[] }) {
           )}
         </section>
 
+        {mine.length ? (
+          <section className="flex flex-col gap-1.5" aria-label="Your applications">
+            <PtSectionHead title="Your applications" href="/applicant/applications" link="See all" />
+            <div className="pt-card overflow-hidden">
+              {mine.map((a) => <AppRow key={a.id} a={a} interviews={interviews} documents={store.documents} />)}
+            </div>
+          </section>
+        ) : null}
       </div>
     </div>
   );
 }
 
-function Hero({ open, fresh }: { open: number; fresh: number }) {
+/** Sheet PT_AHome hero, without its picture (lead 2026-12-23): caps label, serif-weight headline, open roles, search, quick chips. */
+function Hero({ open, fresh, chips }: { open: number; fresh: number; chips: string[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const submit = (e: FormEvent) => {
@@ -89,21 +100,28 @@ function Hero({ open, fresh }: { open: number; fresh: number }) {
     router.push(q.trim() ? `/applicant/jobs?q=${encodeURIComponent(q.trim())}` : "/applicant/jobs");
   };
   return (
-    <section aria-label="Find a role" className="relative">
-      <span className="relative flex items-center gap-1.5 text-[13.5px] font-bold text-(--pt-ink-2)">
+    <section aria-label="Find a role" className="relative overflow-hidden rounded-[28px] bg-[#efe3f6] px-5 pt-[22px] pb-5">
+      <span aria-hidden="true" className="absolute -top-[70px] -right-[60px] size-[230px] rounded-full bg-white/50" />
+      <span className="relative block">
+        <span className="text-[11.5px] font-extrabold tracking-[.08em] text-[#8a6a2a] uppercase">Beeliv Jobs</span>
+        <b className="pt-serif mt-2 block text-[26px] leading-[1.15] text-(--pt-ink)">Find your next <span className="text-(--pt-violet)">hospitality</span> role</b>
+      </span>
+      <span className="relative mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-[#4a434c]">
         <span className={`size-2 rounded-full ${open ? "bg-[#1d9b55] shadow-[0_0_0_3px_rgba(29,155,85,.18)]" : "bg-[#8a8494]"}`} aria-hidden="true" />
         {open ? `${open} open ${open === 1 ? "role" : "roles"}${fresh ? ` · ${fresh} new this week` : ""}` : "No open roles right now"}
       </span>
-      <form role="search" onSubmit={submit} className="relative mt-3 flex h-12 items-center gap-2.5 rounded-[24px] bg-white pr-2 pl-4 text-(--pt-soft) shadow-[0_10px_24px_-12px_rgba(42,11,71,.35)]">
+      <form role="search" onSubmit={submit} className="relative mt-4 flex h-14 items-center gap-2.5 rounded-[28px] bg-white pr-2 pl-4 text-[#7a7280] shadow-[0_10px_24px_-12px_rgba(42,11,71,.35)]">
         {PtIcon.search(19)}
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search roles or places" placeholder="Search roles or places" enterKeyHint="search" autoComplete="off" className="min-w-0 flex-1 border-0 bg-transparent text-base text-(--pt-ink) outline-none placeholder:text-(--pt-soft)" />
-        <button type="submit" aria-label="Search" className="flex size-9 flex-none items-center justify-center rounded-full bg-(--pt-violet) text-white">{PtIcon.search(18)}</button>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search roles or places" placeholder="Search roles or places" enterKeyHint="search" autoComplete="off" className="min-w-0 flex-1 border-0 bg-transparent text-base text-(--pt-ink) outline-none placeholder:text-[#7a7280]" />
+        <button type="submit" aria-label="Search" className="flex size-10 flex-none items-center justify-center rounded-full bg-(--pt-violet) text-white">{PtIcon.search(18)}</button>
       </form>
-      <span className="relative mt-3 -mr-4 flex gap-2 overflow-x-auto pr-4 [scrollbar-width:none]">
-        {CHIPS.map((c) => (
-          <Link key={c} href={`/applicant/jobs?q=${encodeURIComponent(c)}`} className="flex h-9 flex-none items-center rounded-[18px] border border-[#e6e0ea] bg-white px-[15px] text-[14px] font-bold text-[#3f3a48]!">{c}</Link>
-        ))}
-      </span>
+      {chips.length ? (
+        <span className="relative mt-3 -mr-5 flex gap-2 overflow-x-auto pr-5 [scrollbar-width:none]">
+          {chips.map((c) => (
+            <Link key={c} href={`/applicant/jobs?q=${encodeURIComponent(c)}`} className="flex h-[38px] flex-none items-center rounded-[19px] bg-white/75 px-[15px] text-[14px] font-bold text-[#3f3a48]!">{c}</Link>
+          ))}
+        </span>
+      ) : null}
     </section>
   );
 }

@@ -29,6 +29,7 @@ const SHORT: Record<string, string> = {
   "Under review": "In review",
   "Under verification": "Checking",
   "Not selected": "Closed",
+  "Selection/Approval": "Approval",
 };
 
 export function ptStatus(a: Application, interviews: Interview[]): { word: string; tone: PtTone } {
@@ -59,7 +60,7 @@ export function PtApplications() {
         ) : null}
         {list.length > 0 ? (
           <div className="pt-card overflow-hidden">
-            {list.map((a) => <Row key={a.id} a={a} interviews={store.interviews} documents={store.documents} />)}
+            {list.map((a) => <AppRow key={a.id} a={a} interviews={store.interviews} documents={store.documents} />)}
           </div>
         ) : (
           <div className="pt-card flex flex-col items-center gap-3 px-5 py-7 text-center">
@@ -73,7 +74,7 @@ export function PtApplications() {
   );
 }
 
-function Row({ a, interviews, documents }: { a: Application; interviews: Interview[]; documents: ApplicantDocument[] }) {
+export function AppRow({ a, interviews, documents }: { a: Application; interviews: Interview[]; documents: ApplicantDocument[] }) {
   const { word, tone } = ptStatus(a, interviews);
   const href = a.lifecycle === "draft" ? (a.vacancyId ? `/applicant/apply?job=${a.vacancyId}` : "/applicant/apply") : `/applicant/applications/${a.id}`;
   const line = nextStepLine(a, interviews, documents);
