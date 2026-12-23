@@ -17,6 +17,6 @@ export default async function ApplicantApplicationDetailPage({ params }: { param
     try { jobs = await liveApplicantJobs(); } catch { jobs = []; }
   } else if (sampleDataOn()) jobs = await getApplicantJobs();
   const photos: Record<string, RolePhoto> = {};
-  for (const j of jobs) photos[j.id] = { image: j.image, department: j.department };
+  for (const j of jobs) photos[j.id] = { image: j.image, department: j.department, process: j.recruitmentProcess };
   return <ApplicationDetailBody applicationId={id} photos={photos} />;
 }

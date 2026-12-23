@@ -28,6 +28,8 @@ export type ApplicantJob = Omit<Job, "image" | "postedDaysAgo" | "state" | "clos
   /** Card line: "Closes 30 Oct 2026", "Closed 2 days ago". */
   closes: string;
   match: Match | null;
+  /** Live jobs: this job's own recruitment steps, in the tracker's stage names. Sample jobs leave it out. */
+  recruitmentProcess?: string[];
   /** Computed from the close date (lib/jobs/status.ts), never hand-set. */
   state: JobState;
   /** Applications no longer accepted (closed or filled). */
