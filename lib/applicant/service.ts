@@ -126,13 +126,19 @@ function upsert(app: Application) {
   setState({ ...state, applications: exists ? state.applications.map((a) => (a.id === app.id ? app : a)) : [app, ...state.applications] });
 }
 
+/** Live: applications whose sent answers have been read (the list carries none). */
+const answersRead = new Set<string>();
+
 async function refreshLiveApplications(): Promise<void> {
   if (!live?.applicationsOn) return;
   const r = await liveApi.listMine(1, 50);
   if (!r.ok) return;
   const blank = blankForm(state.profile);
   const submitted = r.value.items.map((d) => {
-    const x = liveApi.fromApplicationDto(d, state.profile.id, blank);
+    const fresh = liveApi.fromApplicationDto(d, state.profile.id, blank);
+    // The list carries no answers: keep the ones already read for this application (getApplication).
+    const had = answersRead.has(fresh.id) ? state.applications.find((a) => a.id === fresh.id) : undefined;
+    const x = had ? { ...fresh, form: had.form } : fresh;
     return x.lifecycle === "submitted" && x.stage === 3
       ? { ...x, next: { label: "Complete your documentation", detail: "Check your documents, accept the terms and sign.", ctaLabel: "Open documentation", href: `/applicant/applications/${x.id}/documentation`, tone: "warn" as const } }
       : x;
@@ -577,8 +583,6 @@ export async function listApplications(): Promise<Application[]> {
   return state.applications;
 }
 
-/** Live: applications whose sent answers have been read (the list carries none). */
-const answersRead = new Set<string>();
 
 export async function getApplication(id: string): Promise<Application | null> {
   const local = state.applications.find((a) => a.id === id) ?? null;

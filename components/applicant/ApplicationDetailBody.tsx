@@ -29,7 +29,7 @@ import {
   Users,
   Video,
 } from "@/components/applicant/icons";
-import { useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
+import { getApplication, useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
 import { questionsForJob, testFormIdForJob } from "@/lib/journeys/applicant";
 import { useDraft } from "@/components/applicant/tests/taker";
 import { answeredCount, readScreeningAnswers } from "@/lib/applicant/screening";
@@ -77,6 +77,11 @@ export function ApplicationDetailBody({ applicationId, photos = {} }: { applicat
   const testId = a && !live ? testFormIdForJob({ id: a.vacancyId, role: a.role }) : undefined;
   const testDraft = useDraft(`${store.profile.id}:apply-${a?.vacancyId ?? ""}`, testId ?? "none").draft;
   const testStatus = testDraft.submittedAt ? "Submitted" : "Not started";
+
+  // Live: read this application once, which brings the answers that were sent (the list carries none).
+  useEffect(() => {
+    void getApplication(applicationId);
+  }, [applicationId]);
 
   // A draft has no tracker/activity to show — it belongs in the apply flow.
   useEffect(() => {
