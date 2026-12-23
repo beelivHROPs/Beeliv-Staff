@@ -40,6 +40,8 @@ import { CompanyLogo } from "./primitives";
 import { CareerDocuments, CareerHighlights, CompletionCard, CoverHeader, DESK_CARD_TITLE, LatestExperience, SectionNav, SkillPills } from "./profile-parts";
 import { IconTile, SectionCard } from "./SectionCard";
 import { PhoneProfileHeader } from "./profile/PhoneProfileHeader";
+import { PtProfile } from "@/components/talent-phone/PtProfile";
+import { useIsPhone } from "@/components/talent-phone/kit";
 
 /** Wireframe SK_I: skill category -> department glyph. */
 const SKILL_ICON: Record<string, LucideIcon> = {
@@ -91,8 +93,11 @@ export function ProfileBody() {
   // Desktop: the section bar switches the content (no scrolling); Edit profile opens a pop-up page.
   const [dtab, setDtab] = useState<string>("p-summary");
   const [editOpen, setEditOpen] = useState(false);
+  const phone = useIsPhone();
 
   const skillEntries = Object.entries(profile.skills).filter(([, s]) => s.length);
+  // Phones get the Stage 3 page (design sheet PT_AProfile); desktop below is unchanged.
+  if (phone) return <PtProfile />;
 
   function open(id: string) {
     setEditing(id);
@@ -490,14 +495,14 @@ function AddPrompt({ text, label, onClick }: { text: string; label: string; onCl
   );
 }
 
-function FormButtons({ onCancel, floating }: { onCancel: () => void; floating?: boolean }) {
+function FormButtons({ onCancel, floating, saveLabel = "Save" }: { onCancel: () => void; floating?: boolean; saveLabel?: string }) {
   if (floating) {
     // Phone edit page: one full-width Save floating above the bottom edge (the back arrow is the way out).
     return (
       <div className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 rounded-[20px] border border-(--ap-line) bg-white p-2.5 shadow-[0_12px_32px_rgba(37,0,68,.22)]">
         <button type="submit" className="ap-btn ap-btn-p ap-btn-hero w-full">
           <Check className="size-4" strokeWidth={2} aria-hidden="true" />
-          Save
+          {saveLabel}
         </button>
       </div>
     );
@@ -535,10 +540,13 @@ export function FieldsForm({
   note,
   narrow,
   floatingSave,
+  saveLabel,
   onCancel,
   onSave,
 }: {
   fields: FieldDef[];
+  /** Floating Save only: its text (default "Save"). */
+  saveLabel?: string;
   note?: string;
   narrow?: boolean;
   floatingSave?: boolean;
@@ -610,14 +618,14 @@ export function FieldsForm({
         ))}
       </div>
       {note ? <p className="mt-3 text-[13px] text-(--ap-muted)">{note}</p> : null}
-      <FormButtons onCancel={onCancel} floating={floatingSave} />
+      <FormButtons onCancel={onCancel} floating={floatingSave} saveLabel={saveLabel} />
     </form>
   );
 }
 
 const SUMMARY_MAX = 600;
 
-function SummaryForm({ value, onCancel, onSave }: { value: string; onCancel: () => void; onSave: (v: string) => void }) {
+export function SummaryForm({ value, onCancel, onSave }: { value: string; onCancel: () => void; onSave: (v: string) => void }) {
   const [text, setText] = useState(value);
   const [tried, setTried] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -851,7 +859,7 @@ function RoleForm({
   );
 }
 
-function SkillsForm({ value, onCancel, onSave }: { value: Record<string, string[]>; onCancel: () => void; onSave: (v: Record<string, string[]>) => void }) {
+export function SkillsForm({ value, onCancel, onSave }: { value: Record<string, string[]>; onCancel: () => void; onSave: (v: Record<string, string[]>) => void }) {
   const [sel, setSel] = useState<Record<string, string[]>>(() => ({ ...value }));
   const toggle = (cat: string, s: string) => {
     const cur = sel[cat] ?? [];
@@ -893,7 +901,7 @@ function SkillsForm({ value, onCancel, onSave }: { value: Record<string, string[
   );
 }
 
-function Certifications({
+export function Certifications({
   items,
   adding,
   onStartAdd,
@@ -991,7 +999,7 @@ function Certifications({
   );
 }
 
-function PrefsForm({ profile, onCancel, onSave }: { profile: ApplicantProfile; onCancel: () => void; onSave: (v: Partial<ApplicantProfile>) => void }) {
+export function PrefsForm({ profile, onCancel, onSave }: { profile: ApplicantProfile; onCancel: () => void; onSave: (v: Partial<ApplicantProfile>) => void }) {
   const [locs, setLocs] = useState(profile.preferredLocations.join(", "));
   const [availability, setAvailability] = useState(profile.availability);
   const [shifts, setShifts] = useState(profile.willingShifts);

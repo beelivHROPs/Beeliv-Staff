@@ -6,16 +6,13 @@
  * the job-alert card; the role cards from Home. Search, filters, saved and alerts reuse the existing logic
  * (components/applicant/jobs/*), so nothing the desktop page can do is lost. Desktop never renders this.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { useApplicantStore } from "@/lib/applicant/service";
 import { useSavedJobs } from "@/lib/applicant/saved";
-import { FilterBody } from "@/components/applicant/jobs/FilterBody";
-import { FiltersSheet } from "@/components/applicant/jobs/FiltersSheet";
-import { JobAlertSheet } from "@/components/applicant/jobs/JobAlertSheet";
-import { JobAlertCard } from "@/components/applicant/jobs/JobAlertCard";
+import { PtAlertSheet, PtFiltersSheet } from "./PtSheets";
 import { useJobAlert } from "@/components/applicant/jobs/alert-store";
-import { EMPTY_FILTERS, LIST_SEARCH_KEY, activeFilterCount, alertCriteria, applyFilters, filtersToSearch, type JobFilters, type ListKey } from "@/components/applicant/jobs/filters";
+import { EMPTY_FILTERS, LIST_SEARCH_KEY, activeFilterCount, alertCriteria, applyFilters, filtersToSearch, type JobFilters } from "@/components/applicant/jobs/filters";
 import { RoleCard } from "./PtHome";
 import { PtBell, PtIcon } from "./kit";
 
@@ -31,9 +28,6 @@ export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; in
   const [savedView, setSavedView] = useState(initialSaved);
   const [sheet, setSheet] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [shell, setShell] = useState<HTMLElement | null>(null);
-  useEffect(() => setShell(rootRef.current?.closest<HTMLElement>(".applicant-shell") ?? null), []);
 
   // Same URL + "back to the list" memory as the desktop page.
   useEffect(() => {
@@ -47,12 +41,11 @@ export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; in
   const list = useMemo(() => (savedView ? all.filter((j) => savedIds.includes(j.id)) : all), [all, savedView, savedIds]);
   const openCount = jobs.filter((j) => !j.closed).length;
   const nf = activeFilterCount(filters);
-  const toggle = (key: ListKey, value: string) => setFilters((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value] }));
   const applied = (j: Job) => store.applications.some((a) => a.vacancyId === j.id && a.lifecycle !== "draft");
   const ctx = { criteria: alertCriteria(filters), matchCount: all.length, newThisWeek: all.filter((j) => j.daysAgo < 7).length };
 
   return (
-    <div className="pt" ref={rootRef}>
+    <div className="pt">
       <header className="pt-top">
         <div className="min-w-0 flex-1">
           <h1 className="pt-h1">Find jobs</h1>
@@ -116,12 +109,8 @@ export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; in
         )}
       </div>
 
-      <FiltersSheet open={sheet} onOpenChange={setSheet} container={shell} onReset={() => setFilters((f) => ({ ...EMPTY_FILTERS, q: f.q, sort: f.sort }))} resultCount={list.length}>
-        <FilterBody filters={filters} idPrefix="pf" onLocation={(loc) => setFilters((f) => ({ ...f, loc }))} onPosted={(posted) => setFilters((f) => ({ ...f, posted }))} onToggle={toggle} />
-      </FiltersSheet>
-      <JobAlertSheet open={alertOpen} onOpenChange={setAlertOpen} container={shell}>
-        <JobAlertCard criteria={ctx.criteria} matchCount={ctx.matchCount} newThisWeek={ctx.newThisWeek} />
-      </JobAlertSheet>
+      <PtFiltersSheet open={sheet} onClose={() => setSheet(false)} filters={filters} setFilters={setFilters} onReset={() => setFilters((f) => ({ ...EMPTY_FILTERS, q: f.q, sort: f.sort }))} resultCount={list.length} />
+      <PtAlertSheet open={alertOpen} onClose={() => setAlertOpen(false)} criteria={ctx.criteria} matchCount={ctx.matchCount} />
     </div>
   );
 }

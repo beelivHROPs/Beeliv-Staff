@@ -3,12 +3,17 @@
 import { Bookmark, Share } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
 import { toggleSavedJob, useSavedJobs } from "@/lib/applicant/saved";
-import { shareOrOpenSheet } from "@/lib/share/share-link";
+import { shareOrOpenSheet, shareSheetStore, shareableUrl } from "@/lib/share/share-link";
 import { jobShareText } from "@/lib/share/share-urls";
 
-/** Share a job: the browser's own share sheet where there is one, otherwise the in-app ShareSheet. */
+/** Share a job. Phones: always our own in-app ShareSheet (lead 2026-12-23). Desktop: unchanged (browser share, else the sheet). */
 export function shareJob(role: string, company: string) {
-  return shareOrOpenSheet({ title: `${role} at ${company}`, text: jobShareText(role, company) });
+  const title = `${role} at ${company}`, text = jobShareText(role, company);
+  if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+    shareSheetStore.open({ title, text, url: shareableUrl() });
+    return;
+  }
+  return shareOrOpenSheet({ title, text });
 }
 
 /** Toggle a job's saved state with the wireframe's confirmation toast. */

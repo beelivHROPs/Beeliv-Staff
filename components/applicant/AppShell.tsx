@@ -58,7 +58,7 @@ const FOCUSED_FLOW = /^\/applicant\/(apply|profile\/edit|tests\/[^/]+\/take|jobs
 const OWN_PHONE_HEADER = /^\/applicant\/(apply|jobs\/[^/]+)(\/|$)/;
 
 /** Stage 3 (lead 2026-12-23): phone pages rebuilt from the design sheet (PT_*). They draw their own top bar and fill the screen. */
-const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+)?|\/jobs(\/[^/]+)?)?$/;
+const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+)?|\/jobs(\/[^/]+)?|\/documents|\/interviews|\/profile(\/edit)?|\/more|\/notifications|\/settings|\/help)?$/;
 
 /** Pages that are not on the bottom bar still need a heading in the phone header (e.g. Staff access, Help, Settings). */
 const EXTRA_TITLES: [RegExp, string][] = [
@@ -130,10 +130,12 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
         </div>
       )}
 
-      {!FOCUSED_FLOW.test(pathname) && (phone ? <PtBottomNav pathname={pathname} moreActive={moreActive} /> : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />)}
+      {!FOCUSED_FLOW.test(pathname) && (phone ? (/^\/applicant\/(notifications|settings|help)$/.test(pathname) ? null : <PtBottomNav pathname={pathname} moreActive={moreActive} />) : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />)}
       {/* Support chat: corner button on every page except focused flows (components/shared/support-chat). */}
       {/* Phones: no floating chat button (lead 2026-12-23). */}
       {!FOCUSED_FLOW.test(pathname) && phone === false && <TalentSupportChat side="applicant" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
+      {/* Phones: the chat panel without its corner button; Help & support's "Message Beeliv" opens it. */}
+      {phone ? <TalentSupportChat side="applicant" live={live} noButton /> : null}
       <ConfirmHost />
       <PreloaderHost />
     </div>
@@ -440,7 +442,6 @@ function MobileTopbar({ unread, title, pathname }: { unread: number; title: stri
 
 /** Stage 3 phone bar (sheet ".nav.fnav"): Home, Applied, raised Search (Jobs), Alerts, More. Same counts as before. */
 function PtBottomNav({ pathname, moreActive }: { pathname: string; moreActive: boolean }) {
-  const [moreOpen, setMoreOpen] = useState(false);
   const { applications, interviews, documents } = useApplicantStore();
   const ivRequests = useInterviewRequests();
   const appliedCount = appliedAttentionCount(applications, interviews, documents, ivRequests);
@@ -453,10 +454,10 @@ function PtBottomNav({ pathname, moreActive }: { pathname: string; moreActive: b
           { key: "search", label: "Search", icon: PtIcon.search(22, 2.2), href: "/applicant/jobs", active: isNavActive(pathname, "/applicant/jobs"), center: true, ariaLabel: "Search jobs" },
           // Lead 2026-12-23: Alerts repeated the top-right bell; Profile takes its place (the bell keeps the unread dot).
           { key: "profile", label: "Profile", icon: PtIcon.user(22), href: "/applicant/profile", active: isNavActive(pathname, "/applicant/profile") },
-          { key: "more", label: "More", icon: PtIcon.menu(), onClick: () => setMoreOpen(true), active: moreActive },
+          // Stage 3: More is a page (sheet PT_AMore), not the old bottom sheet.
+          { key: "more", label: "More", icon: PtIcon.menu(), href: "/applicant/more", active: pathname === "/applicant/more" || (moreActive && !isNavActive(pathname, "/applicant/profile")) },
         ]}
       />
-      <AccountSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
     </>
   );
 }

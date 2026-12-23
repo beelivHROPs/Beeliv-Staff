@@ -18,6 +18,8 @@ import { confirmAction } from "./ConfirmDialog";
 import { FilterDropdown } from "./FilterTabs";
 import { PageHeading } from "./primitives";
 import { SectionCard } from "./SectionCard";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtSettings } from "@/components/talent-phone/PtSettings";
 
 /** Wireframe settingsPage() S[] - id, label, LU glyph. */
 const SECTIONS: [string, string, LucideIcon][] = [
@@ -100,6 +102,121 @@ export function SettingsBody() {
     return () => io.disconnect();
   }, []);
 
+  // Account actions, shared by the desktop page and the phone page (PtSettings).
+  async function onToggle(key: SettingKey) {
+    const next = toggleSetting(key);
+    if (!live || !SAVED_KEYS.includes(key)) {
+      toast.add({ title: "Saved" });
+      return;
+    }
+    // Live: saved on Beeliv's server; a failed save is undone and says so.
+    if (await saveSettings({ [key]: next })) toast.add({ title: "Saved" });
+    else {
+      setSettingValues({ [key]: !next });
+      failed("Your choice wasn't saved");
+    }
+  }
+  function onJobAlert() {
+    setJobAlert({ ...jobAlert, on: !jobAlert.on });
+    toast.add({ title: jobAlert.on ? "Job alerts turned off" : "Job alerts turned on", description: jobAlert.on ? undefined : "You can stop these at any time." });
+  }
+  function onDownload() {
+    if (!live) return preview("Data export");
+    downloadOwnData(store, { ...settings, jobAlert: { on: jobAlert.on, freq: jobAlert.freq }, paused });
+    toast.add({ title: "Your data was downloaded", description: "Uploaded files are listed by name. Download them from Documents." });
+  }
+  async function onPause() {
+    if (live && paused) {
+      setBusy(true);
+      const s = await setPaused(false);
+      setBusy(false);
+      if (s) {
+        setPausedValue(false);
+        toast.add({ title: "Your account is active again", description: "Your profile can be seen again, and job alerts you turned on start again." });
+      } else failed("Your account wasn't unpaused");
+      return;
+    }
+    if (
+      await confirmAction({
+        tone: "caution",
+        icon: Pause,
+        title: "Pause your account?",
+        description: "You can unpause at any time from Settings.",
+        points: [
+          "Your profile is hidden.",
+          "Job alerts stop.",
+          "Your applications stay open.",
+        ],
+        confirmLabel: "Pause account",
+      })
+    ) {
+      if (!live) return preview("Pausing your account");
+      setBusy(true);
+      const s = await setPaused(true);
+      setBusy(false);
+      if (s) {
+        setPausedValue(true);
+        toast.add({ title: "Your account is paused", description: "Unpause at any time from Settings." });
+      } else failed("Your account wasn't paused");
+    }
+  }
+  async function onDelete() {
+    if (
+      await confirmAction({
+        tone: "danger",
+        title: "Delete your account?",
+        description: "This can't be undone. If you might come back, pause your account instead.",
+        points: live
+          ? [
+              "You're signed out and can't sign in to this account again.",
+              "Any active applications are withdrawn.",
+              "Beeliv keeps your past applications and documents as records. Ask Beeliv if you want them removed.",
+            ]
+          : [
+              "Your profile, saved jobs and uploaded documents are removed.",
+              "Any active applications are withdrawn.",
+              "Beeliv may keep records of past applications where it's required to.",
+            ],
+        typeToConfirm: "DELETE",
+        confirmLabel: "Delete account",
+        cancelLabel: "Keep my account",
+      })
+    ) {
+      if (!live) return preview("Account deletion");
+      setBusy(true);
+      const result = await closeAccount();
+      if (result === "ok") {
+        // Clear this browser's sign-in too (else the closed session lands on "No access"), then a full page load
+        // to the login page with a plain "account closed" note, so nothing from the closed account stays on screen.
+        await signOut("talent").catch(() => null);
+        window.location.assign(`${authPaths("talent").loginPath}?closed=1`);
+        return;
+      }
+      setBusy(false);
+      if (result === "staff") toast.add({ type: "error", title: "Contact HR to close your account", description: "You also work with Beeliv as staff, so HR closes this account with you." });
+      else failed("Your account wasn't deleted");
+    }
+  }
+  const phone = useIsPhone();
+  if (phone)
+    return (
+      <PtSettings
+        settings={settings}
+        jobAlertOn={jobAlert.on}
+        email={email}
+        live={live}
+        paused={paused}
+        busy={busy}
+        onToggle={(k) => void onToggle(k)}
+        onJobAlert={onJobAlert}
+        onDownload={onDownload}
+        onPause={() => void onPause()}
+        onDelete={() => void onDelete()}
+        onPassword={() => (live ? window.location.assign(authPaths("talent").forgotPath) : preview("Password reset"))}
+        onSignOut={() => void appSignOut()}
+      />
+    );
+
   const sw = (key: SettingKey, label: string, disabled = false) => (
     <button
       type="button"
@@ -107,19 +224,7 @@ export function SettingsBody() {
       aria-checked={settings[key]}
       aria-label={label}
       disabled={disabled}
-      onClick={async () => {
-        const next = toggleSetting(key);
-        if (!live || !SAVED_KEYS.includes(key)) {
-          toast.add({ title: "Saved" });
-          return;
-        }
-        // Live: saved on Beeliv's server; a failed save is undone and says so.
-        if (await saveSettings({ [key]: next })) toast.add({ title: "Saved" });
-        else {
-          setSettingValues({ [key]: !next });
-          failed("Your choice wasn't saved");
-        }
-      }}
+      onClick={() => void onToggle(key)}
       className="ap-switch shrink-0 disabled:cursor-not-allowed disabled:opacity-45"
     />
   );
@@ -232,10 +337,7 @@ export function SettingsBody() {
                 role="switch"
                 aria-checked={jobAlert.on}
                 aria-label="Job alerts"
-                onClick={() => {
-                  setJobAlert({ ...jobAlert, on: !jobAlert.on });
-                  toast.add({ title: jobAlert.on ? "Job alerts turned off" : "Job alerts turned on", description: jobAlert.on ? undefined : "You can stop these at any time." });
-                }}
+                onClick={onJobAlert}
                 className="ap-switch shrink-0"
               />
             </Row>
@@ -254,11 +356,7 @@ export function SettingsBody() {
             <Row title="Download your data" detail="A copy of your profile, applications and documents">
               <button
                 type="button"
-                onClick={() => {
-                  if (!live) return preview("Data export");
-                  downloadOwnData(store, { ...settings, jobAlert: { on: jobAlert.on, freq: jobAlert.freq }, paused });
-                  toast.add({ title: "Your data was downloaded", description: "Uploaded files are listed by name. Download them from Documents." });
-                }}
+                onClick={onDownload}
                 className="ap-btn ap-btn-o ap-btn-sm"
               >
                 {live ? "Download" : "Request"}
@@ -283,41 +381,7 @@ export function SettingsBody() {
 
           <SectionCard id="s-manage" title="Account management" className="border-[#FCA5A5]!">
             <Row title="Pause my account" detail={paused ? "Paused: your profile is hidden and job alerts are stopped. Your applications stay open." : "Hide your profile and stop job alerts. Your applications stay open."}>
-              <button type="button" disabled={busy} onClick={async () => {
-                  if (live && paused) {
-                    setBusy(true);
-                    const s = await setPaused(false);
-                    setBusy(false);
-                    if (s) {
-                      setPausedValue(false);
-                      toast.add({ title: "Your account is active again", description: "Your profile can be seen again, and job alerts you turned on start again." });
-                    } else failed("Your account wasn't unpaused");
-                    return;
-                  }
-                  if (
-                    await confirmAction({
-                      tone: "caution",
-                      icon: Pause,
-                      title: "Pause your account?",
-                      description: "You can unpause at any time from Settings.",
-                      points: [
-                        "Your profile is hidden.",
-                        "Job alerts stop.",
-                        "Your applications stay open.",
-                      ],
-                      confirmLabel: "Pause account",
-                    })
-                  ) {
-                    if (!live) return preview("Pausing your account");
-                    setBusy(true);
-                    const s = await setPaused(true);
-                    setBusy(false);
-                    if (s) {
-                      setPausedValue(true);
-                      toast.add({ title: "Your account is paused", description: "Unpause at any time from Settings." });
-                    } else failed("Your account wasn't paused");
-                  }
-                }} className="ap-btn ap-btn-o ap-btn-sm">
+              <button type="button" disabled={busy} onClick={() => void onPause()} className="ap-btn ap-btn-o ap-btn-sm">
                 {paused ? "Unpause" : "Pause"}
               </button>
             </Row>
@@ -325,43 +389,7 @@ export function SettingsBody() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={async () => {
-                  if (
-                    await confirmAction({
-                      tone: "danger",
-                      title: "Delete your account?",
-                      description: "This can't be undone. If you might come back, pause your account instead.",
-                      points: live
-                        ? [
-                            "You're signed out and can't sign in to this account again.",
-                            "Any active applications are withdrawn.",
-                            "Beeliv keeps your past applications and documents as records. Ask Beeliv if you want them removed.",
-                          ]
-                        : [
-                            "Your profile, saved jobs and uploaded documents are removed.",
-                            "Any active applications are withdrawn.",
-                            "Beeliv may keep records of past applications where it's required to.",
-                          ],
-                      typeToConfirm: "DELETE",
-                      confirmLabel: "Delete account",
-                      cancelLabel: "Keep my account",
-                    })
-                  ) {
-                    if (!live) return preview("Account deletion");
-                    setBusy(true);
-                    const result = await closeAccount();
-                    if (result === "ok") {
-                      // Clear this browser's sign-in too (else the closed session lands on "No access"), then a full page load
-                      // to the login page with a plain "account closed" note, so nothing from the closed account stays on screen.
-                      await signOut("talent").catch(() => null);
-                      window.location.assign(`${authPaths("talent").loginPath}?closed=1`);
-                      return;
-                    }
-                    setBusy(false);
-                    if (result === "staff") toast.add({ type: "error", title: "Contact HR to close your account", description: "You also work with Beeliv as staff, so HR closes this account with you." });
-                    else failed("Your account wasn't deleted");
-                  }
-                }}
+                onClick={() => void onDelete()}
                 className="ap-btn ap-btn-sm border-[#FCA5A5] bg-white text-[#DC2626] hover:bg-[#FEE2E2]"
               >
                 Delete

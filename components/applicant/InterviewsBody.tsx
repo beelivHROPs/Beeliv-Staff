@@ -43,6 +43,8 @@ import { MessageHrSheet } from "./interviews/MessageHrSheet";
 import { PrepList, PrepSheet } from "./interviews/PrepSheet";
 import { fmtDay, ScreenHeading } from "./applications/shared";
 import { Reveal } from "./motion";
+import { PtInterviews } from "@/components/talent-phone/PtInterviews";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { listPublishedFor } from "@/lib/forms/participant-store";
 import { useParticipantForms } from "@/lib/forms/participant-live";
 import { hasSent, sentVersion, subscribeOutbox } from "@/lib/forms/participant-outbox";
@@ -70,7 +72,7 @@ export const INTERVIEW_KIND_LABEL: Record<InterviewKind, string> = {
 };
 
 /** Current time, filled in after mount (so the server and first client paint agree) and refreshed every 30 seconds. */
-function useNow(): number | null {
+export function useNow(): number | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const first = setTimeout(() => setNow(Date.now()), 0);
@@ -88,6 +90,7 @@ const QUIET_BTN = "inline-flex min-h-12 items-center justify-center gap-2 rounde
 const SURFACE = "rounded-[24px] border border-(--ap-line) bg-white shadow-(--ap-shadow)";
 
 export function InterviewsBody() {
+  const phone = useIsPhone();
   const store = useApplicantStore();
   const isLive = useIsLiveApplicant();
   const previewRequests = useInterviewRequests();
@@ -111,6 +114,8 @@ export function InterviewsBody() {
   const hero = upcoming[0] ?? null;
   const later = upcoming.slice(1);
   const heroPrep = !!hero && interviewView(hero, requests).kind !== "waiting" && !!hero.prep?.length;
+  // Phones (Stage 3, lead 2026-12-23): the design sheet PT_Interviews. Desktop and tablet unchanged.
+  if (phone) return <PtInterviews />;
 
   return (
     <div className="pb-[calc(16px+env(safe-area-inset-bottom,0px))] min-[768px]:pb-0">
@@ -673,7 +678,7 @@ function MetaRow({ icon: Icon, children }: { icon: LucideIcon; children: ReactNo
 }
 
 /** Builds a standard .ics file for the interview and downloads it (no dependency, no network). */
-function downloadIcs(v: Interview) {
+export function downloadIcs(v: Interview) {
   if (!v.scheduledAt) return;
   const start = new Date(v.scheduledAt);
   const end = new Date(start.getTime() + (v.durationMinutes ?? 45) * 60_000);

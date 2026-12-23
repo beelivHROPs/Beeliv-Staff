@@ -63,7 +63,8 @@ const when = (iso: string) => {
  * The whole chat: corner button, panel and folded bar. Mount once in the app shell. `raised` lifts it above the
  * localhost prototype controls on desktop.
  */
-export function SupportChat({ adapter, raised = false, note }: { adapter: ChatAdapter; raised?: boolean; note?: string }) {
+/** `noButton`: no corner button or folded bar (Talent phones, lead 2026-12-23); the chat opens only from a page button. */
+export function SupportChat({ adapter, raised = false, note, noButton = false }: { adapter: ChatAdapter; raised?: boolean; note?: string; noButton?: boolean }) {
   const s = useSupportChat();
   const unread = totalUnread(s);
 
@@ -96,7 +97,7 @@ export function SupportChat({ adapter, raised = false, note }: { adapter: ChatAd
   const bottom = `max-[767px]:bottom-[calc(108px+env(safe-area-inset-bottom,0px))] ${raised ? "bottom-[76px]" : "bottom-6"}`;
   return (
     <>
-      {s.mode === "closed" ? (
+      {s.mode === "closed" && !noButton ? (
         <button
           type="button"
           onClick={() => supportChat.openHome()}
@@ -111,7 +112,7 @@ export function SupportChat({ adapter, raised = false, note }: { adapter: ChatAd
           ) : null}
         </button>
       ) : null}
-      {s.mode === "folded" ? <Folded unread={unread} className={bottom} /> : null}
+      {s.mode === "folded" && !noButton ? <Folded unread={unread} className={bottom} /> : null}
       <AnimatePresence>{s.mode === "open" ? <Panel key="panel" adapter={adapter} reload={load} note={note} /> : null}</AnimatePresence>
     </>
   );

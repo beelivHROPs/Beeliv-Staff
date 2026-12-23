@@ -6,6 +6,8 @@ import { toast } from "@/components/ui/toast";
 import { personaNames, useAvatarState } from "@/lib/applicant/avatar";
 import { saveProfile, useApplicantStore, useApplicantNames } from "@/lib/applicant/service";
 import { FieldsForm } from "./ProfileBody";
+import { PtProfileEdit } from "@/components/talent-phone/PtProfileEdit";
+import { useIsPhone } from "@/components/talent-phone/kit";
 
 /**
  * Phones: the pencil beside the name opens this page ("About you"), not a section further down the
@@ -18,11 +20,15 @@ export function ProfileEditBody() {
   const { profile } = useApplicantStore();
   const { gender } = useAvatarState();
   const names = useApplicantNames(gender);
+  const phone = useIsPhone();
 
   const back = () => {
     if (window.history.length > 1) router.back();
     else router.push("/applicant/profile");
   };
+
+  // Phones get the Stage 3 page (design sheet PT_AProfileEdit).
+  if (phone) return <PtProfileEdit />;
 
   return (
     <div className="pb-28">
