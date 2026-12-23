@@ -164,16 +164,16 @@ export function RoleCard({ job, applied, full = false }: { job: Job; applied: bo
         <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
           {/* The whole card opens the role: the title link stretches over it; the bookmark sits above. */}
           <Link href={href} className="text-[16.5px] leading-[1.25] font-bold after:absolute after:inset-0 after:content-['']">{job.role}</Link>
-          <span className="truncate text-[13.5px] text-(--pt-muted)">{job.company}</span>
-          <span className="flex items-center gap-1 text-[13px] text-(--pt-muted)">{PtIcon.pin()}<span className="truncate">{job.location}</span></span>
+          <span className="truncate text-[13.5px] font-semibold text-(--pt-ink)">{job.company}</span>
+          <span className="flex items-center gap-1 text-[13px] font-semibold text-(--pt-ink-2)"><span className="text-(--pt-violet)">{PtIcon.pin()}</span><span className="truncate">{job.location}</span></span>
         </span>
         <button type="button" onClick={() => toggleSaveWithToast(job.id)} aria-pressed={saved} aria-label={saved ? `Remove ${job.role} from saved jobs` : `Save ${job.role}`} className={`relative z-[1] -mt-2 -mr-2 flex size-10 flex-none items-center justify-center ${saved ? "text-(--pt-violet) [&_path]:fill-current" : "text-[#9a929c]"}`}>
           {PtIcon.save()}
         </button>
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
-        {job.pay ? <span className="inline-flex h-[26px] items-center rounded-[13px] bg-[#f6eefa] px-2.5 text-[12.5px] font-extrabold text-(--pt-violet)">{job.pay}</span> : null}
-        {job.employmentType ? <span className="inline-flex h-[26px] items-center rounded-[13px] bg-[#f3eff4] px-2.5 text-[12.5px] font-semibold text-(--pt-ink-2)">{job.employmentType}</span> : null}
+        {job.pay ? <span className="inline-flex h-[26px] items-center rounded-[13px] bg-[#bdf2cf] px-2.5 text-[12.5px] font-extrabold text-[#075c2b]">{job.pay}</span> : null}
+        {job.employmentType ? <span className="inline-flex h-[26px] items-center rounded-[13px] bg-[#efdff6] px-2.5 text-[12.5px] font-bold text-(--pt-violet)">{job.employmentType}</span> : null}
         {applied ? <PtChip tone="ok">Applied</PtChip> : null}
       </span>
       <span className="flex justify-between gap-2 border-t border-[#f0ebf1] pt-2.5 text-[12.5px] text-(--pt-soft)">

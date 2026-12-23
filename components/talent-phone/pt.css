@@ -97,15 +97,15 @@
 .pt-hero { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; flex: none; background: var(--pt-tint); color: var(--pt-plum); display: flex; align-items: center; justify-content: center; box-shadow: var(--pt-shadow-sm); }
 .pt-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Home next step = Admin phone hero (pa.css .pa-hero*), same sizes. */
-.pt-nx { border-radius: 22px; padding: 18px; color: #fff; background: var(--pt-plum); display: flex; flex-direction: column; align-items: flex-start; }
+.pt-nx { border-radius: 22px; padding: 16px 18px; color: #fff; background: var(--pt-plum); display: flex; flex-direction: column; align-items: flex-start; }
 .pt-nx-cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
-.pt-nx-title { font-size: 20px; font-weight: 700; margin-top: 6px; line-height: 1.25; }
-.pt-nx-text { margin-top: 4px; font-size: 14px; opacity: .85; }
-.pt .pt-hero-btn { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 20px; border-radius: 22px; background: #fff; color: var(--pt-plum) !important; font-weight: 700; font-size: 14px; }
+.pt-nx-title { font-size: 20px; font-weight: 700; margin-top: 4px; line-height: 1.2; width: 100%; }
+.pt-nx-text { margin-top: 3px; font-size: 14px; opacity: .85; width: 100%; }
+.pt .pt-hero-btn { margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 20px; border-radius: 22px; background: #fff; color: var(--pt-plum) !important; font-weight: 700; font-size: 14px; }
 /* Folder picture is part of the card background: large, faded, blended into the purple from the left and bottom. */
 .pt-nx { position: relative; overflow: hidden; isolation: isolate; }
 .pt-nx > :not(.pt-nx-img) { position: relative; z-index: 1; }
-.pt-nx-img { position: absolute; z-index: 0; right: -52px; top: 50%; transform: translateY(-50%); width: 176px; opacity: .4; pointer-events: none;
+.pt-nx-img { position: absolute; z-index: 0; right: -40px; top: 50%; transform: translateY(-50%); width: 150px; opacity: .4; pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent 10%, #000 75%); mask-image: linear-gradient(to right, transparent 10%, #000 75%); }
 /* Progress inside the next-step card (profile %, Staff Hub setup, documents). */
 .pt-nx-prog { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; font-size: 12px; font-weight: 700; }
@@ -138,3 +138,29 @@ div.pt-drow { cursor: default; }
 /* Choice chips in the apply flow (sheet PT_ApplyExp): 38px, 14px/700; on = filled purple with a tick. */
 .pt .pt-tog { height: 38px; padding: 0 14px; border-radius: 19px; border: 0; font-family: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #3f3a48; box-shadow: inset 0 0 0 1px #e6e0ea; cursor: pointer; }
 .pt .pt-tog[aria-pressed="true"] { background: var(--pt-violet); color: #fff; box-shadow: none; }
+
+/* Bottom sheet (Admin PaSheet values): dim, white 24px-top panel, grab, 18px title + 36px round close, 60px rows. */
+.pt.pt-sheet-wrap { position: fixed; inset: 0; z-index: 90; min-height: 0; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; }
+.pt-sheet-dim { position: absolute; inset: 0; background: rgba(25,12,20,.45); }
+.pt-sheet { position: relative; background: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; max-height: 85dvh; outline: 0; }
+.pt-sheet-grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #d9d2dc; margin-bottom: 8px; flex: none; }
+.pt-sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex: none; }
+.pt-sheet-head b { flex: 1; font-size: 18px; }
+.pt .pt-sheet-x { width: 36px; height: 36px; border-radius: 18px; border: 0; background: #fff; color: var(--pt-ink); display: grid; place-items: center; flex: none; box-shadow: var(--pt-shadow-sm); cursor: pointer; padding: 0; }
+.pt-sheet-body { overflow-y: auto; scrollbar-width: none; }
+.pt .pt-sheet-row { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; font-family: inherit; font-size: 15.5px; font-weight: 600; color: var(--pt-ink); border: 0; border-bottom: 1px solid #f1eef3; background: none; text-align: left; cursor: pointer; }
+.pt-sheet-sub { display: block; font-size: 12.5px; color: var(--pt-muted); font-weight: 500; margin-top: 3px; }
+.pt-sheet-cap { display: block; font-size: 16px; font-weight: 700; color: var(--pt-ink); margin: 18px 0 4px; }
+.pt .pt-sheet-foot { flex: none; padding-top: 12px; display: flex; gap: 10px; }
+.pt .pt-sheet-foot > .pt-pbtn { flex: 1; }
+.pt .pt-switch { position: relative; width: 48px; height: 28px; border-radius: 14px; border: 0; background: #d9d2dc; flex: none; cursor: pointer; padding: 0; transition: background .2s; }
+.pt .pt-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
+.pt .pt-switch[aria-checked="true"] { background: var(--pt-violet); }
+.pt .pt-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.pt-crit { display: inline-flex; height: 30px; align-items: center; border-radius: 15px; background: #f6eefa; color: var(--pt-violet); padding: 0 12px; font-size: 13px; font-weight: 700; }
+/* Option card (design sheet PT_LeaveNew "Type"): 16px radius, radio + bold title + grey line; picked = 2px violet border on tint. */
+.pt .pt-opt { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1px solid #e6e0ea; background: #fff; cursor: pointer; }
+.pt .pt-opt.on { border: 2px solid var(--pt-violet); background: #f6eefa; padding: 13px; }
+.pt .pt-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--pt-violet); flex: none; }
+.pt .pt-opt b { display: block; font-size: 15.5px; }
+.pt .pt-opt b + span { display: block; font-size: 13px; color: var(--pt-muted); }
