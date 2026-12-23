@@ -89,8 +89,7 @@ function Hero({ open, fresh }: { open: number; fresh: number }) {
     router.push(q.trim() ? `/applicant/jobs?q=${encodeURIComponent(q.trim())}` : "/applicant/jobs");
   };
   return (
-    <section aria-label="Find a role" className="relative overflow-hidden rounded-[20px] bg-(--pt-lav) p-4">
-      <span aria-hidden="true" className="absolute -top-[90px] -right-[70px] size-[200px] rounded-full bg-white/50" />
+    <section aria-label="Find a role" className="relative">
       <span className="relative flex items-center gap-1.5 text-[13.5px] font-bold text-(--pt-ink-2)">
         <span className={`size-2 rounded-full ${open ? "bg-[#1d9b55] shadow-[0_0_0_3px_rgba(29,155,85,.18)]" : "bg-[#8a8494]"}`} aria-hidden="true" />
         {open ? `${open} open ${open === 1 ? "role" : "roles"}${fresh ? ` · ${fresh} new this week` : ""}` : "No open roles right now"}
@@ -102,7 +101,7 @@ function Hero({ open, fresh }: { open: number; fresh: number }) {
       </form>
       <span className="relative mt-3 -mr-4 flex gap-2 overflow-x-auto pr-4 [scrollbar-width:none]">
         {CHIPS.map((c) => (
-          <Link key={c} href={`/applicant/jobs?q=${encodeURIComponent(c)}`} className="flex h-9 flex-none items-center rounded-[18px] bg-white/75 px-[15px] text-[14px] font-bold text-[#3f3a48]!">{c}</Link>
+          <Link key={c} href={`/applicant/jobs?q=${encodeURIComponent(c)}`} className="flex h-9 flex-none items-center rounded-[18px] border border-[#e6e0ea] bg-white px-[15px] text-[14px] font-bold text-[#3f3a48]!">{c}</Link>
         ))}
       </span>
     </section>
