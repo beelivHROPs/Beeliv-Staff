@@ -36,7 +36,8 @@ import { Chip, Eyebrow, T, stagger } from "./primitives";
 export function JobDetailBody({ job, related }: { job: ApplicantJob; related: ApplicantJob[] }) {
   const applyHref = `/signup?job=${job.id}`;
   const open = !job.closed;
-  const questions = questionsForJob(job);
+  // Real jobs never borrow the sample screening questions.
+  const questions = (job as { liveVacancy?: boolean }).liveVacancy ? [] : questionsForJob(job);
   const statusChip = job.state === "open" ? null : STATE_CHIP[job.state];
   const shareTitle = `${job.role} at ${job.company}`;
   const shareText = jobShareText(job.role, job.company, job.location);

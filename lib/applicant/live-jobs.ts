@@ -47,7 +47,8 @@ export function applicantJobFromLive(v: PublishedVacancy, now = new Date()): App
     image: v.image ?? null,
     shift: shiftFrom(v.conditions.shiftSystem),
     match: null,
-    jobRef: v.reference,
+    // The stored reference carries the whole id (BLV-VAC-<32 hex>); people read the first 8.
+    jobRef: v.reference.replace(/^(BLV-VAC-[0-9A-F]{8})[0-9A-F]{24}$/i, "$1"),
     openings: v.openings,
     deadline: v.closesOn,
     expectedResumption: v.expectedResumption,
@@ -63,6 +64,8 @@ export function applicantJobFromLive(v: PublishedVacancy, now = new Date()): App
     conditions: { ...v.conditions, resumptionTime: "", closingTime: "" },
     interviewMethod: "",
     requiredDocuments: v.requiredDocuments,
+    // This job's own steps, in the tracker's stage names (never the sample 8-step list).
+    recruitmentProcess: v.recruitmentProcess,
     pay: payChipLabel(salary),
     daysAgo,
     closes: closed ? (daysSinceEnd <= 0 ? "Closed today" : `Closed ${daysSinceEnd === 1 ? "yesterday" : `${daysSinceEnd} days ago`}`) : `Closes ${closesFmt}`,
