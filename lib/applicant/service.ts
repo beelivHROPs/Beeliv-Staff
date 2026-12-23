@@ -520,6 +520,21 @@ export async function saveProfile(partial: Partial<ApplicantProfile>): Promise<A
   return profile;
 }
 
+/**
+ * After an application is sent: what the applicant told this job fills the EMPTY parts of their profile (skills,
+ * availability, expected pay, preferred area), like big job sites do. Never overwrites anything already on the profile.
+ */
+export async function fillProfileFromApplication(f: ApplyFormData): Promise<void> {
+  const p = state.profile;
+  const patch: Partial<ApplicantProfile> = {};
+  const picked = Object.fromEntries(Object.entries(f.skills ?? {}).filter(([, v]) => v.length > 0));
+  if (!Object.values(p.skills).some((v) => v.length > 0) && Object.keys(picked).length > 0) patch.skills = picked;
+  if (!p.availability && f.availability) patch.availability = f.availability;
+  if (!p.expectedSalary && f.expectedSalary) patch.expectedSalary = f.expectedSalary;
+  if (p.preferredLocations.length === 0 && f.preferredLocation) patch.preferredLocations = [f.preferredLocation];
+  if (Object.keys(patch).length > 0) await saveProfile(patch);
+}
+
 /** Live: loads the saved profile into the store once, on sign-in. */
 async function refreshLiveProfile(): Promise<void> {
   const saved = await readSavedProfile();
@@ -562,14 +577,19 @@ export async function listApplications(): Promise<Application[]> {
   return state.applications;
 }
 
+/** Live: applications whose sent answers have been read (the list carries none). */
+const answersRead = new Set<string>();
+
 export async function getApplication(id: string): Promise<Application | null> {
   const local = state.applications.find((a) => a.id === id) ?? null;
-  if (local || !live?.applicationsOn) return local;
+  if (!live?.applicationsOn || local?.lifecycle === "draft" || (local && answersRead.has(id))) return local;
   const r = await liveApi.readMine(id);
-  if (!r.ok) return null;
+  if (!r.ok) return local;
+  answersRead.add(id);
   const app = liveApi.fromApplicationDto(r.value, state.profile.id, blankForm(state.profile));
-  upsert(app);
-  return app;
+  upsert(local ? { ...local, form: app.form } : app);
+  if (r.value.form) void fillProfileFromApplication(app.form).catch(() => undefined);
+  return state.applications.find((a) => a.id === id) ?? app;
 }
 
 export function getApplicationSync(id: string): Application | null {
