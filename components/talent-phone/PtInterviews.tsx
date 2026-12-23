@@ -272,8 +272,8 @@ function LaterRow({ v, requests, live }: { v: Interview; requests: InterviewTime
       <button type="button" onClick={() => setOpen(true)} className="pt-row w-full border-x-0 border-b-0 bg-transparent text-left">
         <span className="pt-ic">{PtIcon.cal(18)}</span>
         <span className="min-w-0 flex-1">
-          <span className="pt-nm">{v.title} · {role}</span>
-          <span className="pt-sub">{v.scheduledAt ? whenLabel(v.scheduledAt, v.durationMinutes) : "Time to be confirmed"}</span>
+          <span className="pt-nm">{v.title}</span>
+          <span className="pt-sub">{[role, v.scheduledAt ? whenLabel(v.scheduledAt, v.durationMinutes) : "Time to be confirmed"].filter(Boolean).join(" · ")}</span>
         </span>
         {s.waiting ? <PtChip tone="wn">New time</PtChip> : s.now !== null && v.scheduledAt ? <PtChip tone="in">{startsIn(v.scheduledAt, s.now)}</PtChip> : null}
       </button>
@@ -301,7 +301,7 @@ function PastRow({ v, requests }: { v: Interview; requests: InterviewTimeRequest
     <div className="pt-row">
       <span className="pt-ic">{PtIcon.cal(18)}</span>
       <span className="min-w-0 flex-1">
-        <span className="pt-nm">{v.title} · {v.applicationLabel.split(" · ")[0]}</span>
+        <span className="pt-nm">{v.title}</span>
         <span className="pt-sub">{sub}</span>
       </span>
       <PtChip tone={cancelled ? "mu" : "ok"}>{cancelled ? "Cancelled" : "Done"}</PtChip>
