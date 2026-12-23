@@ -18,6 +18,7 @@ import {
   saveApplicationStep,
   saveProfile,
   submitApplication,
+  fillProfileFromApplication,
   useApplicantStore,
 } from "@/lib/applicant/service";
 import { readScreeningAnswers } from "@/lib/applicant/screening";
@@ -380,6 +381,7 @@ export function ApplyBody({ job }: { job: Job }) {
       toast.add({ title: "Your application wasn't sent", description: liveMessage(e) });
       return;
     }
+    if (form) void fillProfileFromApplication(form).catch(() => undefined);
     setSubmitted(true);
     window.scrollTo(0, 0);
   }

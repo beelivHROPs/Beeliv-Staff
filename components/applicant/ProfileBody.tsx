@@ -1,5 +1,6 @@
 "use client";
 
+import { useProfileDocuments } from "@/lib/applicant/doc-summary";
 import { PhotoSourceDialog } from "@/components/shared/PhotoSourceDialog";
 import { lgasOf } from "@/lib/shared/nigeria-locations";
 import { useRef, useState, type ReactNode } from "react";
@@ -79,7 +80,9 @@ export function ProfileBody() {
   const photo = useApplicantPhoto();
   const live = useIsLiveApplicant();
   const names = useApplicantNames(gender);
-  const completeness = computeProfileCompleteness(profile, store.documents);
+  // Live: the real files on Beeliv's server (the store's list is empty for real applicants).
+  const documents = useProfileDocuments(store.documents);
+  const completeness = computeProfileCompleteness(profile, documents);
   const [editing, setEditing] = useState<string | null>(null);
   const router = useRouter();
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -336,7 +339,7 @@ export function ProfileBody() {
             </AutoHeight>
           </SectionCard>
           <SectionCard id="p-documents" className={`scroll-mt-[150px]! ${DESK_CARD_TITLE}`} title="Career documents" aside>
-            <CareerDocuments documents={store.documents} certifications={profile.certifications.length} />
+            <CareerDocuments documents={documents} certifications={profile.certifications.length} />
           </SectionCard>
         </div>
 

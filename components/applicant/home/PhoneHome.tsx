@@ -7,6 +7,7 @@
  * required-documents and upcoming-interview sections) lives on its own page; see docs/design-references/job-finding-ui-kit-claude-notes-2026-10-19.md.
  * Presentation only: every value comes from the same store the desktop Home reads.
  */
+import { useProfileDocuments } from "@/lib/applicant/doc-summary";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
@@ -43,7 +44,8 @@ export function PhoneHome({ jobs }: { jobs: Job[] }) {
   const store = useApplicantStore();
   const { applications, interviews, documents } = store;
   const ivRequests = useInterviewRequests();
-  const completeness = computeProfileCompleteness(store.profile, documents);
+  const profileDocs = useProfileDocuments(documents); // live: the real files on the server
+  const completeness = computeProfileCompleteness(store.profile, profileDocs);
 
   const submitted = applications.filter((a) => a.lifecycle !== "draft");
   const drafts = applications.filter((a) => a.lifecycle === "draft");
@@ -338,7 +340,8 @@ function QuickActions({ jobs }: { jobs: Job[] }) {
   const saved = useSavedJobs().length;
   const alert = useJobAlert();
   const owed = documents.filter((d) => d.status === "action-required").length;
-  const missing = computeProfileCompleteness(profile, documents).missing.length;
+  const profileDocs = useProfileDocuments(documents); // live: the real files on the server
+  const missing = computeProfileCompleteness(profile, profileDocs).missing.length;
   const tiles: { glyph: GlyphName; tint: TileTint; weight: GlyphWeight; title: string; text: string; href: string; count: number }[] = [
     { glyph: "upload", tint: "lavender", weight: "bold", title: "Upload documents", text: owed ? "Beeliv is waiting on these" : "CV, photo and ID live here", href: "/applicant/documents", count: owed },
     { glyph: "profile", tint: "sage", weight: "bold", title: "Update your profile", text: missing ? "Skills, availability and more" : "Keep availability up to date", href: "/applicant/profile", count: missing },

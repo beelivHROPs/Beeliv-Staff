@@ -64,6 +64,8 @@ export type ApplicantApplicationDto = {
   stage: number;
   submittedAt: string;
   updatedAt: string;
+  /** Single read only: the answers the applicant sent (their own). Lists leave it out. */
+  form?: ApplyForm;
 };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
 

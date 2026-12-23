@@ -2,7 +2,7 @@
  * Applications service. Pure: every effect goes through the injected dependencies, so it
  * is testable offline. It never trusts browser ownership; the database re-resolves the actor.
  */
-import { UUID, plain, validateId, validateOpen, validatePage, validateSave, validateSubmit } from "./validation";
+import { UUID, plain, validateForm, validateId, validateOpen, validatePage, validateSave, validateSubmit } from "./validation";
 import { projectAdminDetail, projectAdminRow, projectApplicantApplication, projectDraft, projectPage } from "./project";
 import type {
   AdminActReceiptDto, AdminAction, AdminApplicationDetailDto, AdminApplicationRowDto, AdminHistoryDto, AdminIdentity, ApplicantApplicationDto, ApplicantIdentity, ApplicationErrorCode, ApplicationFailure,
@@ -137,7 +137,11 @@ export async function getMyApplication(raw: unknown, deps: ApplicationsDependenc
   const limit = await limited(deps, who.uid); if (limit) return limit;
   return read(() => deps.gateway.readMine({ actorUid: who.uid, sessionId: who.sessionId, applicationId: cmd.value.applicationId }), (d) => {
     const item = projectApplicantApplication(d.item);
-    return item && item.applicationId === cmd.value.applicationId ? item : null;
+    if (!item || item.applicationId !== cmd.value.applicationId) return null;
+    // Their own answers, checked field by field like a draft; a malformed form is left out, never passed through.
+    const raw = plain(d.item) ? d.item.form : undefined;
+    const form = raw === undefined ? null : validateForm(raw);
+    return form?.ok ? { ...item, form: form.value } : item;
   });
 }
 

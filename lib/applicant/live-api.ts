@@ -116,6 +116,8 @@ type ApplicantApplicationDto = {
   stage: number;
   submittedAt: string;
   updatedAt: string;
+  /** Single read only: what the applicant sent. */
+  form?: ApplyForm;
 };
 type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
 
@@ -197,7 +199,7 @@ export function fromApplicationDto(
     stageDates,
     submittedAt: d.submittedAt,
     updatedAt: d.updatedAt,
-    form: blank,
+    form: d.form ? fromWireForm(blank, d.form) : blank,
     next: null,
     activity: [{ title: "Application submitted", when: d.submittedAt }],
   };
