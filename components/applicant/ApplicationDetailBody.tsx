@@ -35,6 +35,8 @@ import { useDraft } from "@/components/applicant/tests/taker";
 import { answeredCount, readScreeningAnswers } from "@/lib/applicant/screening";
 import { SERVICE_AUDIT_CTA } from "@/lib/public-site/business-content";
 import { stagesForApplication } from "@/lib/applicant/stages";
+import { PtApplication } from "@/components/talent-phone/PtApplication";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { APPLICATION_STAGES, type Application, type ApplicantDocument } from "@/lib/applicant/types";
 import { stageColor } from "@/lib/applicant/stage-tone";
 import { Chip, EmptyState, JobCover } from "./primitives";
@@ -68,6 +70,7 @@ const WEEKDAY_LEAD = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday
 
 export function ApplicationDetailBody({ applicationId, photos = {} }: { applicationId: string; photos?: Record<string, RolePhoto> }) {
   const store = useApplicantStore();
+  const phone = useIsPhone();
   const ivRequests = useInterviewRequests();
   const router = useRouter();
   const [showAll, setShowAll] = useState(false);
@@ -110,6 +113,11 @@ export function ApplicationDetailBody({ applicationId, photos = {} }: { applicat
     );
   }
   if (a.lifecycle === "draft") return null; // redirecting
+  // Phones (Stage 3, lead 2026-12-23): the new sheet design PT_Application. Desktop and tablet unchanged.
+  if (phone) {
+    const ph = a.vacancyId ? photos[a.vacancyId] : undefined;
+    return <PtApplication a={a} process={ph?.process} image={ph?.image ?? null} />;
+  }
 
   const { label, tone } = applicationStatus(a, store.interviews);
   const photo: RolePhoto = (a.vacancyId && photos[a.vacancyId]) || { image: null, department: deptFromRole(a.role) };

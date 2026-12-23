@@ -11,6 +11,8 @@ import { DraftProgress } from "./CountUp";
 import { FilePenLine, FileText, Search } from "@/components/applicant/icons";
 import { useApplicantStore } from "@/lib/applicant/service";
 import { stagesForApplication } from "@/lib/applicant/stages";
+import { PtApplications } from "@/components/talent-phone/PtApplications";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { APPLICATION_STAGES, APPLICATION_STAGES_SHORT, type Application, type ApplicantDocument, type Interview } from "@/lib/applicant/types";
 import { PremiumRing } from "@/components/shared/premium";
 import { NotchCard } from "@/components/shared/premium/NotchCard";
@@ -58,8 +60,11 @@ const EMPTY_COPY: Record<TabKey, { title: string; description: string }> = {
 };
 
 export function ApplicationsBody({ photos = {} }: { photos?: Record<string, RolePhoto> }) {
+  const phone = useIsPhone();
   const store = useApplicantStore();
   const [tab, setTab] = useState<TabKey>("all");
+  // Phones (Stage 3, lead 2026-12-23): the new sheet design PT_Applications. Desktop and tablet unchanged.
+  if (phone) return <PtApplications />;
   const apps = store.applications;
   const groups: Record<TabKey, Application[]> = {
     all: apps,
