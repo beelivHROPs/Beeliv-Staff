@@ -51,10 +51,11 @@ export function JobBody({ job }: { job: Job }) {
   const ctaHref = submitted ? `/applicant/applications/${submitted.id}` : closed ? undefined : applyHref;
   const ctaIcon = submitted ? <Check className="size-5" strokeWidth={2} aria-hidden="true" /> : closed ? undefined : <BriefcaseBusiness className="size-5" strokeWidth={2} aria-hidden="true" />;
 
-  // §2.9 job-posting facts. The first five are the ones a phone shows; the rest only on larger screens.
+  // §2.9 job-posting facts. The first six are the ones a phone shows; the rest only on larger screens.
   const key: [string, string][] = [
     ["Salary", salaryLabel(job.salary)],
     ["Type", job.shift ? `${job.employmentType} · ${job.shift} shift` : job.employmentType],
+    ["Location", `${job.location}, Nigeria`],
     ["Applications close", job.deadline ? formatLongDate(job.deadline) : "Closed"],
     ["Experience", experienceLabel(job.experience)],
     ["Starts", formatLongDate(job.expectedResumption) || "To be confirmed"],
