@@ -1,6 +1,6 @@
 import {projectPublicVacancy,type PublicVacancy} from './projection';
 import {validateVacancyInput} from '../vacancies/validation';
-import {STEP_META} from '../../journeys/types';
+import {applicantTimeline,type Journey} from '../../journeys/types';
 export type PublicJobQuery={search:string;department:string;location:string;page:number;limit:number;lookup:string|null;featured:boolean};
 export type PublishedVacancy=PublicVacancy&{slug:string};
 export type PublicJobPage={items:PublishedVacancy[];total:number;page:number;limit:number;asOf:string};
@@ -25,7 +25,7 @@ export async function readPublicJobs(raw:Record<string,unknown>,gateway:PublicJo
   if(!record(r)||typeof r.id!=='string'||!uuid.test(r.id)||seen.has(r.id)||typeof r.reference!=='string'||r.reference.length>64||typeof r.slug!=='string'||r.slug.length>180||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug)||typeof r.companyName!=='string'||r.companyName.length>200||!['published','closed'].includes(String(r.status))||typeof r.postedAt!=='string'||typeof r.closesOn!=='string'||!(r.endedAt===null||typeof r.endedAt==='string'))throw new Error('public_jobs_unavailable');
   const parsed=validateVacancyInput(r.snapshot);if(!parsed.ok)throw new Error('public_jobs_unavailable');
   const v=parsed.value;
-  const projection=projectPublicVacancy({...v,id:r.id,reference:r.reference,client:{id:v.clientId,name:r.companyName},status:String(r.status),postedAt:r.postedAt,closesOn:r.closesOn,endedAt:r.endedAt,recruitmentProcess:v.journey.map(step=>step.kind==='interview'?step.interview?.stageName??STEP_META[step.kind].label:STEP_META[step.kind].label)},now);
+  const projection=projectPublicVacancy({...v,id:r.id,reference:r.reference,client:{id:v.clientId,name:r.companyName},status:String(r.status),postedAt:r.postedAt,closesOn:r.closesOn,endedAt:r.endedAt,recruitmentProcess:applicantTimeline(v.journey as unknown as Journey)},now);
   if(!projection||query.featured&&projection.availability==='closed')throw new Error('public_jobs_unavailable');
   seen.add(r.id);return {...projection,slug:r.slug};
  });

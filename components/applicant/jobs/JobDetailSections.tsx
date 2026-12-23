@@ -101,8 +101,8 @@ function DocList({ title, items, icon: Icon, note }: { title: string; items: str
 }
 
 /** §2.10 as a vertical timeline (numbered markers on a connector line, full names beside them): never breaks a word, any width. */
-export function ProcessStepper() {
-  return <ProcessTimeline steps={RECRUITMENT_PROCESS} />;
+export function ProcessStepper({ steps }: { steps?: readonly string[] }) {
+  return <ProcessTimeline steps={steps && steps.length ? steps : RECRUITMENT_PROCESS} />;
 }
 
 export function JobDetailSections({ job, questions }: { job: ApplicantJob; questions: ScreeningQuestion[] }) {
@@ -204,7 +204,7 @@ export function JobDetailSections({ job, questions }: { job: ApplicantJob; quest
       ) : null}
 
       <Section title="Recruitment process" id="jd-process">
-        <ProcessStepper />
+        <ProcessStepper steps={(job as { recruitmentProcess?: string[] }).recruitmentProcess} />
         {job.interviewMethod ? (
           <p className="ap-sm mt-3.5">
             <b className="font-semibold text-(--ap-ink-2)">Interview:</b> {job.interviewMethod}
