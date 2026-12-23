@@ -49,7 +49,8 @@ export function createUploadController(deps: ControllerDeps) {
   const storage = deps.storage === undefined ? browserSessionStore() : deps.storage;
   const newId = deps.newId ?? (() => crypto.randomUUID());
   const pollMs = deps.pollMs ?? 4000;
-  const maxPolls = deps.maxPolls ?? 15;
+  // 4s x 45 = 3 minutes: the virus check usually takes about a minute, so 1 minute (15) gave up too early.
+  const maxPolls = deps.maxPolls ?? 45;
   const listeners = new Set<() => void>();
   const entries = Object.fromEntries(UPLOAD_SLOTS.map((s) => [s, { view: { state: IDLE }, file: null, token: 0, abort: null, hydrated: false, polls: 0, timer: null } satisfies Entry])) as Record<UploadSlot, Entry>;
 

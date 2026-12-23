@@ -109,6 +109,13 @@ export function ApplyBody({ job }: { job: Job }) {
   const questions = useMemo(() => (live ? [] : questionsForJob(job)), [job, live]);
   // The test this vacancy carries (if any): taken inside the Screening step and sent with the application.
   const test = useApplyTest(live ? undefined : job.testFormId, `${store.profile.id}:apply-${job.id}`);
+  // The steps this job really needs. Every job has the core steps; "Screening questions" (index 4)
+  // only appears when the job carries questions or a test, so no applicant sees an empty page.
+  // `step` stays an index into APPLY_STEPS; `shown` is the order the applicant walks through.
+  const hasScreening = questions.length > 0 || Boolean(test.form && test.form.questions.length > 0);
+  const shown = useMemo(() => APPLY_STEPS.map((_, i) => i).filter((i) => i !== 4 || hasScreening), [hasScreening]);
+  const nextStep = (from: number) => shown[Math.min(shown.indexOf(from) + 1, shown.length - 1)] ?? from;
+  const prevStep = (from: number) => shown[Math.max(shown.indexOf(from) - 1, 0)] ?? from;
 
   const startedFor = useRef<string | null>(null);
   const pending = useRef<{ form: ApplyFormData | null; personal: PersonalProfileFields | null; profileDirty: boolean }>({
@@ -279,6 +286,12 @@ export function ApplyBody({ job }: { job: Job }) {
   const uploads = useUploadSlotStates();
   const sentOrBusy = (slot: UploadSlot) => ["validating", "requesting", "uploading", "finishing", "checking", "in-review"].includes(uploads[slot].kind);
   const missingDocs = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && !sentOrBusy(d.docType as UploadSlot));
+  // Sent but not checked yet (the virus check takes about a minute). The server refuses a submit until
+  // it finishes, so Submit waits for it instead of failing: pressing it now sends as soon as the check is done.
+  const stillChecking = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && ["validating", "requesting", "uploading", "finishing", "checking"].includes(uploads[d.docType as UploadSlot].kind));
+  const checking = stillChecking.length > 0;
+  const [sendWhenChecked, setSendWhenChecked] = useState(false);
+  const [sending, setSending] = useState(false);
   const submitClosed = !applicationSubmitAvailable();
 
   /** Continue: stay put and flag any field that already shows itself as invalid (e.g. a wrong phone number). */
@@ -287,7 +300,7 @@ export function ApplyBody({ job }: { job: Job }) {
       flag();
       return;
     }
-    void goTo(step + 1);
+    void goTo(nextStep(step));
   }
 
   /** From a warning line: jump to the step that holds the problem, then flag it there. */
@@ -302,10 +315,28 @@ export function ApplyBody({ job }: { job: Job }) {
     // Truthful gate: no submit (and no success screen) until server-backed evidence and atomic submission exist.
     if (!applicationSubmitAvailable()) return;
     if (!ack || missingDocs.length > 0 || missingRequired(form, questions).length > 0 || test.missing.length > 0) {
+      setSendWhenChecked(false);
       setTried(true);
       flag();
       return;
     }
+    if (sending) return;
+    if (checking) {
+      // Everything else is ready: send by itself the moment the document check finishes.
+      setSendWhenChecked(true);
+      return;
+    }
+    setSendWhenChecked(false);
+    setSending(true);
+    try {
+      await sendNow();
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function sendNow() {
+    if (!applicationId) return;
     // One submit: the test attempt goes first (tagged with this application), then the application itself.
     if (test.form) {
       try {
@@ -333,7 +364,17 @@ export function ApplyBody({ job }: { job: Job }) {
       // "Use existing ✓": the stored CV / photo / ID file are attached to this
       // application rather than re-uploaded.
       for (const d of reusable) if (d.doc) await attachExistingDocument(d.doc.id, applicationId);
-      await submitApplication(applicationId);
+      // The server can be a few seconds behind this page on the document check. If it says a document
+      // isn't checked yet, wait and try again (up to about 90 seconds) rather than telling the applicant it failed.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await submitApplication(applicationId);
+          break;
+        } catch (e) {
+          if (!(e instanceof LiveApplicationFailure && e.code === "documents_missing") || attempt >= 8) throw e;
+          await new Promise((r) => window.setTimeout(r, 10_000));
+        }
+      }
     });
     } catch (e) {
       toast.add({ title: "Your application wasn't sent", description: liveMessage(e) });
@@ -342,6 +383,15 @@ export function ApplyBody({ job }: { job: Job }) {
     setSubmitted(true);
     window.scrollTo(0, 0);
   }
+
+  // "Send when checked": once every document has finished its check, send the application by itself.
+  const submitRef = useRef(onSubmit);
+  useEffect(() => {
+    submitRef.current = onSubmit;
+  });
+  useEffect(() => {
+    if (sendWhenChecked && !checking) void submitRef.current();
+  }, [sendWhenChecked, checking]);
 
   /* ---------------------------------------------------------------- render */
 
@@ -359,10 +409,11 @@ export function ApplyBody({ job }: { job: Job }) {
     );
   if (init.kind === "loading" || !form || !personal || !applicationId) return <ApplySkeleton />;
 
-  const total = APPLY_STEPS.length;
-  const isLast = step === total - 1;
+  const total = shown.length;
+  const pos = Math.max(shown.indexOf(step), 0);
+  const isLast = pos === total - 1;
   const missing = missingRequired(form, questions);
-  const canSubmit = !submitClosed && ack && missing.length === 0 && missingDocs.length === 0 && test.missing.length === 0;
+  const canSubmit = !submitClosed && !checking && !sending && ack && missing.length === 0 && missingDocs.length === 0 && test.missing.length === 0;
   // A step is ticked only when it is filled in (passing it is not enough): personal, experience, skills, documents, screening.
   const stepDone = [
     Boolean(form.fullName && form.phone && form.email),
@@ -372,8 +423,9 @@ export function ApplyBody({ job }: { job: Job }) {
     missing.length === 0 && test.missing.length === 0,
   ];
   const missingDocsLabel = joinWords(missingDocs.map((d) => d.short));
-  const sidePct = Math.max(Math.round((step / total) * 100), 8);
-  const stepPct = Math.round(((step + 1) / total) * 100);
+  const sidePct = Math.max(Math.round((pos / total) * 100), 8);
+  const stepPct = Math.round(((pos + 1) / total) * 100);
+  const checkingLabel = joinWords(stillChecking.map((d) => d.short));
   const savedText = saving ? "Saving…" : `Saved ${savedLabel.charAt(0).toLowerCase()}${savedLabel.slice(1)}`;
   const description = step === 4 ? `${job.company} asked these questions for this role.` : APPLY_STEP_DESCRIPTIONS[step];
   const reusedLabel = reusable.map((d) => d.short).join(", ");
@@ -387,7 +439,7 @@ export function ApplyBody({ job }: { job: Job }) {
 
   const warn = "mt-5 flex items-start gap-2 rounded-xl bg-(--ap-warn-bg) px-3.5 py-3 text-[14px] leading-snug text-(--ap-warn)";
   // What is still missing, in plain words, shown above the sticky Submit on phones.
-  const submitHint = isLast && submitClosed ? "Sending isn't open yet. Your draft is saved." : isLast && !canSubmit ? (missingDocs.length ? `Upload your ${missingDocsLabel} to submit.` : missing.length ? "Answer the required screening questions to submit." : test.missing.length ? "Answer every test question to submit." : "Tick the confirmation to submit.") : undefined;
+  const submitHint = isLast && submitClosed ? "Sending isn't open yet. Your draft is saved." : isLast && sending ? "Sending your application…" : isLast && checking && sendWhenChecked ? "We'll send it as soon as your documents are checked." : isLast && !canSubmit ? (missingDocs.length ? `Upload your ${missingDocsLabel} to submit.` : missing.length ? "Answer the required screening questions to submit." : test.missing.length ? "Answer every test question to submit." : !ack ? "Tick the confirmation to submit." : checking ? `Checking your ${checkingLabel}. This takes about a minute.` : "Tick the confirmation to submit.") : undefined;
 
   return (
     <div className="ax-root ax-apply">
@@ -396,8 +448,8 @@ export function ApplyBody({ job }: { job: Job }) {
         className="-mx-[18px] -mt-1.5 max-[380px]:-mx-3.5"
         title={APPLY_STEPS[step]}
         titleAs="h1"
-        backLabel={step > 0 ? "Back to the previous step" : "Back to the job"}
-        onBack={() => (step > 0 ? void goTo(step - 1) : router.push(`/applicant/jobs/${job.id}`))}
+        backLabel={pos > 0 ? "Back to the previous step" : "Back to the job"}
+        onBack={() => (pos > 0 ? void goTo(prevStep(step)) : router.push(`/applicant/jobs/${job.id}`))}
         right={
           <button type="button" onClick={() => void saveAndExit()} className="ax-link min-h-11 px-2 no-underline">
             Save &amp; exit
@@ -410,7 +462,7 @@ export function ApplyBody({ job }: { job: Job }) {
       </BackHeader>
       <div className="flex items-center justify-between gap-3 pt-3 text-[13px] text-(--ap-muted) min-[768px]:hidden">
         <span className="whitespace-nowrap">
-          Step {step + 1} of {total}
+          Step {pos + 1} of {total}
         </span>
         {saved}
       </div>
@@ -425,7 +477,7 @@ export function ApplyBody({ job }: { job: Job }) {
       <div className="mb-4 hidden min-[768px]:block min-[1041px]:hidden">
         <div className="flex items-baseline justify-between gap-3 text-[14px]">
           <b>
-            Step {step + 1} of {total}
+            Step {pos + 1} of {total}
           </b>
           {saved}
         </div>
@@ -447,8 +499,9 @@ export function ApplyBody({ job }: { job: Job }) {
             </div>
           </div>
           <ol className="m-0 flex list-none flex-col p-0">
-            {APPLY_STEPS.map((label, i) => {
-              const done = i < step && stepDone[i] !== false;
+            {shown.map((i, n) => {
+              const label = APPLY_STEPS[i];
+              const done = n < pos && stepDone[i] !== false;
               const current = i === step;
               return (
                 <li key={label}>
@@ -465,7 +518,7 @@ export function ApplyBody({ job }: { job: Job }) {
                         done ? "border-(--ap-violet) bg-(--ap-violet) text-white" : current ? "border-(--ap-violet) text-(--ap-violet)" : "border-[#d8cdb6]"
                       }`}
                     >
-                      {done ? <Check className="size-3.5" strokeWidth={2.4} aria-hidden="true" /> : i + 1}
+                      {done ? <Check className="size-3.5" strokeWidth={2.4} aria-hidden="true" /> : n + 1}
                     </span>
                     {label}
                     {done ? <span className="sr-only"> (completed)</span> : null}
@@ -508,6 +561,7 @@ export function ApplyBody({ job }: { job: Job }) {
                 showErrors={tried}
                 onEdit={(s) => void goTo(s)}
                 stepDone={stepDone}
+                showScreening={hasScreening}
                 summary={{
                   name: form.fullName,
                   phone: form.phone,
@@ -557,6 +611,16 @@ export function ApplyBody({ job }: { job: Job }) {
             </p>
           ) : null}
 
+          {isLast && checking && !submitClosed && missingDocs.length === 0 ? (
+            <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
+              <span className="mt-1 size-3 shrink-0 animate-spin rounded-full border-2 border-(--ap-violet) border-t-transparent" aria-hidden="true" />
+              <span>
+                <b className="block text-(--ap-ink)">Checking your {checkingLabel}</b>
+                {sendWhenChecked ? "We'll send your application as soon as the check finishes. Keep this page open." : "This takes about a minute. You can press Submit now and we'll send it once the check is done."}
+              </span>
+            </div>
+          ) : null}
+
           {isLast && submitClosed ? (
             <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
               <CircleAlert className="mt-px size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={STROKE} aria-hidden="true" />
@@ -569,8 +633,8 @@ export function ApplyBody({ job }: { job: Job }) {
 
           {/* Desktop / tablet footer */}
           <div className="mt-7 hidden items-center gap-2.5 border-t border-(--ap-line-2) pt-5 min-[768px]:flex">
-            {step > 0 ? (
-              <button type="button" onClick={() => void goTo(step - 1)} className={`${BTN} ap-btn-s ${FOCUS}`}>
+            {pos > 0 ? (
+              <button type="button" onClick={() => void goTo(prevStep(step))} className={`${BTN} ap-btn-s ${FOCUS}`}>
                 <ChevronLeft className="size-4" strokeWidth={STROKE} aria-hidden="true" />
                 Back
               </button>
@@ -594,7 +658,8 @@ export function ApplyBody({ job }: { job: Job }) {
             <span id="ap-submit-hint" className="sr-only">
               {submitClosed ? "Sending applications isn't open yet. Your draft is saved. " : ""}
               {missingDocs.length ? `Upload your ${missingDocsLabel}. ` : ""}
-              {missing.length ? "Answer the required screening questions and tick the confirmation to submit." : "Tick the confirmation to submit."}
+              {checking ? `Checking your ${checkingLabel}. ` : ""}
+              {missing.length ? "Answer the required screening questions and tick the confirmation to submit." : !ack ? "Tick the confirmation to submit." : ""}
             </span>
           ) : null}
         </section>
