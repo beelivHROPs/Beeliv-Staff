@@ -98,10 +98,10 @@ function sampleAdapter(topics: readonly string[]): ChatAdapter {
 }
 
 /** `live` comes from the shell (applicant: LiveApplicantContext; staff: the server's Staff mode), known from first render. */
-export function TalentSupportChat({ side, live, raised }: { side: "applicant" | "staff"; live: boolean; raised?: boolean }) {
+export function TalentSupportChat({ side, live, raised, noButton }: { side: "applicant" | "staff"; live: boolean; raised?: boolean; noButton?: boolean }) {
   const adapter = useMemo(() => {
     const topics = side === "staff" ? STAFF_TOPICS : APPLICANT_TOPICS;
     return live ? liveAdapter(topics) : sampleAdapter(topics);
   }, [side, live]);
-  return <SupportChat adapter={adapter} raised={raised} />;
+  return <SupportChat adapter={adapter} raised={raised} noButton={noButton} />;
 }

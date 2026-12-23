@@ -19,6 +19,8 @@ import { CONTACT_INFO } from "@/lib/public-site/contact-content";
 import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import { PageHeading } from "./primitives";
 import { SectionCard } from "./SectionCard";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtHelp } from "@/components/talent-phone/PtHelp";
 
 export type Faq = { q: string; a: React.ReactNode; keywords: string };
 
@@ -115,6 +117,9 @@ export function HelpBody() {
     if (!q) return FAQS;
     return FAQS.filter((f) => `${f.q} ${f.keywords}`.toLowerCase().includes(q));
   }, [query]);
+  const phone = useIsPhone();
+  // Phones get the Stage 3 page (design sheet PT_AHelp); desktop below is unchanged.
+  if (phone) return <PtHelp />;
 
   return (
     <div>

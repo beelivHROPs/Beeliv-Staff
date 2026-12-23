@@ -22,6 +22,8 @@ import type { AppNotification, Interview } from "@/lib/applicant/types";
 import { fromApplicant } from "@/lib/notifications/adapters";
 import { confirmAction } from "./ConfirmDialog";
 import { PageHeading } from "./primitives";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtNotifications, PtNotificationsTop } from "@/components/talent-phone/PtNotifications";
 
 /** Adds the scheduled date/time to an "Interview scheduled" notice, from the live interview record. */
 function detailFor(n: AppNotification, interviews: Interview[]) {
@@ -51,6 +53,22 @@ function SampleNotificationsBody() {
     });
     return { shared, labels };
   }, [store.notifications, store.interviews]);
+  const phone = useIsPhone();
+
+  // Phones get the Stage 3 page (design sheet PT_ANotifications); desktop below is unchanged.
+  if (phone)
+    return (
+      <PtNotifications
+        items={shared}
+        onOpen={(n) => {
+          if (n.readAt === null) void markNotificationRead(n.id);
+        }}
+        onMarkAllRead={() => {
+          void markAllNotificationsRead();
+          toast.add({ title: "All notifications marked as read" });
+        }}
+      />
+    );
 
   return (
     <div>
@@ -91,6 +109,7 @@ function SampleNotificationsBody() {
 /** Live: the real Talent notifications, in the same heading and list as the sample screen. */
 function LiveNotificationsBody() {
   const live = useLiveNotifications("talent");
+  const phone = useIsPhone();
 
   async function markAll() {
     try {
@@ -99,6 +118,30 @@ function LiveNotificationsBody() {
     } catch (e) {
       toast.add({ title: "We couldn't update your notifications", description: errorMessage(e), type: "error" });
     }
+  }
+
+  if (phone) {
+    if (live.status === "ready")
+      return (
+        <PtNotifications
+          items={live.items}
+          onOpen={(n) => {
+            if (n.readAt === null) void live.markRead(n.id);
+          }}
+          onMarkAllRead={markAll}
+          hasMore={live.hasMore}
+          loadingMore={live.loadingMore}
+          onLoadMore={() => void live.loadMore()}
+        />
+      );
+    return (
+      <div className="pt">
+        <PtNotificationsTop />
+        <div className="pt-body">
+          {live.status === "loading" ? <NotificationSkeleton /> : <NotificationError onRetry={live.retry} restricted={live.status === "restricted"} />}
+        </div>
+      </div>
+    );
   }
 
   return (
