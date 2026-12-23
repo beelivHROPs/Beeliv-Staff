@@ -10,6 +10,7 @@ import { useState } from "react";
 import { DraftProgress } from "./CountUp";
 import { FilePenLine, FileText, Search } from "@/components/applicant/icons";
 import { useApplicantStore } from "@/lib/applicant/service";
+import { stagesForApplication } from "@/lib/applicant/stages";
 import { APPLICATION_STAGES, APPLICATION_STAGES_SHORT, type Application, type ApplicantDocument, type Interview } from "@/lib/applicant/types";
 import { PremiumRing } from "@/components/shared/premium";
 import { NotchCard } from "@/components/shared/premium/NotchCard";
@@ -22,7 +23,7 @@ import { stageColor } from "@/lib/applicant/stage-tone";
 type TabKey = "all" | "draft" | "active" | "completed";
 
 /** The role's photo from the job listing (or department art when there is none). */
-export type RolePhoto = { image: { src: string; alt: string } | null; department: string };
+export type RolePhoto = { image: { src: string; alt: string } | null; department: string; /** The job's own recruitment process (tracker stage names). */ process?: string[] };
 
 /** Department guess for a role whose listing has closed, so the card still gets the right art. */
 export function deptFromRole(role: string): string {
@@ -156,6 +157,9 @@ export function ApplicationsBody({ photos = {} }: { photos?: Record<string, Role
 }
 
 function ApplicationCard({ application: a, interviews, documents, lead, animateReview, photo }: { application: Application; interviews: Interview[]; documents: ApplicantDocument[]; lead: boolean; animateReview: boolean; photo: RolePhoto }) {
+  // Only the stages this job really has (lib/applicant/stages.ts); n = where the application is among them.
+  const stages = stagesForApplication(a.stage, photo.process);
+  const n = Math.max(stages.indexOf(a.stage), 0) + 1;
   const { label, tone } = applicationStatus(a, interviews);
   const isDraft = a.lifecycle === "draft";
   const closed = isTerminal(a);
@@ -185,8 +189,8 @@ function ApplicationCard({ application: a, interviews, documents, lead, animateR
         bodyClassName="p-4"
         badge={
           a.lifecycle === "submitted" ? (
-            <PremiumRing value={(a.stage + 1) / APPLICATION_STAGES.length} size={50} stroke={5} arc={stageColor(a)} label={`Step ${a.stage + 1} of ${APPLICATION_STAGES.length}`}>
-              <span className="text-[13px] leading-none font-bold text-(--ap-ink)">{a.stage + 1}/{APPLICATION_STAGES.length}</span>
+            <PremiumRing value={n / stages.length} size={50} stroke={5} arc={stageColor(a)} label={`Step ${n} of ${stages.length}`}>
+              <span className="text-[13px] leading-none font-bold text-(--ap-ink)">{n}/{stages.length}</span>
             </PremiumRing>
           ) : undefined
         }
@@ -231,13 +235,13 @@ function ApplicationCard({ application: a, interviews, documents, lead, animateR
           </div>
         ) : a.lifecycle === "submitted" ? (
           <div className="mt-1 flex max-w-[380px] flex-col gap-1.5">
-            <div className="flex gap-1" role="img" aria-label={`Stage ${a.stage + 1} of ${APPLICATION_STAGES.length}: ${APPLICATION_STAGES[a.stage]}`}>
-              {APPLICATION_STAGES.map((st, i) => (
-                <i key={st} className={`h-1.5 flex-1 rounded-full ${i <= a.stage ? "" : "bg-(--ap-tint)"}`} style={i <= a.stage ? { backgroundColor: stageColor(a) } : undefined} />
+            <div className="flex gap-1" role="img" aria-label={`Stage ${n} of ${stages.length}: ${APPLICATION_STAGES[a.stage]}`}>
+              {stages.map((i) => (
+                <i key={i} className={`h-1.5 flex-1 rounded-full ${i <= a.stage ? "" : "bg-(--ap-tint)"}`} style={i <= a.stage ? { backgroundColor: stageColor(a) } : undefined} />
               ))}
             </div>
             <span className="truncate text-[13px] text-(--ap-muted)">
-              <b className="text-(--ap-ink)">Step {a.stage + 1} of {APPLICATION_STAGES.length} · {STAGE_SHORT[a.stage]}</b> · {nextStepLine(a, interviews, documents)}
+              <b className="text-(--ap-ink)">Step {n} of {stages.length} · {STAGE_SHORT[a.stage]}</b> · {nextStepLine(a, interviews, documents)}
             </span>
           </div>
         ) : null}

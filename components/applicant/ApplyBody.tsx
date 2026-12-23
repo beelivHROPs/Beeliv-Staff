@@ -287,9 +287,9 @@ export function ApplyBody({ job }: { job: Job }) {
   const uploads = useUploadSlotStates();
   const sentOrBusy = (slot: UploadSlot) => ["validating", "requesting", "uploading", "finishing", "checking", "in-review"].includes(uploads[slot].kind);
   const missingDocs = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && !sentOrBusy(d.docType as UploadSlot));
-  // Sent but not checked yet (the virus check takes about a minute). The server refuses a submit until
-  // it finishes, so Submit waits for it instead of failing: pressing it now sends as soon as the check is done.
-  const stillChecking = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && ["validating", "requesting", "uploading", "finishing", "checking"].includes(uploads[d.docType as UploadSlot].kind));
+  // Still sending. A file that has arrived and is waiting for its virus check does NOT hold the applicant up:
+  // the server accepts it and keeps the file locked until the check passes. Only an upload still on its way waits.
+  const stillChecking = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && ["validating", "requesting", "uploading", "finishing"].includes(uploads[d.docType as UploadSlot].kind));
   const checking = stillChecking.length > 0;
   const [sendWhenChecked, setSendWhenChecked] = useState(false);
   const [sending, setSending] = useState(false);
@@ -441,7 +441,7 @@ export function ApplyBody({ job }: { job: Job }) {
 
   const warn = "mt-5 flex items-start gap-2 rounded-xl bg-(--ap-warn-bg) px-3.5 py-3 text-[14px] leading-snug text-(--ap-warn)";
   // What is still missing, in plain words, shown above the sticky Submit on phones.
-  const submitHint = isLast && submitClosed ? "Sending isn't open yet. Your draft is saved." : isLast && sending ? "Sending your application…" : isLast && checking && sendWhenChecked ? "We'll send it as soon as your documents are checked." : isLast && !canSubmit ? (missingDocs.length ? `Upload your ${missingDocsLabel} to submit.` : missing.length ? "Answer the required screening questions to submit." : test.missing.length ? "Answer every test question to submit." : !ack ? "Tick the confirmation to submit." : checking ? `Checking your ${checkingLabel}. This takes about a minute.` : "Tick the confirmation to submit.") : undefined;
+  const submitHint = isLast && submitClosed ? "Sending isn't open yet. Your draft is saved." : isLast && sending ? "Sending your application…" : isLast && checking && sendWhenChecked ? "We'll send it as soon as your documents have arrived." : isLast && !canSubmit ? (missingDocs.length ? `Upload your ${missingDocsLabel} to submit.` : missing.length ? "Answer the required screening questions to submit." : test.missing.length ? "Answer every test question to submit." : !ack ? "Tick the confirmation to submit." : checking ? `Sending your ${checkingLabel}.` : "Tick the confirmation to submit.") : undefined;
 
   return (
     <div className="ax-root ax-apply">
@@ -617,8 +617,8 @@ export function ApplyBody({ job }: { job: Job }) {
             <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
               <span className="mt-1 size-3 shrink-0 animate-spin rounded-full border-2 border-(--ap-violet) border-t-transparent" aria-hidden="true" />
               <span>
-                <b className="block text-(--ap-ink)">Checking your {checkingLabel}</b>
-                {sendWhenChecked ? "We'll send your application as soon as the check finishes. Keep this page open." : "This takes about a minute. You can press Submit now and we'll send it once the check is done."}
+                <b className="block text-(--ap-ink)">Sending your {checkingLabel}</b>
+                {sendWhenChecked ? "We'll send your application as soon as it has arrived. Keep this page open." : "Keep this page open. You can press Submit now and we'll send it once the upload is done."}
               </span>
             </div>
           ) : null}
@@ -660,7 +660,7 @@ export function ApplyBody({ job }: { job: Job }) {
             <span id="ap-submit-hint" className="sr-only">
               {submitClosed ? "Sending applications isn't open yet. Your draft is saved. " : ""}
               {missingDocs.length ? `Upload your ${missingDocsLabel}. ` : ""}
-              {checking ? `Checking your ${checkingLabel}. ` : ""}
+              {checking ? `Sending your ${checkingLabel}. ` : ""}
               {missing.length ? "Answer the required screening questions and tick the confirmation to submit." : !ack ? "Tick the confirmation to submit." : ""}
             </span>
           ) : null}

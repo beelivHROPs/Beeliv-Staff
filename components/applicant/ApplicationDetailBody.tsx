@@ -34,6 +34,7 @@ import { questionsForJob, testFormIdForJob } from "@/lib/journeys/applicant";
 import { useDraft } from "@/components/applicant/tests/taker";
 import { answeredCount, readScreeningAnswers } from "@/lib/applicant/screening";
 import { SERVICE_AUDIT_CTA } from "@/lib/public-site/business-content";
+import { stagesForApplication } from "@/lib/applicant/stages";
 import { APPLICATION_STAGES, type Application, type ApplicantDocument } from "@/lib/applicant/types";
 import { stageColor } from "@/lib/applicant/stage-tone";
 import { Chip, EmptyState, JobCover } from "./primitives";
@@ -203,7 +204,7 @@ export function ApplicationDetailBody({ applicationId, photos = {} }: { applicat
           <h1 className="ap-serif truncate text-[38px] leading-[1.1] font-semibold">{a.role}</h1>
           <p className="text-[15px] text-white/90">
             {a.company} · {a.location}
-            {a.lifecycle === "submitted" ? ` · Step ${a.stage + 1} of ${APPLICATION_STAGES.length}` : ""}
+            {a.lifecycle === "submitted" ? ` · Step ${Math.max(stagesForApplication(a.stage, photo.process).indexOf(a.stage), 0) + 1} of ${stagesForApplication(a.stage, photo.process).length}` : ""}
           </p>
         </div>
       </Reveal>
@@ -365,7 +366,7 @@ export function ApplicationDetailBody({ applicationId, photos = {} }: { applicat
           {/* Progress — confirmed 8 stages */}
           <Reveal as="section" className={CARD}>
             <CardHeading title="Your progress" aside />
-            <StageTimeline app={a} />
+            <StageTimeline app={a} process={photo.process} />
           </Reveal>
 
           {/* About the role (prototype DK_AAppDetail) */}
@@ -480,11 +481,13 @@ function DocRow({ doc: d }: { doc: ApplicantDocument }) {
  * Sublabels follow the wireframe: "Completed · 12 Sep", "Current · …",
  * "Upcoming" (or "Closed" once the application left the pipeline).
  */
-function StageTimeline({ app: a }: { app: Application }) {
+function StageTimeline({ app: a, process }: { app: Application; process?: string[] }) {
+  const shown = stagesForApplication(a.stage, process);
   const inPool = a.lifecycle === "in_talent_pool" || a.lifecycle === "not_selected" || a.lifecycle === "withdrawn";
   return (
     <ol className="m-0 list-none p-0" aria-label="Recruitment progress">
-      {APPLICATION_STAGES.map((stage, i) => {
+      {shown.map((i, n) => {
+        const stage = APPLICATION_STAGES[i];
         let k: "done" | "now" | "up" = i < a.stage ? "done" : i === a.stage ? "now" : "up";
         if (inPool && i > a.stage) k = "up";
         const date = a.stageDates[i];
@@ -498,7 +501,7 @@ function StageTimeline({ app: a }: { app: Application }) {
                   ? `Current · ${fmtDayShort(date)}`
                   : `Current · ${i <= 1 ? "In review" : "In progress"}`
               : "Upcoming";
-        const last = i === APPLICATION_STAGES.length - 1;
+        const last = n === shown.length - 1;
         return (
           <li
             key={stage}
