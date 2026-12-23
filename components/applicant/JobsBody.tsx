@@ -10,12 +10,15 @@ import { useJobAlert } from "./jobs/alert-store";
 import { JobCard } from "./jobs/JobCard";
 import { JobsExplorer, type AlertSlots } from "@/components/shared/jobs/JobsExplorer";
 import type { JobFilters } from "./jobs/filters";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtJobs } from "@/components/talent-phone/PtJobs";
 
 /** Wireframe jobsPage(): .jhero, then the shared search + filters + list (components/shared/jobs/JobsExplorer). */
 export function JobsBody({ jobs, initialFilters, initialSaved }: { jobs: Job[]; initialFilters: JobFilters; initialSaved: boolean }) {
   const store = useApplicantStore();
   const savedIds = useSavedJobs();
   const alert = useJobAlert();
+  const phone = useIsPhone();
 
   const stateFor = (job: Job) => ({
     applied: store.applications.some((a) => a.vacancyId === job.id && a.lifecycle !== "draft"),
@@ -43,6 +46,8 @@ export function JobsBody({ jobs, initialFilters, initialSaved }: { jobs: Job[]; 
     ),
   };
 
+  // Phones get the new phone page (design sheet PT_Jobs); desktop below is unchanged.
+  if (phone) return <PtJobs jobs={jobs} initialFilters={initialFilters} initialSaved={initialSaved} />;
   return (
     <div>
       {/* .jhero */}

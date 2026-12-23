@@ -44,6 +44,7 @@ import { Avatar } from "./primitives";
 import { TopbarLink, topbarCircle } from "@/components/shared/mobile/TopbarButton";
 import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/components/shared/mobile/TopbarFrame";
 import { BottomNavBar, BottomNavButton, BottomNavLink } from "./BottomNav";
+import { PtIcon, PtNav, PtUnreadContext, useIsPhone } from "@/components/talent-phone/kit";
 import { TalentSupportChat } from "./support/TalentSupportChat";
 import { AccountSheet } from "./AccountMenu";
 import { appliedAttentionCount } from "./applied-attention";
@@ -55,6 +56,9 @@ const FOCUSED_FLOW = /^\/applicant\/(apply|profile\/edit|tests\/[^/]+\/take|jobs
 
 /** Pages that draw their own phone back-arrow header (shared/mobile/BackHeader): the logo bar is skipped on phones. */
 const OWN_PHONE_HEADER = /^\/applicant\/(apply|jobs\/[^/]+)(\/|$)/;
+
+/** Stage 3 (lead 2026-12-23): phone pages rebuilt from the design sheet (PT_*). They draw their own top bar and fill the screen. */
+const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+)?|\/jobs(\/[^/]+)?)?$/;
 
 /** Pages that are not on the bottom bar still need a heading in the phone header (e.g. Staff access, Help, Settings). */
 const EXTRA_TITLES: [RegExp, string][] = [
@@ -80,6 +84,8 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
   const liveBell = useLiveNotifications("talent", live);
   const unread = live ? liveBell.unread : unreadNotificationsCount(store.notifications);
   const moreActive = MORE_ROUTES.some((href) => isNavActive(pathname, href));
+  const phone = useIsPhone();
+  const ptPage = phone === true && PT_PHONE_PAGE.test(pathname);
   // Re-apply saved Larger text / Reduce motion on every page load, not just on Settings.
   useEffect(() => applyDisplaySettings(), []);
   // Entry preloader: the auth forms tag the redirect with from=signup|login
@@ -109,10 +115,10 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
 
       <div className="relative min-w-0">
         <DesktopTopbar unread={unread} />
-        {OWN_PHONE_HEADER.test(pathname) ? null : <MobileTopbar unread={unread} pathname={pathname} title={(NAV_ITEMS.find((i) => i.href !== "/applicant" && isNavActive(pathname, i.href))?.label ?? fallbackTitle(pathname)).replace("Interviews & Assessments", "Interviews")} />}
+        {OWN_PHONE_HEADER.test(pathname) || ptPage ? null : <MobileTopbar unread={unread} pathname={pathname} title={(NAV_ITEMS.find((i) => i.href !== "/applicant" && isNavActive(pathname, i.href))?.label ?? fallbackTitle(pathname)).replace("Interviews & Assessments", "Interviews")} />}
 
-        <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1360px] px-[18px] pt-1.5 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-8 min-[768px]:pb-[104px] min-[1361px]:px-10 min-[1361px]:pb-[104px] min-[1600px]:max-w-[1240px]">
-          {children}
+        <main id="applicant-view" tabIndex={-1} className={ptPage ? "relative" : "relative mx-auto max-w-[1360px] px-[18px] pt-1.5 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-8 min-[768px]:pb-[104px] min-[1361px]:px-10 min-[1361px]:pb-[104px] min-[1600px]:max-w-[1240px]"}>
+          <PtUnreadContext.Provider value={unread}>{children}</PtUnreadContext.Provider>
         </main>
       </div>
 
@@ -124,9 +130,10 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
         </div>
       )}
 
-      {!FOCUSED_FLOW.test(pathname) && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />}
+      {!FOCUSED_FLOW.test(pathname) && (phone ? <PtBottomNav pathname={pathname} moreActive={moreActive} /> : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />)}
       {/* Support chat: corner button on every page except focused flows (components/shared/support-chat). */}
-      {!FOCUSED_FLOW.test(pathname) && <TalentSupportChat side="applicant" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
+      {/* Phones: no floating chat button (lead 2026-12-23). */}
+      {!FOCUSED_FLOW.test(pathname) && phone === false && <TalentSupportChat side="applicant" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
       <ConfirmHost />
       <PreloaderHost />
     </div>
@@ -428,6 +435,29 @@ function MobileTopbar({ unread, title, pathname }: { unread: number; title: stri
       {search}
       <PhoneBell unread={unread} />
     </TopbarFrame>
+  );
+}
+
+/** Stage 3 phone bar (sheet ".nav.fnav"): Home, Applied, raised Search (Jobs), Alerts, More. Same counts as before. */
+function PtBottomNav({ pathname, moreActive }: { pathname: string; moreActive: boolean }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { applications, interviews, documents } = useApplicantStore();
+  const ivRequests = useInterviewRequests();
+  const appliedCount = appliedAttentionCount(applications, interviews, documents, ivRequests);
+  return (
+    <>
+      <PtNav
+        items={[
+          { key: "home", label: "Home", icon: PtIcon.home(), href: "/applicant", active: pathname === "/applicant" },
+          { key: "applied", label: "Applied", icon: PtIcon.doc(), href: "/applicant/applications", active: isNavActive(pathname, "/applicant/applications"), count: appliedCount, ariaLabel: appliedCount ? `Applied, ${appliedCount} need your attention` : undefined },
+          { key: "search", label: "Search", icon: PtIcon.search(22, 2.2), href: "/applicant/jobs", active: isNavActive(pathname, "/applicant/jobs"), center: true, ariaLabel: "Search jobs" },
+          // Lead 2026-12-23: Alerts repeated the top-right bell; Profile takes its place (the bell keeps the unread dot).
+          { key: "profile", label: "Profile", icon: PtIcon.user(22), href: "/applicant/profile", active: isNavActive(pathname, "/applicant/profile") },
+          { key: "more", label: "More", icon: PtIcon.menu(), onClick: () => setMoreOpen(true), active: moreActive },
+        ]}
+      />
+      <AccountSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
+    </>
   );
 }
 

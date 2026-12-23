@@ -16,6 +16,8 @@ import { shareJob, toggleSaveWithToast } from "./jobs/SaveJobButton";
 import { LIST_SEARCH_KEY } from "./jobs/filters";
 import { JobDetailSections } from "./jobs/JobDetailSections";
 import { AxFacts } from "./ax";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtJob } from "@/components/talent-phone/PtJob";
 
 const noopSubscribe = () => () => {};
 function readListSearch(): string {
@@ -45,6 +47,7 @@ export function JobBody({ job }: { job: Job }) {
   // "All jobs" returns to the list exactly as it was left (search, filters, Saved tab).
   const listSearch = useSyncExternalStore(noopSubscribe, readListSearch, () => "");
   const backHref = `/applicant/jobs${listSearch}`;
+  const phone = useIsPhone();
 
   const applyHref = `/applicant/apply?job=${job.id}`;
   const ctaLabel = submitted ? "You applied · View progress" : closed ? "Applications closed" : draft ? "Continue application" : "Apply now";
@@ -78,6 +81,8 @@ export function JobBody({ job }: { job: Job }) {
       <span className="ax-chip ax-chip-olive">Strong match</span>
     ) : null;
 
+  // Phones get the new phone page (design sheet PT_Job); desktop below is unchanged.
+  if (phone) return <PtJob job={job} />;
   return (
     <div className="ax-root ax-apply">
       {/* Phone top bar */}
