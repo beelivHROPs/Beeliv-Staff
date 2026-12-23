@@ -58,7 +58,7 @@ const FOCUSED_FLOW = /^\/applicant\/(apply|profile\/edit|tests\/[^/]+\/take|jobs
 const OWN_PHONE_HEADER = /^\/applicant\/(apply|jobs\/[^/]+)(\/|$)/;
 
 /** Stage 3 (lead 2026-12-23): phone pages rebuilt from the design sheet (PT_*). They draw their own top bar and fill the screen. */
-const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+)?|\/jobs(\/[^/]+)?|\/documents)?$/;
+const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+)?|\/jobs(\/[^/]+)?|\/documents|\/interviews)?$/;
 
 /** Pages that are not on the bottom bar still need a heading in the phone header (e.g. Staff access, Help, Settings). */
 const EXTRA_TITLES: [RegExp, string][] = [
