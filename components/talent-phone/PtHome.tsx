@@ -100,17 +100,17 @@ function Hero({ open, fresh, chips }: { open: number; fresh: number; chips: stri
     router.push(q.trim() ? `/applicant/jobs?q=${encodeURIComponent(q.trim())}` : "/applicant/jobs");
   };
   return (
-    <section aria-label="Find a role" className="relative overflow-hidden rounded-[28px] bg-[#efe3f6] px-5 pt-[22px] pb-5">
+    <section aria-label="Find a role" className="relative overflow-hidden rounded-[28px] bg-[#efe3f6] px-5 pt-[18px] pb-[18px]">
       <span aria-hidden="true" className="absolute -top-[70px] -right-[60px] size-[230px] rounded-full bg-white/50" />
       <span className="relative block">
         <span className="text-[11.5px] font-extrabold tracking-[.08em] text-[#8a6a2a] uppercase">Beeliv Jobs</span>
-        <b className="pt-serif mt-2 block text-[26px] leading-[1.15] text-(--pt-ink)">Find your next <span className="text-(--pt-violet)">hospitality</span> role</b>
+        <b className="pt-serif mt-1.5 -mr-2 block text-[24px] leading-[1.15] text-(--pt-ink)">Find your next <span className="text-(--pt-violet)">hospitality</span> role</b>
       </span>
       <span className="relative mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-[#4a434c]">
         <span className={`size-2 rounded-full ${open ? "bg-[#1d9b55] shadow-[0_0_0_3px_rgba(29,155,85,.18)]" : "bg-[#8a8494]"}`} aria-hidden="true" />
         {open ? `${open} open ${open === 1 ? "role" : "roles"}${fresh ? ` · ${fresh} new this week` : ""}` : "No open roles right now"}
       </span>
-      <form role="search" onSubmit={submit} className="relative mt-4 flex h-14 items-center gap-2.5 rounded-[28px] bg-white pr-2 pl-4 text-[#7a7280] shadow-[0_10px_24px_-12px_rgba(42,11,71,.35)]">
+      <form role="search" onSubmit={submit} className="relative mt-3.5 flex h-14 items-center gap-2.5 rounded-[28px] bg-white pr-2 pl-4 text-[#7a7280] shadow-[0_10px_24px_-12px_rgba(42,11,71,.35)]">
         {PtIcon.search(19)}
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search roles or places" placeholder="Search roles or places" enterKeyHint="search" autoComplete="off" className="min-w-0 flex-1 border-0 bg-transparent text-base text-(--pt-ink) outline-none placeholder:text-[#7a7280]" />
         <button type="submit" aria-label="Search" className="flex size-10 flex-none items-center justify-center rounded-full bg-(--pt-violet) text-white">{PtIcon.search(18)}</button>

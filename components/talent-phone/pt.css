@@ -97,15 +97,15 @@
 .pt-hero { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; flex: none; background: var(--pt-tint); color: var(--pt-plum); display: flex; align-items: center; justify-content: center; box-shadow: var(--pt-shadow-sm); }
 .pt-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Home next step = Admin phone hero (pa.css .pa-hero*), same sizes. */
-.pt-nx { border-radius: 22px; padding: 16px 18px; color: #fff; background: var(--pt-plum); display: flex; flex-direction: column; align-items: flex-start; }
+.pt-nx { border-radius: 22px; padding: 18px; color: #fff; background: var(--pt-plum); display: flex; flex-direction: column; align-items: flex-start; }
 .pt-nx-cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
-.pt-nx-title { font-size: 20px; font-weight: 700; margin-top: 4px; line-height: 1.2; width: 100%; }
-.pt-nx-text { margin-top: 3px; font-size: 14px; opacity: .85; width: 100%; }
-.pt .pt-hero-btn { margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 20px; border-radius: 22px; background: #fff; color: var(--pt-plum) !important; font-weight: 700; font-size: 14px; }
+.pt-nx-title { font-size: 20px; font-weight: 700; margin-top: 6px; line-height: 1.25; }
+.pt-nx-text { margin-top: 4px; font-size: 14px; opacity: .85; }
+.pt .pt-hero-btn { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 20px; border-radius: 22px; background: #fff; color: var(--pt-plum) !important; font-weight: 700; font-size: 14px; }
 /* Folder picture is part of the card background: large, faded, blended into the purple from the left and bottom. */
 .pt-nx { position: relative; overflow: hidden; isolation: isolate; }
 .pt-nx > :not(.pt-nx-img) { position: relative; z-index: 1; }
-.pt-nx-img { position: absolute; z-index: 0; right: -40px; top: 50%; transform: translateY(-50%); width: 150px; opacity: .4; pointer-events: none;
+.pt-nx-img { position: absolute; z-index: 0; right: -52px; top: 50%; transform: translateY(-50%); width: 176px; opacity: .4; pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent 10%, #000 75%); mask-image: linear-gradient(to right, transparent 10%, #000 75%); }
 /* Progress inside the next-step card (profile %, Staff Hub setup, documents). */
 .pt-nx-prog { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; font-size: 12px; font-weight: 700; }
