@@ -1,5 +1,6 @@
 "use client";
 
+import { clearPendingJob, savePendingJob } from "@/lib/auth/pending-job";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Reveal } from "@/components/public/kit";
@@ -190,6 +191,9 @@ export function SignupForm({
     if (res.ok) {
       // Do not keep the password in memory once it has been handed over.
       setValues((v) => ({ ...v, password: "" }));
+      // Remember the job (id only) so Log in after the email is confirmed returns to its apply page.
+      if (job?.id) savePendingJob(job.id);
+      else clearPendingJob();
       setNotice(res.notice);
       router.push(res.confirmed ? AUTH_ROUTES.login : `/verify-email?email=${encodeURIComponent(values.email.trim().toLowerCase())}`);
       return;

@@ -43,6 +43,7 @@ export function StepReview({
   onEdit,
   showErrors = false,
   stepDone,
+  showScreening = true,
 }: {
   form: ApplyFormData;
   questions: ScreeningQuestion[];
@@ -56,6 +57,8 @@ export function StepReview({
   showErrors?: boolean;
   /** Per step (by index): filled in. A section that is not gets no green tick. */
   stepDone?: boolean[];
+  /** False when this job has no screening questions or test: the section is left out. */
+  showScreening?: boolean;
 }) {
   const allSkills = Object.values(form.skills).flat();
   const answers = readScreeningAnswers(form, questions);
@@ -100,7 +103,7 @@ export function StepReview({
         ["Food handler's certificate", form.roleCertificateFileName ? "Uploaded" : "Not added yet"],
       ],
     },
-    {
+    ...(showScreening ? [{
       title: "Screening questions",
       step: 4,
       rows: [
@@ -115,8 +118,8 @@ export function StepReview({
         ],
         // Every answer, so the applicant reviews exactly what goes on their record.
         ...questions.map((q): [string, string] => [q.title, formatScreeningAnswer(q, answers[q.id])]),
-      ],
-    },
+      ] as [string, string][],
+    }] : []),
   ];
 
   if (test?.form) {

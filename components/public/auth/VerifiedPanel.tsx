@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { readPendingJob } from "@/lib/auth/pending-job";
 import { stagger } from "@/components/public/primitives";
 import { confirmEmail, takeEmailLink, type EmailLinkParams, type LinkState } from "@/lib/public-site/auth";
 import { AUTH_ROUTES, VERIFIED_COPY } from "@/lib/public-site/auth-content";
@@ -8,6 +9,8 @@ import { AuthBody, AuthFrame } from "./AuthFrame";
 import { AlertIcon, ShieldCheckIcon } from "./AuthIcons";
 import { PillLink } from "./fields";
 import { AuthFoot, AuthHeading, IconTile } from "./parts";
+
+const noopSubscribe = () => () => {};
 
 type Status = "checking" | "verified" | "unavailable" | "incomplete" | LinkState;
 
@@ -17,6 +20,9 @@ export function VerifiedPanel({ skeleton = false, initialLink = null }: { skelet
   const linkRef = useRef<EmailLinkParams | null>(initialLink);
   const checkedRef = useRef(false);
   const [status, setStatus] = useState<Status>("checking");
+  // Started from a job: Log in goes back to that job (the login page validates it and opens its apply page).
+  const pendingJob = useSyncExternalStore(noopSubscribe, readPendingJob, () => null);
+  const loginHref = pendingJob ? `${AUTH_ROUTES.login}?job=${encodeURIComponent(pendingJob)}` : AUTH_ROUTES.login;
   useEffect(() => {
     if (skeleton) return;
     const link = takeEmailLink();
@@ -46,9 +52,9 @@ export function VerifiedPanel({ skeleton = false, initialLink = null }: { skelet
           {failed ? <AlertIcon size={26} strokeWidth={1.7} /> : <ShieldCheckIcon still={skeleton} />}
         </IconTile>
         <AuthHeading headingRef={headingRef} lead={copy.headLead} accent={copy.headAccent} sub={copy.sub} delay={0.22} />
-        {status === "verified" && <PillLink href={AUTH_ROUTES.login} label={VERIFIED_COPY.submit} />}
-        {failed && <PillLink href={status === "unavailable" ? AUTH_ROUTES.login : AUTH_ROUTES.signup} label={status === "incomplete" ? "Finish signup" : status === "unavailable" ? "Log in" : VERIFIED_COPY.failSubmit} />}
-        {failed && <AuthFoot lead={VERIFIED_COPY.failFootPrompt} href={AUTH_ROUTES.login} label={VERIFIED_COPY.failFootLink} delay={stagger(5, 0.1)} />}
+        {status === "verified" && <PillLink href={loginHref} label={VERIFIED_COPY.submit} />}
+        {failed && <PillLink href={status === "unavailable" ? loginHref : AUTH_ROUTES.signup} label={status === "incomplete" ? "Finish signup" : status === "unavailable" ? "Log in" : VERIFIED_COPY.failSubmit} />}
+        {failed && <AuthFoot lead={VERIFIED_COPY.failFootPrompt} href={loginHref} label={VERIFIED_COPY.failFootLink} delay={stagger(5, 0.1)} />}
       </AuthBody>
     </AuthFrame>
   );

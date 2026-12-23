@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { clearPendingJob, readPendingJob } from "@/lib/auth/pending-job";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -161,9 +162,19 @@ export function LoginForm({
   // here in the browser and is not sent to the server as a destination.
   const inviteReturn = inviteReturnPath(next, portal);
 
+  // Signed up from a job, confirmed the email, then opened plain /login: go back to that job once (the id is cleared
+  // first, so an unknown or closed job can never loop).
+  useEffect(() => {
+    if (!isTalent || jobId || next || inviteReturn) return;
+    const pending = readPendingJob();
+    if (!pending) return;
+    clearPendingJob();
+    window.location.replace(`${window.location.pathname}?job=${encodeURIComponent(pending)}`);
+  }, [isTalent, jobId, next, inviteReturn]);
+
   function destinationFor(res: Extract<SignInResult, { ok: true }>) {
     if (inviteReturn) return inviteReturn;
-    if (isTalent && jobId) return `/applicant/apply?job=${encodeURIComponent(jobId)}&from=login`;
+    if (isTalent && jobId) { clearPendingJob(); return `/applicant/apply?job=${encodeURIComponent(jobId)}&from=login`; }
     if (isTalent && !next) return "/applicant?from=login";
     return res.destination;
   }
