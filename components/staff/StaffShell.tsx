@@ -41,7 +41,7 @@ import { markNotificationRead } from "@/lib/staff/service";
 import { useLiveNotifications } from "@/lib/notifications/live";
 import type { SharedNotification } from "@/lib/notifications/types";
 import { staffMode } from "@/lib/staff/mode";
-import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtBellHrefContext, PtIcon, PtNav, PtUnreadContext, useIsPhone } from "@/components/talent-phone/kit";
 import { TalentSupportChat } from "@/components/applicant/support/TalentSupportChat";
 import { useTodayAttendance, useCurrentAssignment, useEntitlements, useNavCounts, useNotifications, useStaffProfile } from "@/lib/staff/hooks";
 import type { AccountStatus, StaffProfile } from "@/lib/staff/types";
@@ -65,11 +65,33 @@ import { FormPrompt } from "./forms/FormPrompt";
 
 const THEME = `applicant-shell staff-theme ${newsreader.variable}`;
 
+/** Stage 3 phone pages rebuilt from the design sheet (PT_S*): they draw their own top bar inside the pt frame. */
+const PT_STAFF_PAGE = /^\/staff(\/more)?$/;
+
+/** Stage 3 phone bar (sheet PT_SHome ".nav.fnav"): Home, Schedule, raised Attendance, Leave, More. */
+function PtStaffNav({ pathname, moreActive }: { pathname: string; moreActive: boolean }) {
+  const icon = (d: React.ReactNode, sw = 2) => (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+  );
+  return (
+    <PtNav
+      items={[
+        { key: "home", label: "Home", icon: PtIcon.home(), href: "/staff", active: pathname === "/staff" },
+        { key: "schedule", label: "Schedule", icon: PtIcon.cal(22), href: "/staff/schedule", active: isNavActive(pathname, "/staff/schedule") },
+        { key: "attendance", label: "Attendance", icon: icon(<><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>, 2.2), href: "/staff/attendance", active: isNavActive(pathname, "/staff/attendance"), center: true, ariaLabel: "Attendance" },
+        { key: "leave", label: "Leave", icon: icon(<><path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15" /><path d="M4 20h16" /><circle cx="14" cy="12" r=".8" /></>), href: "/staff/leave", active: isNavActive(pathname, "/staff/leave") },
+        { key: "more", label: "More", icon: PtIcon.menu(), href: "/staff/more", active: pathname === "/staff/more" || moreActive },
+      ]}
+    />
+  );
+}
+
 const PILL_ROW = "flex h-10.5 items-center gap-2.5 rounded-[9px] px-2.5 text-sm font-semibold text-(--ap-ink-2) hover:bg-(--ap-line-2)";
 
 function StaffShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const phone = useIsPhone();
+  const ptPage = phone === true && PT_STAFF_PAGE.test(pathname);
   const { data: profile } = useStaffProfile();
   const { data: notes } = useNotifications();
   const { data: counts } = useNavCounts();
@@ -97,10 +119,14 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
 
         <div className="relative min-w-0">
           <DesktopTopbar unread={unread} items={bellItems} onOpenNote={openNote} profile={profile} />
-          <MobileTopbar unread={unread} title={title} profile={profile} pathname={pathname} />
+          {ptPage ? null : <MobileTopbar unread={unread} title={title} profile={profile} pathname={pathname} />}
 
-          <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1176px] px-[18px] pt-1.5 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[72px] min-[1361px]:pb-20">
-            {noStaff ? <NoStaffAccess /> : (<><PilotNotice />{children}<FormPrompt /></>)}
+          <main id="applicant-view" tabIndex={-1} className={ptPage ? "relative" : "relative mx-auto max-w-[1176px] px-[18px] pt-1.5 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[72px] min-[1361px]:pb-20"}>
+            <PtBellHrefContext.Provider value={STAFF_NOTIFICATIONS_HREF}>
+              <PtUnreadContext.Provider value={unread}>
+                {noStaff ? <NoStaffAccess /> : (<><PilotNotice />{children}<FormPrompt /></>)}
+              </PtUnreadContext.Provider>
+            </PtBellHrefContext.Provider>
           </main>
         </div>
 
@@ -112,7 +138,7 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Taking a form is a focused flow: its own sticky Previous/Next bar sits at the bottom, so the bottom bar steps aside. */}
-        {/^\/staff\/forms\/[^/]+$/.test(pathname) ? null : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts ?? {}} profile={profile} />}
+        {/^\/staff\/forms\/[^/]+$/.test(pathname) ? null : phone ? <PtStaffNav pathname={pathname} moreActive={moreActive} /> : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts ?? {}} profile={profile} />}
         {/* Support chat for active staff (components/shared/support-chat); not while a form is being taken. */}
         {gated || phone !== false || /^\/staff\/forms\/[^/]+$/.test(pathname) ? null : <TalentSupportChat side="staff" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />

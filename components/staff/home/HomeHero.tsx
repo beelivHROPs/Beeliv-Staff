@@ -102,7 +102,7 @@ export async function runClock(kind: "in" | "out", shift: StaffHome["today"]["sh
       tone: "neutral",
       icon: ScanQr,
       title: kind === "in" ? "Clock in on your phone" : "Clock out on your phone",
-      description: "Scanning only works on a phone. Open Beeliv on your phone at the outlet and scan the check-in code on your manager's screen.",
+      description: "Open Beeliv on your phone at the outlet and scan your manager's code.",
       confirmLabel: "OK",
       hideCancel: true,
     });

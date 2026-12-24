@@ -20,6 +20,8 @@ export type ReviewSummary = {
   email: string;
   location: string;
   reusedDocs: string;
+  /** Other documents this job asked for that are attached (names), if any. */
+  otherDocs?: string;
   company: string;
 };
 
@@ -44,7 +46,10 @@ export function StepReview({
   showErrors = false,
   stepDone,
   showScreening = true,
+  phone = false,
 }: {
+  /** Phone layout (design sheet PT_ApplyReview). Desktop is unchanged when false. */
+  phone?: boolean;
   form: ApplyFormData;
   questions: ScreeningQuestion[];
   /** The vacancy's test, if it has one: its answers are listed (never marks). */
@@ -100,7 +105,7 @@ export function StepReview({
       step: 3,
       rows: [
         ["Reused", summary.reusedDocs || "None yet"],
-        ["Food handler's certificate", form.roleCertificateFileName ? "Uploaded" : "Not added yet"],
+        ...(summary.otherDocs ? ([["Also attached", summary.otherDocs]] as [string, string][]) : []),
       ],
     },
     ...(showScreening ? [{
@@ -133,6 +138,54 @@ export function StepReview({
         ...f.questions.map((q): [string, string] => [q.prompt, describeAnswer(q, test.answers, test.otherText) || "Not answered yet"]),
       ],
     });
+  }
+
+  if (phone) {
+    const docCount = [summary.reusedDocs, summary.otherDocs].filter(Boolean).join(", ").split(",").filter((s) => s.trim()).length;
+    const short: { title: string; step: number; rows: [string, string][] }[] = [
+      { title: "Personal details", step: 0, rows: [["Name", dash(summary.name)], ["Phone", dash(summary.phone)]] },
+      { title: "Experience", step: 1, rows: [["Experience", dash(form.yearsExperience)], ["Start", dash(form.availability)]] },
+      { title: "Skills", step: 2, rows: [["Chosen", `${allSkills.length} skill${allSkills.length === 1 ? "" : "s"}`]] },
+      { title: "Documents", step: 3, rows: [["Attached", docCount ? `${docCount} file${docCount === 1 ? "" : "s"}` : "None yet"]] },
+      ...(showScreening ? [{ title: "Screening", step: 4, rows: [["Answered", `${answered} of ${questions.length}`]] as [string, string][] }] : []),
+      ...(test?.form ? [{ title: "Test", step: 4, rows: [["Answered", `${test.answeredN} of ${test.form.questions.length}`]] as [string, string][] }] : []),
+    ];
+    return (
+      <div className="flex flex-col gap-3">
+        {short.map((s) => (
+          <section key={s.title} className="pt-card p-4" aria-label={s.title}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <b className="text-[16px]">{s.title}</b>
+              <button type="button" onClick={() => onEdit(s.step)} className="text-[14px] font-bold text-(--pt-violet)" aria-label={`Edit ${s.title}`}>
+                Edit
+              </button>
+            </div>
+            <dl className="m-0 flex flex-col">
+              {s.rows.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-4 py-1.5">
+                  <dt className="text-[14px] text-(--pt-muted)">{label}</dt>
+                  <dd className={`m-0 min-w-0 text-right text-[14.5px] font-semibold wrap-anywhere ${stepDone?.[s.step] === false ? "text-[#b45309]" : ""}`}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+        <div data-ap-field>
+          <label className="flex cursor-pointer items-start gap-3 px-1 text-[13.5px] leading-[1.45] text-(--pt-muted)">
+            <input
+              type="checkbox"
+              checked={ack}
+              onChange={(e) => setAck(e.target.checked)}
+              aria-invalid={showErrors && !ack ? true : undefined}
+              aria-describedby={showErrors && !ack ? "ap-ack-err" : undefined}
+              className="mt-px size-5 shrink-0 accent-(--pt-violet)"
+            />
+            <span>By submitting, you confirm these details are true. {summary.company} sees your application through Beeliv.</span>
+          </label>
+          <FieldError id="ap-ack-err">{showErrors && !ack ? "Tick the box to submit." : null}</FieldError>
+        </div>
+      </div>
+    );
   }
 
   return (

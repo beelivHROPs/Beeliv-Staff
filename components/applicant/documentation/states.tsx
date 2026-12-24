@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/applicant/primitives";
 import { SubmittedMark } from "@/components/applicant/apply/SubmittedMark";
 import { BTN, CHIP, STROKE } from "@/components/applicant/apply/parts";
 import { FOCUS } from "./controls";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtDocSkeleton, PtDocState } from "@/components/talent-phone/PtDocumentation";
 
 export const DOC_CARD = "ap-card rounded-[20px] max-[767px]:rounded-[18px]";
 
@@ -20,6 +22,9 @@ export function BackCrumb({ href, label }: { href: string; label: string }) {
 
 /** Unknown application id (or not part of the current prototype state). */
 export function DocumentationNotFound() {
+  const phone = useIsPhone() === true;
+  if (phone)
+    return <PtDocState mark="search" title="We can't find this" body="This link no longer works. Your applications are all in one place." backHref="/applicant/applications" primary={{ href: "/applicant/applications", label: "My applications" }} />;
   return (
     <div>
       <BackCrumb href="/applicant/applications" label="My Applications" />
@@ -41,6 +46,9 @@ export function DocumentationNotFound() {
 
 /** The application exists but hasn't reached the Documentation stage. */
 export function DocumentationNotOpen({ applicationId, role, company }: { applicationId: string; role: string; company: string }) {
+  const phone = useIsPhone() === true;
+  if (phone)
+    return <PtDocState mark="lock" title="Not open yet" body={`Your ${role} application at ${company} isn't at this step yet. Beeliv will tell you when it is.`} backHref={`/applicant/applications/${applicationId}`} primary={{ href: `/applicant/applications/${applicationId}`, label: "Track my application" }} />;
   return (
     <div>
       <BackCrumb href={`/applicant/applications/${applicationId}`} label="Application progress" />
@@ -82,6 +90,19 @@ export function DocumentationSubmitted({
   /** Real submission: the preview-only line about NIN and bank details is not shown. */
   live?: boolean;
 }) {
+  const phone = useIsPhone() === true;
+  if (phone)
+    return (
+      <PtDocState
+        mark="done"
+        title="Documents sent"
+        body={`Beeliv is checking them for your ${role} role at ${company}. We will tell you when they are approved.`}
+        backHref={`/applicant/applications/${applicationId}`}
+        chips={<><span className="pt-chip in"><i />Being checked</span><span className="pt-chip mu">Sent {submittedLabel}</span></>}
+        primary={{ href: `/applicant/applications/${applicationId}`, label: "Track my application" }}
+        secondary={{ href: "/applicant/documents", label: "My documents" }}
+      />
+    );
   return (
     <div>
       <BackCrumb href={`/applicant/applications/${applicationId}`} label="Application progress" />
@@ -118,6 +139,8 @@ export function DocumentationSubmitted({
 }
 
 export function DocumentationSkeleton() {
+  const phone = useIsPhone() === true;
+  if (phone) return <PtDocSkeleton />;
   const bar = "ap-shimmer rounded-lg";
   return (
     <div aria-busy="true" aria-label="Loading your documentation">

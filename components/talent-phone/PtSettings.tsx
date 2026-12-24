@@ -10,7 +10,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import type { SettingKey } from "@/lib/applicant/settings";
-import { PtIcon } from "./kit";
+import { PtBell, PtIcon } from "./kit";
 
 type Props = {
   settings: Record<SettingKey, boolean>;
@@ -70,7 +70,7 @@ export function PtSettings(p: Props) {
       <div className="pt-top">
         <button type="button" className="pt-rb" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/applicant/more"))}>{PtIcon.back(18)}</button>
         <div className="min-w-0 flex-1 truncate text-center text-[17px] font-bold">Settings</div>
-        <span className="w-10 flex-none" aria-hidden="true" />
+        <PtBell />
       </div>
       <div className="pt-body" style={{ gap: 14 }}>
         <div className="pt-card overflow-hidden">

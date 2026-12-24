@@ -94,18 +94,93 @@ function Answer({ q, labelId, value, onChange, invalid }: { q: ScreeningQuestion
   }
 }
 
+/** Phone option pill (design sheet PT_ApplyScreen): 42px, selected = soft plum with a plum ring. */
+const PT_OPT =
+  "flex min-h-[42px] items-center justify-center rounded-full bg-[#f4f1f5] px-4 text-[15px] font-semibold text-(--pt-ink) aria-pressed:bg-[#f6eefa] aria-pressed:text-(--pt-violet) aria-pressed:shadow-[inset_0_0_0_1.5px_var(--pt-violet)] aria-checked:bg-[#f6eefa] aria-checked:text-(--pt-violet) aria-checked:shadow-[inset_0_0_0_1.5px_var(--pt-violet)]";
+const TEXT_MAX = 500;
+
+function PhoneAnswer({ q, labelId, value, onChange, invalid }: { q: ScreeningQuestion; labelId: string; value: string | string[] | undefined; onChange: (v: string | string[]) => void; invalid: boolean }) {
+  const bad = invalid ? true : undefined;
+  const text = typeof value === "string" ? value : "";
+  const list = Array.isArray(value) ? value : [];
+  switch (q.type) {
+    case "yesno":
+    case "single": {
+      const opts = q.type === "yesno" ? ["Yes", "No"] : (q.options ?? []);
+      return (
+        <div role="radiogroup" aria-labelledby={labelId} aria-invalid={bad} className={q.type === "yesno" ? "grid grid-cols-2 gap-2.5" : "flex flex-col gap-2"}>
+          {opts.map((o) => (
+            <button key={o} type="button" role="radio" aria-checked={text === o} className={`${PT_OPT} ${q.type === "single" ? "justify-start! rounded-2xl! px-4 text-left" : ""}`} onClick={() => onChange(o)}>
+              {o}
+            </button>
+          ))}
+        </div>
+      );
+    }
+    case "multi":
+      return (
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby={labelId} {...invalidAttrs(invalid)}>
+          {(q.options ?? []).map((o) => {
+            const on = list.includes(o);
+            return (
+              <button key={o} type="button" aria-pressed={on} className={`${PT_OPT} min-h-10! text-[14px]`} onClick={() => onChange(on ? list.filter((x) => x !== o) : [...list, o])}>
+                {o}
+              </button>
+            );
+          })}
+        </div>
+      );
+    case "number":
+      return (
+        <div className="flex items-center gap-3">
+          <input type="number" inputMode="numeric" min={0} max={60} className="ap-input max-w-[140px]" aria-labelledby={labelId} aria-invalid={bad} value={text} onChange={(e) => onChange(e.target.value)} />
+          {q.unit ? <span className="text-[14px] text-(--pt-muted)">{q.unit}</span> : null}
+        </div>
+      );
+    default:
+      return (
+        <div>
+          <textarea className="ap-input min-h-[110px]! py-3!" maxLength={TEXT_MAX} aria-labelledby={labelId} aria-invalid={bad} placeholder={q.placeholder} value={text} onChange={(e) => onChange(e.target.value)} />
+          <span className="mt-1 block text-right text-[12.5px] text-(--pt-muted)">{text.length} / {TEXT_MAX}</span>
+        </div>
+      );
+  }
+}
+
 export function StepScreening({
   questions,
   answers,
   onAnswer,
   missing = [],
+  phone = false,
 }: {
   questions: ScreeningQuestion[];
   answers: ScreeningAnswers;
   onAnswer: (id: string, value: string | string[]) => void;
   /** 1-based numbers of required questions to flag as unanswered (after a failed Submit). */
   missing?: number[];
+  /** Phone layout (design sheet PT_ApplyScreen). Desktop is unchanged when false. */
+  phone?: boolean;
 }) {
+  if (phone)
+    return (
+      <div className="flex flex-col gap-3">
+        {questions.map((q, i) => {
+          const labelId = `ap-q-${q.id}`;
+          const unanswered = missing.includes(i + 1);
+          return (
+            <fieldset key={q.id} data-ap-field className="pt-card m-0 flex min-w-0 flex-col gap-3 border-0 p-4" aria-labelledby={labelId}>
+              <b id={labelId} className="block text-[15px] leading-snug font-bold">
+                {q.title}
+                {q.required ? null : <span className="font-semibold text-(--pt-muted)"> · Optional</span>}
+              </b>
+              <PhoneAnswer q={q} labelId={labelId} value={answers[q.id]} onChange={(v) => onAnswer(q.id, v)} invalid={unanswered} />
+              <FieldError id={`${labelId}-err`}>{unanswered ? "Answer this to submit." : undefined}</FieldError>
+            </fieldset>
+          );
+        })}
+      </div>
+    );
   return (
     <div>
       {questions.map((q, i) => {

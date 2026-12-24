@@ -15,7 +15,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { createPortal } from "react-dom";
 import { Clock3, CircleAlert, Download, ExternalLink, FileText, RefreshCw, ShieldCheck, X } from "@/components/applicant/icons";
 import { useIsClient } from "@/components/applicant/motion";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { toast } from "@/components/ui/toast";
+import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { useDemoFileMeta } from "@/lib/demo-files/hooks";
 import { DEMO_MAX_BYTES, KIND_LABEL, demoProblemText, downloadName, formatBytes, getObjectUrl, revokeDemoUrl, saveDemoFile, type DemoFileMeta } from "@/lib/demo-files/store";
 
@@ -87,6 +89,7 @@ export function DocumentPreviewPanel({ fileKey, canReplace, onReplaced, ownerNam
   const { meta, link, retry } = useDocumentLink(fileKey, !securityCheck);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const phone = useIsPhone() === true;
 
   async function replace(file: File | undefined) {
     if (!file) return;
@@ -103,6 +106,68 @@ export function DocumentPreviewPanel({ fileKey, canReplace, onReplaced, ownerNam
   const name = downloadName(meta);
   const tooLarge = meta.size > DEMO_MAX_BYTES;
   const unsupported = !(meta.kind in KIND_LABEL);
+
+  const stage = securityCheck ? (
+    <Notice icon={ShieldCheck} title="Waiting for a security check" detail="The file shows here once the check is done." />
+  ) : tooLarge ? (
+    <Notice icon={CircleAlert} title="This file is over 5 MB" detail="It can't be previewed. Choose a smaller file." />
+  ) : unsupported ? (
+    <Notice icon={FileText} title="This file type can't be previewed" detail="Only PDF, JPG and PNG files open here." />
+  ) : link.phase === "loading" ? (
+    <div role="status" aria-label="Loading the document" className="ap-shimmer m-4 h-[calc(100%-2rem)] min-h-[240px] rounded-xl" />
+  ) : link.phase === "expired" ? (
+    <Notice icon={Clock3} title="This link expired" action={<button type="button" onClick={retry} className="pv-pbtn px-6">Try again</button>} />
+  ) : link.phase === "failed" || !url ? (
+    <Notice icon={CircleAlert} title="Couldn't open this document" detail="Try again in a moment." action={<button type="button" onClick={retry} className="pv-pbtn px-6">Try again</button>} />
+  ) : meta.kind === "pdf" ? (
+    <PdfView url={url} title={meta.name} />
+  ) : (
+    <ImageView url={url} alt={meta.label || meta.name} />
+  );
+
+  // Stage 3 phones: one meta line, the file on one white card, text-only actions pinned at the bottom (no icons on buttons).
+  if (phone) {
+    return (
+      <div className={`flex min-h-0 flex-col gap-3 ${fill ? "h-full" : ""} ${className}`}>
+        <p className="m-0 flex flex-wrap items-center justify-center gap-2 text-[13px] text-(--pv-muted)">
+          {meta.sample ? <b className="pv-chip">Sample</b> : null}
+          {KIND_LABEL[meta.kind]} · {formatBytes(meta.size)}
+        </p>
+        <div className={`pv-card min-h-0 overflow-auto ${fill ? "flex-1" : "h-[min(72vh,820px)] min-h-[360px]"}`}>{stage}</div>
+        {url || canReplace ? (
+          // Lead 2026-12-23: Open and Replace are round icon buttons either side of Download, and each asks first.
+          <div className="flex items-center gap-2.5">
+            {url ? (
+              <button type="button" aria-label="Open in a new tab" className="pv-ib" onClick={async () => {
+                if (await confirmAction({ tone: "neutral", icon: ExternalLink, title: "Open in a new tab?", description: "The file opens outside Beeliv.", confirmLabel: "Open" })) window.open(url, "_blank", "noopener,noreferrer");
+              }}>
+                <ExternalLink className="size-5" aria-hidden="true" />
+              </button>
+            ) : null}
+            {url ? (
+              <button type="button" className="pv-pbtn flex-1" onClick={async () => {
+                if (!(await confirmAction({ tone: "neutral", icon: Download, title: "Download this file?", description: "It saves to this phone.", confirmLabel: "Download" }))) return;
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = name;
+                a.click();
+              }}>Download</button>
+            ) : <span className="flex-1" />}
+            {canReplace ? (
+              <button type="button" aria-label={busy ? "Saving" : "Replace file"} disabled={busy} className="pv-ib" onClick={async () => {
+                if (await confirmAction({ tone: "caution", icon: RefreshCw, title: "Replace this file?", description: "Beeliv checks the new one first.", confirmLabel: "Choose file" })) input.current?.click();
+              }}>
+                <RefreshCw className={`size-5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {canReplace ? (
+          <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void replace(f); }} />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className={`flex min-h-0 flex-col ${fill ? "h-full" : ""} ${className}`}>
@@ -186,7 +251,7 @@ export function PdfView({ url, title }: { url: string; title: string }) {
         icon={FileText}
         title="This browser can't show PDFs here"
         action={
-          <a href={url} target="_blank" rel="noopener noreferrer" className="ap-btn ap-btn-p ap-btn-sm">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="ap-btn ap-btn-p ap-btn-sm pv-pbtn-ph">
             Open in a new tab
           </a>
         }
@@ -238,6 +303,7 @@ export function DocumentPreviewDialog({ title, onClose, ...panel }: PreviewProps
 export function PreviewDialogShell({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const isClient = useIsClient();
   const titleId = useId();
+  const phone = useIsPhone() === true;
   const box = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
 
@@ -276,6 +342,24 @@ export function PreviewDialogShell({ title, onClose, children }: { title: string
   if (!isClient) return null;
   // Carry the page's theme (Admin / Staff / Client / Applicant) onto the portal.
   const theme = (document.querySelector(".applicant-shell")?.className ?? "applicant-shell").replace("ap-screen-zoom", "");
+  if (phone) {
+    return createPortal(
+      <div className={`${theme} pv-phone fixed inset-0 z-[150] flex`}>
+        <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} className="flex h-full w-full flex-col px-4 pt-[calc(12px+env(safe-area-inset-top,0px))] pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
+          <div className="mb-3 flex items-center gap-3">
+            <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close preview" className="pv-rb">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            </button>
+            <h2 id={titleId} className="m-0 min-w-0 flex-1 truncate text-center text-[17px] font-bold">{title}</h2>
+            <span className="w-10 flex-none" aria-hidden="true" />
+          </div>
+          {children}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
   return createPortal(
     <div
       className={`${theme} fixed inset-0 z-[150] flex items-stretch justify-center min-[768px]:items-center min-[768px]:p-6`}

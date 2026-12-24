@@ -340,7 +340,7 @@ function OnFileRow({ doc: d }: { doc: ApplicantDocument }) {
   const fileKey = applicantFileKey(d);
   const legacyReplace = () => {
     if (!ok) return replaceRef.current?.click();
-    confirmAction({ tone: "caution", icon: RefreshCw, title: `Replace your verified ${d.name}?`, description: "Choose the new file on the next step.", points: ["The new file goes back to review before it's shared with employers."], confirmLabel: "Choose new file", onConfirm: () => replaceRef.current?.click() });
+    confirmAction({ tone: "caution", icon: RefreshCw, title: `Replace your verified ${d.name}?`, description: "Beeliv checks the new file before employers see it.", confirmLabel: "Choose new file", onConfirm: () => replaceRef.current?.click() });
   };
   const legacyInput = (
     <input

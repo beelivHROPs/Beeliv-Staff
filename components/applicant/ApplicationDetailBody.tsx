@@ -170,7 +170,8 @@ export function ApplicationDetailBody({ applicationId, photos = {} }: { applicat
     ["Availability", a.form.availability || "Not provided"],
     ["Sectors worked in", a.form.sectors.length ? a.form.sectors.join(", ") : "Not provided"],
     ["Key skills", skills.length ? skills.join(", ") : "Not provided"],
-    ["Role certificate", a.form.roleCertificateFileName ?? "Not attached"],
+    // Older drafts may hold a role certificate; no fixed row when there is none.
+    ...(a.form.roleCertificateFileName ? ([["Role certificate", a.form.roleCertificateFileName]] as [string, string][]) : []),
     ["Phone", a.form.phone || "Not provided"],
     ["Email", a.form.email || "Not provided"],
   ];

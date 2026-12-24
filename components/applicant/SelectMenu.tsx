@@ -6,6 +6,7 @@
  * Keyboard: ↑/↓ move, Enter/Space pick, Home/End jump, Esc closes, typing a
  * letter jumps to the first matching option.
  */
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "@/components/applicant/icons";
@@ -67,6 +68,8 @@ export function SelectMenu({
   const current = opts.find((o) => val(o) === value);
 
   const [open, setOpen] = useState(false);
+  // Stage 3 phones: the locked field (sheet .fld) and a pt-styled list; desktop unchanged.
+  const phone = useIsPhone() === true;
   const [hi, setHi] = useState(0);
   const [up, setUp] = useState(false);
   // The list can be wider than its field: if it would run past the screen's right edge, it lines up with the field's
@@ -188,6 +191,7 @@ export function SelectMenu({
 
   const dark = variant === "dark";
 
+
   return (
     <div ref={wrap} className={`relative ${variant === "bare" ? "h-full w-full" : ""}`}>
       <button
@@ -204,7 +208,7 @@ export function SelectMenu({
         aria-activedescendant={open ? `${listId}-${hi}` : undefined}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
-        className={`${VARIANT[variant]} ${open && variant === "input" ? "border-(--ap-violet)! shadow-[0_0_0_3px_rgba(138,10,163,.14)]" : ""} ${className}`}
+        className={`${VARIANT[variant]} ${phone && variant === "input" ? "pt-fld" : ""} ${open && variant === "input" ? "border-(--ap-violet)! shadow-[0_0_0_3px_rgba(138,10,163,.14)]" : ""} ${className}`}
       >
         {icon}
         <span className={`min-w-0 flex-1 truncate ${current ? "" : dark ? "text-white/60" : "text-(--ap-muted)"}`}>{current ? lab(current) : placeholder}</span>
@@ -223,7 +227,7 @@ export function SelectMenu({
             ...(up ? { bottom: pos.bottom } : { top: pos.top }),
             ...(align === "right" || flip ? { right: pos.right } : { left: pos.left }),
           }}
-          className={`ap-pop-in ${up ? "ap-pop-up" : ""} z-[400] max-h-72 w-max max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain rounded-2xl border border-(--ap-line) bg-white p-1.5 shadow-[0_18px_40px_rgba(37,0,68,.14)] ${menuClassName}`}
+          className={`ap-pop-in ${up ? "ap-pop-up" : ""} ${phone ? "pt-menu" : ""} z-[400] max-h-72 w-max max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain rounded-2xl border border-(--ap-line) bg-white p-1.5 shadow-[0_18px_40px_rgba(37,0,68,.14)] ${menuClassName}`}
         >
           {opts.map((o, i) => {
             const on = val(o) === value;

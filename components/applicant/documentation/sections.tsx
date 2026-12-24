@@ -36,6 +36,7 @@ import {
 } from "@/lib/applicant/documentation";
 import { DigitsInput, DocField, SwitchRow } from "./controls";
 import { FileSlot } from "./uploads";
+import { PtIcon, useIsPhone } from "@/components/talent-phone/kit";
 
 type Setter<T> = <K extends keyof T>(key: K, value: T[K]) => void;
 
@@ -52,8 +53,27 @@ export function MemoryOnlyTag() {
 /** Read-only key/value card for values that live in the profile. */
 function FromProfile({ title, rows, onEditProfile, editLabel = "Update in your profile" }: { title: string; rows: [string, string][]; onEditProfile: () => void; editLabel?: string }) {
   const missing = rows.filter(([, v]) => !v.trim()).length;
+  const phone = useIsPhone() === true;
+  if (phone)
+    return (
+      <section className="pt-card px-4 py-3" aria-label={title}>
+        <div className="flex items-center justify-between gap-3 pb-1">
+          <b className="text-[16px]">{title}</b>
+          <button type="button" onClick={onEditProfile} className="flex-none text-[14px] font-bold text-(--pt-violet)" aria-label={editLabel}>Edit</button>
+        </div>
+        <dl className="m-0 flex flex-col">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--pt-line) py-2 first:border-t-0">
+              <dt className="flex-none text-[14px] text-(--pt-muted)">{label}</dt>
+              <dd className={`m-0 min-w-0 text-right text-[14.5px] font-semibold wrap-anywhere ${value.trim() ? "" : "text-[#b45309]"}`}>{value.trim() || "Missing"}</dd>
+            </div>
+          ))}
+        </dl>
+        {missing ? <p className="m-0 mt-1 text-[13px] text-(--pt-muted)">Add {missing === 1 ? "it" : "them"} in your profile once. It is reused everywhere.</p> : null}
+      </section>
+    );
   return (
-    <section className="rounded-[14px] border border-(--ap-line) bg-[#fbfafc] px-4.5 py-4 max-[767px]:px-4" aria-label={title}>
+    <section data-pt="card" className="rounded-[14px] border border-(--ap-line) bg-[#fbfafc] px-4.5 py-4 max-[767px]:px-4" aria-label={title}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <b className="flex items-center gap-2 text-[15px]">
           <UserRound className="size-[18px] text-(--ap-violet)" strokeWidth={STROKE} aria-hidden="true" />
@@ -63,7 +83,7 @@ function FromProfile({ title, rows, onEditProfile, editLabel = "Update in your p
           {editLabel}
         </button>
       </div>
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3.5 max-[640px]:grid-cols-1">
+      <dl data-pt="kv" className="m-0 grid grid-cols-2 gap-x-6 gap-y-3.5 max-[640px]:grid-cols-1">
         {rows.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-[13px] font-semibold text-(--ap-muted)">{label}</dt>
@@ -189,6 +209,7 @@ export function EmploymentStep({
 }) {
   const isCurrent = variant === "current";
   const p = isCurrent ? "dc-cur" : "dc-prev";
+  const phone = useIsPhone() === true;
 
   if (!job) {
     return (
@@ -212,7 +233,20 @@ export function EmploymentStep({
 
   return (
     <div>
-      <section className="rounded-[14px] border border-(--ap-line) bg-[#fbfafc] px-4.5 py-4 max-[767px]:px-4" aria-label="From your employment history">
+      {phone ? (
+        <section className="pt-card flex items-center gap-3 px-4 py-3.5" aria-label="From your employment history">
+          <span className="pt-ic soft">{PtIcon.bag(20)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="pt-nm">{job.organisation}</span>
+            <span className="pt-sub">{job.role}</span>
+            <span className="block text-[12.5px] text-(--pt-soft)">{job.period}</span>
+          </span>
+          <button type="button" onClick={onEditProfile} className="flex-none self-start pt-0.5 text-[14px] font-bold text-(--pt-violet)" aria-label={`Edit ${job.organisation} in your profile`}>
+            Edit
+          </button>
+        </section>
+      ) : (
+      <section data-pt="card" className="rounded-[14px] border border-(--ap-line) bg-[#fbfafc] px-4.5 py-4 max-[767px]:px-4" aria-label="From your employment history">
         <div className="flex items-start justify-between gap-3">
           <span className="flex min-w-0 items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-(--ap-tint) text-(--ap-violet)">
@@ -230,6 +264,7 @@ export function EmploymentStep({
           </button>
         </div>
       </section>
+      )}
 
       <SubHead className="mt-6">Add the details Beeliv needs</SubHead>
       <FormGrid>
@@ -286,7 +321,7 @@ export function NextOfKinStep({
       <div className={hasEmergency ? "mt-5" : ""}>
         <FormGrid>
           {same ? (
-            <div key="same" className="ap-step-fwd col-span-full rounded-[14px] border border-(--ap-line) bg-[#fbfafc] px-4.5 py-4 max-[767px]:px-4">
+            <div key="same" data-pt="card" className="ap-step-fwd col-span-full rounded-[14px] border border-(--ap-line) bg-[#fbfafc] px-4.5 py-4 max-[767px]:px-4">
               <dl className="m-0 grid grid-cols-3 gap-x-6 gap-y-3.5 max-[640px]:grid-cols-1">
                 {(
                   [

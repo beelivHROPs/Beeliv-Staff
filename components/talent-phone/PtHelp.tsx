@@ -12,7 +12,7 @@ import { useState, type ReactNode } from "react";
 import { FAQS, type Faq } from "@/components/applicant/HelpBody";
 import { supportChat, useSupportChat } from "@/lib/shared/support-chat";
 import { CONTACT_INFO } from "@/lib/public-site/contact-content";
-import { PtAvatar, PtIcon } from "./kit";
+import { PtAvatar, PtBell, PtIcon } from "./kit";
 import { PtSheet } from "./PtSheets";
 
 const i = (d: ReactNode, s = 19) => (
@@ -39,7 +39,7 @@ export function PtHelp() {
       <div className="pt-top">
         <button type="button" className="pt-rb" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/applicant/more"))}>{PtIcon.back(18)}</button>
         <div className="min-w-0 flex-1 truncate text-center text-[17px] font-bold">Help &amp; support</div>
-        <span className="w-10 flex-none" aria-hidden="true" />
+        <PtBell />
       </div>
       <div className="pt-body" style={{ gap: 14 }}>
         <div className="flex items-center gap-3 rounded-[22px] bg-[#f6eefa] p-4">

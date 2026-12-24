@@ -64,6 +64,7 @@ import { DocumentsStep, EmploymentStep, NextOfKinStep, PersonalStep, SensitiveSt
 import { ReviewStep } from "./ReviewStep";
 import { TermsStep } from "./TermsStep";
 import { withPreloader } from "../Preloader";
+import { PtIcon, useIsPhone } from "@/components/talent-phone/kit";
 import { BackCrumb, DOC_CARD, DocumentationNotFound, DocumentationNotOpen, DocumentationSkeleton, DocumentationSubmitted } from "./states";
 
 const AUTOSAVE_MS = 700;
@@ -117,6 +118,7 @@ export function DocumentationBody({ applicationId }: { applicationId: string }) 
   const store = useApplicantStore();
   useDocumentationStore();
   const router = useRouter();
+  const phone = useIsPhone() === true;
 
   const [init, setInit] = useState<Init>({ kind: "loading" });
   const [draft, setDraft] = useState<DocumentationDraft | null>(null);
@@ -232,7 +234,7 @@ export function DocumentationBody({ applicationId }: { applicationId: string }) 
         tone: "caution",
         icon: LockKeyhole,
         title: "Leave without your sensitive details?",
-        description: "Your NIN, bank details and physical-challenge answer aren't saved in this preview, so you'll need to add them again. Everything else is saved.",
+        description: "Your NIN and bank details aren't saved here. Everything else is.",
         confirmLabel: "Save & leave",
         cancelLabel: "Stay here",
       });
@@ -343,6 +345,122 @@ export function DocumentationBody({ applicationId }: { applicationId: string }) 
     </span>
   );
 
+  const stepBody = (
+          <div key={step} className={dir > 0 ? "ap-step-fwd" : "ap-step-back"}>
+            {section.key === "personal" && (
+              <PersonalStep
+                facts={facts}
+                personal={draft.personal}
+                set={setPersonal}
+                sensitive={sensitive}
+                setSensitive={setSens}
+                existingPhoto={existingPhoto}
+                sessionPhoto={sessionPhoto}
+                onPhoto={onPhoto}
+                onEditProfile={editProfile}
+              />
+            )}
+            {section.key === "current" && (
+              <EmploymentStep
+                variant="current"
+                job={jobs.current}
+                detail={draft.current}
+                setDetail={setCurrentDetail}
+                off={draft.current.notEmployed}
+                setOff={(v) => update((d) => ({ ...d, current: { ...d.current, notEmployed: v } }))}
+                onEditProfile={editProfile}
+              />
+            )}
+            {section.key === "previous" && (
+              <EmploymentStep
+                variant="previous"
+                job={jobs.previous}
+                detail={draft.previous}
+                setDetail={setPreviousDetail}
+                off={draft.previous.none}
+                setOff={(v) => update((d) => ({ ...d, previous: { ...d.previous, none: v } }))}
+                onEditProfile={editProfile}
+              />
+            )}
+            {section.key === "nextOfKin" && <NextOfKinStep value={draft.nextOfKin} set={setNextOfKin} emergency={emergency} onSameAsEmergency={onSameAsEmergency} />}
+            {section.key === "sensitive" && <SensitiveStep value={sensitive} set={setSens} profileName={facts.fullName} />}
+            {section.key === "documents" && (
+              <DocumentsStep
+                existingNinCopy={existingNin}
+                ninCopyFileName={ninFile}
+                onNinCopy={(name) => setSens("ninCopyFileName", name)}
+                existingPhoto={existingPhoto}
+                sessionPhoto={sessionPhoto}
+                onPhoto={onPhoto}
+              />
+            )}
+            {section.key === "review" && (
+              <ReviewStep
+                draft={draft}
+                sensitive={sensitive}
+                facts={facts}
+                jobs={jobs}
+                emergency={emergency}
+                progress={progress}
+                photoLabel={photoLabel}
+                ninCopyLabel={ninCopyLabel}
+                onEdit={goTo}
+              />
+            )}
+            {section.key === "terms" && (
+              <TermsStep
+                terms={draft.terms}
+                onToggle={(i) => update((d) => ({ ...d, terms: d.terms.map((t, j) => (j === i ? !t : t)) }))}
+                signature={draft.signature}
+                onSignature={(v) => update((d) => ({ ...d, signature: v }))}
+                fullName={facts.fullName}
+                today={today}
+                showErrors={tried}
+              />
+            )}
+          </div>
+  );
+
+  // Phones: same frame as Apply (design sheet PT_Apply family): back + step title + "role · company" + Save,
+  // a thin bar, "Step N of M" with the save state, the step itself and a pinned Back / Continue footer.
+  if (phone) {
+    const exit = () => void leave(`/applicant/applications/${applicationId}`, "Saved. Continue any time.");
+    return (
+      <div className="pt pt-apply">
+        <div className="pt-top" style={{ gap: 10 }}>
+          <button type="button" className="pt-rb" aria-label={step > 0 ? "Back to the previous step" : "Back to the application"} onClick={() => (step > 0 ? goTo(step - 1) : exit())}>{PtIcon.back()}</button>
+          <span className="min-w-0 flex-1 text-center">
+            <h1 id="dc-step-title" className="m-0 truncate text-[15.5px] font-bold">{section.label}</h1>
+            <span className="block truncate text-[12.5px] text-[#7a7280]">{app.role} · {app.company}</span>
+          </span>
+          <button type="button" onClick={exit} className="flex-none px-1 text-[14px] whitespace-nowrap font-bold text-(--pt-violet)">Save &amp; exit</button>
+        </div>
+        <div className="h-[3px] bg-[#ece6ee]" role="progressbar" aria-label="Documentation completeness" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-[3px] bg-(--pt-violet) transition-[width] duration-500" style={{ width: `${Math.max(percent, 4)}%` }} />
+        </div>
+        <section ref={mainRef} className="pt-body" style={{ gap: 14, paddingTop: 14, paddingBottom: 130 }} aria-labelledby="dc-step-title">
+          <div className="flex justify-between text-[13px] text-[#7a7280]">
+            <b className="text-(--pt-violet)">Step {step + 1} of {TOTAL}</b>
+            <span aria-live="polite">{savedText}</span>
+          </div>
+          <p className="m-0 -mt-1 text-[15.5px] leading-[1.45] text-(--pt-ink-2)">{section.description}</p>
+          {stepBody}
+        </section>
+        <div className="pt-foot">
+          {isLast && !canSubmit ? <p id="dc-submit-hint" className="m-0 mb-2 text-center text-[13px] text-(--pt-muted)" role="status">{!allTerms ? "Tick all the terms and sign to submit." : "Sign with your full name to submit."}</p> : null}
+          <div className="flex gap-2.5">
+            {step > 0 ? <button type="button" className="pt-gbtn h-12! flex-none rounded-3xl! px-[22px]! text-[15px]!" onClick={() => goTo(step - 1)}>Back</button> : null}
+            {isLast ? (
+              <button type="button" className={`pt-pbtn flex-1 ${canSubmit ? "" : "opacity-60"}`} aria-describedby={!canSubmit ? "dc-submit-hint" : undefined} onClick={() => void onSubmit()}>Submit documentation</button>
+            ) : (
+              <button type="button" className="pt-pbtn flex-1" onClick={() => goTo(step + 1)}>{step === REVIEW_STEP ? "Continue to terms" : "Continue"}</button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <BackCrumb href={`/applicant/applications/${applicationId}`} label="Application progress" />
@@ -434,79 +552,7 @@ export function DocumentationBody({ applicationId }: { applicationId: string }) 
           </h1>
           <p className="ap-bd mt-1.5 mb-5.5">{section.description}</p>
 
-          <div key={step} className={dir > 0 ? "ap-step-fwd" : "ap-step-back"}>
-            {section.key === "personal" && (
-              <PersonalStep
-                facts={facts}
-                personal={draft.personal}
-                set={setPersonal}
-                sensitive={sensitive}
-                setSensitive={setSens}
-                existingPhoto={existingPhoto}
-                sessionPhoto={sessionPhoto}
-                onPhoto={onPhoto}
-                onEditProfile={editProfile}
-              />
-            )}
-            {section.key === "current" && (
-              <EmploymentStep
-                variant="current"
-                job={jobs.current}
-                detail={draft.current}
-                setDetail={setCurrentDetail}
-                off={draft.current.notEmployed}
-                setOff={(v) => update((d) => ({ ...d, current: { ...d.current, notEmployed: v } }))}
-                onEditProfile={editProfile}
-              />
-            )}
-            {section.key === "previous" && (
-              <EmploymentStep
-                variant="previous"
-                job={jobs.previous}
-                detail={draft.previous}
-                setDetail={setPreviousDetail}
-                off={draft.previous.none}
-                setOff={(v) => update((d) => ({ ...d, previous: { ...d.previous, none: v } }))}
-                onEditProfile={editProfile}
-              />
-            )}
-            {section.key === "nextOfKin" && <NextOfKinStep value={draft.nextOfKin} set={setNextOfKin} emergency={emergency} onSameAsEmergency={onSameAsEmergency} />}
-            {section.key === "sensitive" && <SensitiveStep value={sensitive} set={setSens} profileName={facts.fullName} />}
-            {section.key === "documents" && (
-              <DocumentsStep
-                existingNinCopy={existingNin}
-                ninCopyFileName={ninFile}
-                onNinCopy={(name) => setSens("ninCopyFileName", name)}
-                existingPhoto={existingPhoto}
-                sessionPhoto={sessionPhoto}
-                onPhoto={onPhoto}
-              />
-            )}
-            {section.key === "review" && (
-              <ReviewStep
-                draft={draft}
-                sensitive={sensitive}
-                facts={facts}
-                jobs={jobs}
-                emergency={emergency}
-                progress={progress}
-                photoLabel={photoLabel}
-                ninCopyLabel={ninCopyLabel}
-                onEdit={goTo}
-              />
-            )}
-            {section.key === "terms" && (
-              <TermsStep
-                terms={draft.terms}
-                onToggle={(i) => update((d) => ({ ...d, terms: d.terms.map((t, j) => (j === i ? !t : t)) }))}
-                signature={draft.signature}
-                onSignature={(v) => update((d) => ({ ...d, signature: v }))}
-                fullName={facts.fullName}
-                today={today}
-                showErrors={tried}
-              />
-            )}
-          </div>
+          {stepBody}
 
           {isLast && !canSubmit ? (
             <p id="dc-submit-hint" className="mt-5 text-[13px] text-(--ap-muted)">

@@ -13,7 +13,8 @@ import { FieldsForm } from "@/components/applicant/ProfileBody";
 import { useAvatarState } from "@/lib/applicant/avatar";
 import { saveProfile, useApplicantNames, useApplicantStore } from "@/lib/applicant/service";
 import { formatPhone } from "@/lib/phone/phone";
-import { PtAvatar, PtIcon } from "./kit";
+import { PtAvatar, PtBell, PtIcon } from "./kit";
+import { useApplicantPhoto } from "@/lib/applicant/own-photo";
 import { PtPhotoDialog } from "./PtProfile";
 
 export function PtProfileEdit() {
@@ -22,6 +23,7 @@ export function PtProfileEdit() {
   const { gender } = useAvatarState();
   const names = useApplicantNames(gender);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const photo = useApplicantPhoto();
 
   const back = () => {
     if (window.history.length > 1) router.back();
@@ -33,12 +35,12 @@ export function PtProfileEdit() {
       <div className="pt-top">
         <button type="button" onClick={back} className="pt-rb" aria-label="Back to profile">{PtIcon.back(18)}</button>
         <div className="min-w-0 flex-1 truncate text-center text-[17px] font-bold">Edit profile</div>
-        <span className="w-10 flex-none" aria-hidden="true" />
+        <PtBell />
       </div>
       <div className="pt-body pt-form-page" style={{ gap: 14 }}>
         <div className="flex items-center gap-3.5">
           <PtAvatar size={64} />
-          <button type="button" onClick={() => setPhotoOpen(true)} className="pt-gbtn h-11! px-4! text-[15px]!">Change photo</button>
+          <button type="button" onClick={() => setPhotoOpen(true)} className="pt-gbtn h-11! px-4! text-[15px]!">{photo ? "Change photo" : "Add photo"}</button>
         </div>
 
         <div className="flex flex-col gap-1.5">

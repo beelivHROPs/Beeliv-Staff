@@ -17,6 +17,7 @@ import { Ring } from "../kit";
 import { runClock } from "./HomeHero";
 import { useRange } from "./HomeMobile";
 import { useStaffFormQueue } from "../forms/FormPrompt";
+import { PtAvatar, PtBell, useGreeting } from "@/components/talent-phone/kit";
 
 type IconT = typeof FileText;
 
@@ -310,12 +311,12 @@ function PhoneLearn() {
   return (
     <section aria-labelledby="ph-learn" className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <h2 id="ph-learn" className="text-[16px] font-bold text-(--ap-ink)">Read and learn</h2>
-        <Link href="/staff/sops-training" className="flex min-h-10 items-center text-[13.5px] font-bold text-(--ap-violet)">
+        <h2 id="ph-learn" className="pt-h2">Read and learn</h2>
+        <Link href="/staff/sops-training" className="pt-link">
           All
         </Link>
       </div>
-      <ul className="-mx-[18px] flex snap-x scroll-px-[18px] gap-3 overflow-x-auto px-[18px] pt-0.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-0.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tiles.slice(0, 6).map((t) => (
           <li key={t.key} className="w-[62%] shrink-0 snap-start">
             <Link href={t.href} className={`${CARD} flex flex-col gap-2.5 p-3.5 text-(--ap-ink)`}>
@@ -359,6 +360,29 @@ function PhoneTiles({ home }: { home: StaffHome }) {
           </span>
         </Link>
       ))}
+    </div>
+  );
+}
+
+/** Stage 3 phone frame (sheet PT_SHome): photo, greeting, serif full name, bell; then the Home cards below. */
+export function PtStaffHome({ home }: { home: StaffHome }) {
+  const greet = useGreeting();
+  const p = home.profile;
+  const name = `${p.preferredName || p.firstName} ${p.lastName}`.trim();
+  return (
+    <div className="pt">
+      <h1 className="sr-only">Home</h1>
+      <header className="pt-top">
+        <Link href="/staff/profile" aria-label="Your profile" className="flex-none"><PtAvatar size={48} src={p.avatarUrl ?? null} /></Link>
+        <div className="min-w-0 flex-1">
+          <span className="block text-[13.5px] text-(--pt-muted)">{greet}</span>
+          <span className="pt-serif block truncate text-[25px] leading-[1.15] tracking-[-.01em]">{name || "Welcome"}</span>
+        </div>
+        <PtBell />
+      </header>
+      <div className="pt-body" style={{ gap: 14 }}>
+        <PhoneHome home={home} />
+      </div>
     </div>
   );
 }

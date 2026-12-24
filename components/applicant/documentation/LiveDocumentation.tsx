@@ -21,6 +21,17 @@ import { withPreloader } from "../Preloader";
 import { FOCUS } from "./controls";
 import { BackCrumb, DOC_CARD, DocumentationNotFound, DocumentationNotOpen, DocumentationSkeleton, DocumentationSubmitted } from "./states";
 import { TermsStep } from "./TermsStep";
+import { PtBackTop, PtIcon, useIsPhone } from "@/components/talent-phone/kit";
+import { PtPrivacyNote, PtProgressCard } from "@/components/talent-phone/PtDocumentation";
+
+/** Phone chips (design sheet PT_Documentation): Approved / Received / Checking / To upload. */
+const PT_STATE: Record<LiveDocState, { text: string; chip: string; ic: string; sub: string }> = {
+  missing: { text: "To upload", chip: "wn", ic: "sand", sub: "PDF or photo" },
+  checking: { text: "Checking", chip: "in", ic: "soft", sub: "Arriving now" },
+  to_review: { text: "Received", chip: "ok", ic: "ok", sub: "Beeliv will check it" },
+  verified: { text: "Approved", chip: "ok", ic: "ok", sub: "Checked by Beeliv" },
+  resubmission_required: { text: "New copy", chip: "ro", ic: "ro", sub: "Upload a clearer copy" },
+};
 
 const LABEL = { cv: "CV", "passport-photo": "Passport photograph", "valid-id": "Valid ID" } as const;
 const STATE: Record<LiveDocState, { text: string; cls: string }> = {
@@ -34,6 +45,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "n
 
 export function LiveDocumentation({ applicationId }: { applicationId: string }) {
   const app = useApplicantStore().applications.find((a) => a.id === applicationId);
+  const phone = useIsPhone() === true;
   const [data, setData] = useState<Doc | null | "error" | "loading">("loading");
   const [terms, setTerms] = useState<boolean[]>(() => DOCUMENTATION_TERMS.map(() => false));
   const [signature, setSignature] = useState("");
@@ -81,6 +93,43 @@ export function LiveDocumentation({ applicationId }: { applicationId: string }) 
     setJustNow(true);
     load();
     window.scrollTo(0, 0);
+  }
+
+  if (phone) {
+    const have = data.documents.filter((d) => d.state === "to_review" || d.state === "verified").length;
+    const total = data.documents.length;
+    return (
+      <div className="pt">
+        <PtBackTop title="Documents to start" href={`/applicant/applications/${applicationId}`} />
+        <section ref={main} className="pt-body" style={{ gap: 14, paddingBottom: 120 }} aria-label="Documents to start">
+          <PtProgressCard value={have} total={total} title={`${have} of ${total} documents`} sub={ready ? "All in. Accept the terms and sign." : "Upload the rest to send."} />
+          <div className="pt-card overflow-hidden">
+            {data.documents.map((d) => {
+              const st = PT_STATE[d.state];
+              const needs = d.state === "missing" || d.state === "resubmission_required";
+              const inner = (
+                <>
+                  <span className={`pt-ic ${st.ic}`}>{needs ? PtIcon.upload(20) : PtIcon.doc(20)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="pt-nm">{LABEL[d.slot]}</span>
+                    <span className="pt-sub">{d.state === "resubmission_required" && d.message ? d.message : st.sub}</span>
+                  </span>
+                  <span className={`pt-chip ${st.chip}`}><i aria-hidden="true" />{st.text}</span>
+                </>
+              );
+              return needs ? <Link key={d.slot} href="/applicant/documents" className="pt-row">{inner}</Link> : <div key={d.slot} className="pt-row">{inner}</div>;
+            })}
+          </div>
+          {!ready && tried ? <p role="alert" className="m-0 text-[14px] font-semibold text-[#b45309]">Upload all {total} documents to send.</p> : null}
+          <PtPrivacyNote>Your documents are only seen by Beeliv HR.</PtPrivacyNote>
+          <h2 className="pt-h2 m-0 mt-2">Terms</h2>
+          <TermsStep terms={terms} onToggle={(i) => setTerms((t) => t.map((x, j) => (j === i ? !x : x)))} signature={signature} onSignature={setSignature} fullName={data.fullName} today={today} showErrors={tried} />
+        </section>
+        <div className="pt-foot">
+          <button type="button" onClick={() => void send()} className="pt-pbtn w-full">Send documentation</button>
+        </div>
+      </div>
+    );
   }
 
   return (

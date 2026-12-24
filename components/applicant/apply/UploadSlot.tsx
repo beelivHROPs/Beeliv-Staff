@@ -56,8 +56,33 @@ function usePicker(slot: UploadSlot, onFile: (f: File) => void) {
 }
 
 /** Drop area for a slot with nothing yet. The hint is the slot's own. */
-function SlotDropZone({ slot, title, onFile, error }: { slot: UploadSlot; title: string; onFile: (f: File) => void; error?: string }) {
+function SlotDropZone({ slot, title, onFile, error, phone = false }: { slot: UploadSlot; title: string; onFile: (f: File) => void; error?: string; phone?: boolean }) {
   const [over, setOver] = useState(false);
+  // Phones (design sheet PT_ApplyDocs): a dashed violet box, "Upload <document>", the slot's own hint.
+  if (phone)
+    return (
+      <div data-ap-field>
+        <label
+          data-ap-invalid={error ? true : undefined}
+          className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-[20px] border-[1.5px] border-dashed border-(--pt-violet) bg-[#f6eefa] px-4 py-[22px] text-center text-(--pt-violet) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--pt-violet)"
+        >
+          <Upload className="size-6" strokeWidth={2} aria-hidden="true" />
+          <b className="text-[15px]">Upload {title.charAt(0).toLowerCase() + title.slice(1)}</b>
+          <span className="text-[12.5px] text-[#625a64]">{SLOT_POLICY[slot].hint}</span>
+          <input
+            type="file"
+            accept={SLOT_POLICY[slot].accept}
+            className="absolute size-px opacity-0"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) onFile(f);
+            }}
+          />
+        </label>
+        <FieldError>{error}</FieldError>
+      </div>
+    );
   return (
     <div data-ap-field>
       <label
@@ -111,8 +136,7 @@ function useSlotActions(slot: UploadSlot, u: SlotApi, existingVerified: boolean)
         tone: "caution",
         icon: RefreshCw,
         title: `Replace your ${SLOT_LABEL[slot]}?`,
-        description: "Choose the new file on the next step.",
-        points: ["Your current file stays in place until the new one has been checked.", "Beeliv will need to review the new file."],
+        description: "Your current file stays until Beeliv checks the new one.",
         confirmLabel: "Choose new file",
       });
       if (!ok) return;
@@ -213,6 +237,7 @@ export function UploadSlotField({
   icon: Icon,
   existing,
   error,
+  phone = false,
 }: {
   slot: UploadSlot;
   title: string;
@@ -220,6 +245,8 @@ export function UploadSlotField({
   existing?: ExistingFile;
   /** After a failed Submit: the line shown when nothing has been provided. */
   error?: string;
+  /** Phone layout (design sheet PT_ApplyDocs). Desktop is unchanged when false. */
+  phone?: boolean;
 }) {
   const u = useUploadSlot(slot);
   const state = u.state;
@@ -240,7 +267,7 @@ export function UploadSlotField({
   if (state.kind === "idle" && !existing) {
     return (
       <>
-        <SlotDropZone slot={slot} title={title} error={base} onFile={(f) => void u.pick(f)} />
+        <SlotDropZone slot={slot} title={title} error={base} phone={phone} onFile={(f) => void u.pick(f)} />
         {liveRegion}
       </>
     );
@@ -248,7 +275,7 @@ export function UploadSlotField({
   if (localRefusal) {
     return (
       <>
-        <SlotDropZone slot={slot} title={title} error={base} onFile={(f) => void u.pick(f)} />
+        <SlotDropZone slot={slot} title={title} error={base} phone={phone} onFile={(f) => void u.pick(f)} />
         {liveRegion}
       </>
     );
@@ -257,6 +284,28 @@ export function UploadSlotField({
   // A refused pick over a prototype file: keep that file's row and say why the new one was refused.
   const refusedOverExisting = state.kind === "rejected" && state.local && !state.previous && !!existing;
   // Idle with a prototype file: the familiar "Already provided" row.
+  if ((state.kind === "idle" || refusedOverExisting) && existing && phone) {
+    return (
+      <PhoneRow ready title={title} detail={existing.detail}>
+        {refusedOverExisting && state.kind === "rejected" ? (
+          <p className="m-0 mt-1.5 text-[13.5px] leading-snug text-(--ap-rose)" role="status">
+            {rejectText(slot, state.reason)}{" "}
+            <button type="button" className="font-bold underline" onClick={() => u.dismiss()}>
+              Dismiss
+            </button>
+          </p>
+        ) : null}
+        <span className="mt-1 flex flex-wrap items-center gap-x-4 text-[13.5px] font-bold text-(--pt-violet)">
+          {existing.extra}
+          <button type="button" onClick={() => void chooseFile()} aria-label={`Replace ${title}`}>
+            Replace
+          </button>
+        </span>
+        {picker.input}
+        {liveRegion}
+      </PhoneRow>
+    );
+  }
   if ((state.kind === "idle" || refusedOverExisting) && existing) {
     return (
       <Row icon={Icon} title={title} detail={existing.detail}>
@@ -289,8 +338,9 @@ export function UploadSlotField({
   const shownCopy = describeState(slot, shown);
   const refusal = state.kind === "rejected" && state.previous ? copy : null;
 
+  const Wrap = phone ? PhoneRow : Row;
   return (
-    <Row icon={Icon} title={title} detail={fileLine(shown) || fileLine(state)} chip={shownCopy ? { text: shownCopy.chip, tone: shownCopy.tone } : undefined} progress={shownCopy?.progress} progressLabel={`Upload progress for ${title}`}>
+    <Wrap icon={Icon} title={title} detail={fileLine(shown) || fileLine(state)} chip={shownCopy ? { text: shownCopy.chip, tone: shownCopy.tone } : undefined} progress={shownCopy?.progress} progressLabel={`Upload progress for ${title}`}>
       {refusal ? (
         <p className="mb-2 flex items-start gap-2 rounded-xl bg-(--ap-rose-bg) px-3 py-2 text-[14px] leading-snug text-(--ap-rose)" role="status">
           {refusal.detail}
@@ -316,7 +366,46 @@ export function UploadSlotField({
       ) : null}
       {picker.input}
       {liveRegion}
-    </Row>
+    </Wrap>
+  );
+}
+
+/** Phone row (design sheet PT_ApplyDocs): 40px tile, name, file line, chip on the right. Green tile + "Ready" once provided. */
+function PhoneRow({
+  title,
+  detail,
+  chip,
+  progress,
+  progressLabel,
+  ready = false,
+  children,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  detail?: string;
+  chip?: { text: string; tone: Tone };
+  progress?: number;
+  progressLabel?: string;
+  ready?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 border-t border-[#f3f0f5] px-4 py-3.5 first:border-t-0">
+      <span className={`flex size-10 flex-none items-center justify-center rounded-[13px] ${ready ? "bg-[#dcf1e4] text-[#1d6b3f]" : "bg-[#ece6f1] text-[#3f2c55]"}`}>
+        {ready ? <Check className="size-5" strokeWidth={2.2} aria-hidden="true" /> : <Upload className="size-5" strokeWidth={2} aria-hidden="true" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <b className="block truncate text-[15px] text-(--pt-ink)">{title}</b>
+        {detail ? <span className="block truncate text-[13px] text-[#7a7280]">{detail}</span> : null}
+        {progress !== undefined ? <ProgressBar value={progress} label={progressLabel ?? "Upload progress"} /> : null}
+        {children}
+      </div>
+      {ready ? (
+        <span className="pt-chip ok mt-2"><i aria-hidden="true" />Ready</span>
+      ) : chip ? (
+        <span className={`${TONE_CHIP[chip.tone]} mt-2 flex-none`}>{chip.text}</span>
+      ) : null}
+    </div>
   );
 }
 

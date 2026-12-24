@@ -50,10 +50,14 @@ export const PtIcon = {
 /** Unread notifications, given by the shell so every screen's bell shows the same dot. */
 export const PtUnreadContext = createContext(0);
 
+/** Where the bell goes: the Applicant notifications, or Staff's when the staff shell provides it. */
+export const PtBellHrefContext = createContext("/applicant/notifications");
+
 export function PtBell() {
   const unread = useContext(PtUnreadContext);
+  const href = useContext(PtBellHrefContext);
   return (
-    <Link href="/applicant/notifications" className="pt-rb" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+    <Link href={href} className="pt-rb" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
       {PtIcon.bell()}
       {unread > 0 ? <span className="absolute top-2 right-[9px] size-2 rounded-full bg-[#e11d48] shadow-[0_0_0_2px_#fff]" aria-hidden="true" /> : null}
     </Link>
@@ -61,8 +65,9 @@ export function PtBell() {
 }
 
 /** The person's photo, else the sheet's silhouette (never initials). */
-export function PtAvatar({ size = 48 }: { size?: number }) {
-  const photo = useApplicantPhoto();
+export function PtAvatar({ size = 48, src }: { size?: number; src?: string | null }) {
+  const own = useApplicantPhoto();
+  const photo = src ?? own;
   return (
     <span className="pt-av" style={{ width: size, height: size }} aria-hidden="true">
       {photo ? (
@@ -78,6 +83,17 @@ export function PtAvatar({ size = 48 }: { size?: number }) {
 const subscribeNever = () => () => {};
 export function useGreeting(): string {
   return useSyncExternalStore(subscribeNever, () => { const h = new Date().getHours(); return h < 12 ? "Good morning," : h < 17 ? "Good afternoon," : "Good evening,"; }, () => "Welcome,");
+}
+
+/** Sheet ".top" for inner pages: round back button, centred title, right slot. Lead 2026-12-23: the bell sits there on every page unless the slot is taken. */
+export function PtBackTop({ title, href, right }: { title: string; href: string; right?: ReactNode }) {
+  return (
+    <div className="pt-top">
+      <Link href={href} className="pt-rb" aria-label="Back">{PtIcon.back(18)}</Link>
+      <div className="pt-tt">{title}</div>
+      {right ?? <PtBell />}
+    </div>
+  );
 }
 
 export type PtTone = "ok" | "wn" | "ro" | "in" | "mu";

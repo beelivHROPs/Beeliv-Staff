@@ -14,6 +14,8 @@ import { getMyOfferLetter, previewLetter } from "@/lib/applicant/offer-letter";
 import { isLiveApplicant, useApplicantStore } from "@/lib/applicant/service";
 import type { OfferLetter } from "@/lib/offer-letter/types";
 import { EmptyState } from "./primitives";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtOfferLetter } from "@/components/talent-phone/PtTransition";
 
 type State = { status: "loading" } | { status: "ready"; letter: OfferLetter } | { status: "missing" } | { status: "error" };
 
@@ -42,6 +44,15 @@ export function OfferLetterPage({ applicationId }: { applicationId: string }) {
       return () => window.clearTimeout(t);
     }
   }, [autoPrint, shown.status]);
+
+  const phone = useIsPhone();
+  if (phone) {
+    return (
+      <PtOfferLetter applicationId={applicationId} state={shown.status}>
+        {shown.status === "ready" ? <OfferLetterSheet letter={shown.letter} /> : null}
+      </PtOfferLetter>
+    );
+  }
 
   const back = (
     <Link href={`/applicant/applications/${applicationId}/offer`} className="mb-3 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-(--ap-violet) print:hidden">
