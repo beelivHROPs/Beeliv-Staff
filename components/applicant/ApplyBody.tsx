@@ -44,6 +44,10 @@ import { ApplyBlocked, ApplySuccess } from "./apply/ApplyStates";
 import { withPreloader } from "./Preloader";
 import { BackHeader } from "@/components/shared/mobile/BackHeader";
 import { StickyActionBar } from "@/components/shared/mobile/StickyActionBar";
+import { PtIcon, useIsPhone } from "@/components/talent-phone/kit";
+import { PtStepPersonal } from "@/components/talent-phone/apply/PtStepPersonal";
+import { PtStepExperience } from "@/components/talent-phone/apply/PtStepExperience";
+import { PtStepSkills } from "@/components/talent-phone/apply/PtStepSkills";
 
 /**
  * Apply workspace — the wireframe's applyPage() (beeliv-website/applicant/
@@ -91,6 +95,7 @@ export function ApplyBody({ job }: { job: Job }) {
   // lookup below always sees hydrated data.
   const store = useApplicantStore();
   const router = useRouter();
+  const phone = useIsPhone();
 
   const [init, setInit] = useState<Init>({ kind: "loading" });
   const [step, setStep] = useState(0);
@@ -397,8 +402,8 @@ export function ApplyBody({ job }: { job: Job }) {
 
   /* ---------------------------------------------------------------- render */
 
-  if (submitted && applicationId) return <ApplySuccess job={job} applicationId={applicationId} />;
-  if (init.kind === "blocked") return <ApplyBlocked job={job} reason={init.reason} applicationId={init.applicationId} />;
+  if (submitted && applicationId) return <ApplySuccess job={job} applicationId={applicationId} phone={phone === true} />;
+  if (init.kind === "blocked") return <ApplyBlocked job={job} reason={init.reason} applicationId={init.applicationId} phone={phone === true} />;
   if (init.kind === "error")
     return (
       <div className={`${CARD} mx-auto my-10 max-w-lg p-6 text-center`} role="alert">
@@ -439,9 +444,149 @@ export function ApplyBody({ job }: { job: Job }) {
     </span>
   );
 
-  const warn = "mt-5 flex items-start gap-2 rounded-xl bg-(--ap-warn-bg) px-3.5 py-3 text-[14px] leading-snug text-(--ap-warn)";
+  const warn = phone
+    ? "mt-3 flex items-start gap-2.5 rounded-2xl bg-[#fff4d6] px-3.5 py-3 text-[14px] leading-[1.4] text-[#5c3d00]"
+    : "mt-5 flex items-start gap-2 rounded-xl bg-(--ap-warn-bg) px-3.5 py-3 text-[14px] leading-snug text-(--ap-warn)";
   // What is still missing, in plain words, shown above the sticky Submit on phones.
   const submitHint = isLast && submitClosed ? "Sending isn't open yet. Your draft is saved." : isLast && sending ? "Sending your application…" : isLast && checking && sendWhenChecked ? "We'll send it as soon as your documents have arrived." : isLast && !canSubmit ? (missingDocs.length ? `Upload your ${missingDocsLabel} to submit.` : missing.length ? "Answer the required screening questions to submit." : test.missing.length ? "Answer every test question to submit." : !ack ? "Tick the confirmation to submit." : checking ? `Sending your ${checkingLabel}.` : "Tick the confirmation to submit.") : undefined;
+
+  // The current step's fields and any "still missing" notes: shared by the desktop layout and the phone layout below.
+  const stepArea = (
+    <>
+          <div key={step} className={dir > 0 ? "ap-step-fwd" : "ap-step-back"}>
+            {step === 0 && (phone ? <PtStepPersonal form={form} set={set} personal={personal} setPersonal={setPersonal} /> : <StepPersonal form={form} set={set} personal={personal} setPersonal={setPersonal} />)}
+            {step === 1 && (phone ? <PtStepExperience form={form} set={set} toggleSector={toggleSector} /> : <StepExperience form={form} set={set} toggleSector={toggleSector} />)}
+            {step === 2 && (phone ? <PtStepSkills form={form} toggleSkill={toggleSkill} needed={job.skills} /> : <StepSkills form={form} toggleSkill={toggleSkill} />)}
+            {step === 3 && <StepDocuments applicationId={applicationId} required={job.requiredDocuments} form={form} set={set} showErrors={tried} phone={phone === true} />}
+            {step === 4 && (
+              <>
+                <StepScreening questions={questions} answers={readScreeningAnswers(form, questions)} onAnswer={setScreeningAnswer} missing={tried ? missing : []} phone={phone === true} />
+                <StepTest test={test} showErrors={tried} phone={phone === true} />
+              </>
+            )}
+            {step === 5 && (
+              <StepReview
+                form={form}
+                questions={questions}
+                test={test}
+                ack={ack}
+                setAck={setAck}
+                showErrors={tried}
+                onEdit={(s) => void goTo(s)}
+                stepDone={stepDone}
+                showScreening={hasScreening}
+                phone={phone === true}
+                summary={{
+                  name: form.fullName,
+                  phone: form.phone,
+                  email: form.email,
+                  // personal.state is now state of ORIGIN, not residence — don't present it as the applicant's location.
+                  location: locationFrom(personal.address, ""),
+                  reusedDocs: reusedLabel ? reusedLabel.charAt(0).toUpperCase() + reusedLabel.slice(1) : "",
+                  company: job.company,
+                }}
+              />
+            )}
+          </div>
+
+          {isLast && missing.length > 0 ? (
+            <p data-ap-invalid={tried ? true : undefined} className={warn} role="status">
+              <CircleAlert className="mt-px size-4.5 shrink-0" strokeWidth={STROKE} aria-hidden="true" />
+              <span>
+                Answer screening question{missing.length > 1 ? "s" : ""} {joinAnd(missing)} before submitting.{" "}
+                <button type="button" className={`${LINK_CLS} !min-h-0`} onClick={() => void fixAt(4)}>
+                  Go to question
+                </button>
+              </span>
+            </p>
+          ) : null}
+
+          {isLast && test.missing.length > 0 ? (
+            <p data-ap-invalid={tried ? true : undefined} className={warn} role="status">
+              <CircleAlert className="mt-px size-4.5 shrink-0" strokeWidth={STROKE} aria-hidden="true" />
+              <span>
+                Answer test question{test.missing.length > 1 ? "s" : ""} {joinAnd(test.missing)} before submitting.{" "}
+                <button type="button" className={`${LINK_CLS} !min-h-0`} onClick={() => void fixAt(4)}>
+                  Go to the test
+                </button>
+              </span>
+            </p>
+          ) : null}
+
+          {isLast && missingDocs.length > 0 ? (
+            <p data-ap-invalid={tried ? true : undefined} className={warn} role="status">
+              <CircleAlert className="mt-px size-4.5 shrink-0" strokeWidth={STROKE} aria-hidden="true" />
+              <span>
+                Upload your {missingDocsLabel} before submitting.{" "}
+                <button type="button" className={`${LINK_CLS} !min-h-0`} onClick={() => void fixAt(3)}>
+                  Go to documents
+                </button>
+              </span>
+            </p>
+          ) : null}
+
+          {isLast && checking && !submitClosed && missingDocs.length === 0 ? (
+            <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
+              <span className="mt-1 size-3 shrink-0 animate-spin rounded-full border-2 border-(--ap-violet) border-t-transparent" aria-hidden="true" />
+              <span>
+                <b className="block text-(--ap-ink)">Sending your {checkingLabel}</b>
+                {sendWhenChecked ? "We'll send your application as soon as it has arrived. Keep this page open." : "Keep this page open. You can press Submit now and we'll send it once the upload is done."}
+              </span>
+            </div>
+          ) : null}
+
+          {isLast && submitClosed ? (
+            <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
+              <CircleAlert className="mt-px size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={STROKE} aria-hidden="true" />
+              <span>
+                <b className="block text-(--ap-ink)">Sending isn&apos;t open yet</b>
+                Your answers are kept as a draft on this device. An application can only be sent once your CV, passport photo and valid ID have been received and checked, and that isn&apos;t switched on yet.
+              </span>
+            </div>
+          ) : null}
+
+    </>
+  );
+
+  // Phones: the design sheet's apply screens (PT_Apply, PT_ApplyExp...): back + step title + "role · company" + Save,
+  // a thin bar, "Step N of M" with the save state, the step's own fields, and a Back / Continue footer.
+  // Same steps, data and saving as desktop (only the steps this job needs are counted).
+  if (phone) {
+    return (
+      <div className="pt pt-apply">
+        <div className="pt-top" style={{ gap: 10 }}>
+          <button type="button" className="pt-rb" aria-label={pos > 0 ? "Back to the previous step" : "Back to the job"} onClick={() => (pos > 0 ? void goTo(prevStep(step)) : router.push(`/applicant/jobs/${job.id}`))}>{PtIcon.back()}</button>
+          <span className="min-w-0 flex-1 text-center">
+            <h1 id="ap-step-title" className="m-0 truncate text-[15.5px] font-bold">{APPLY_STEPS[step]}</h1>
+            <span className="block truncate text-[12.5px] text-[#7a7280]">{job.role} · {job.company}</span>
+          </span>
+          <button type="button" onClick={() => void saveAndExit()} className="flex-none px-1 text-[14px] whitespace-nowrap font-bold text-(--pt-violet)">Save &amp; exit</button>
+        </div>
+        <div className="h-[3px] bg-[#ece6ee]" role="progressbar" aria-label="Application progress" aria-valuenow={stepPct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-[3px] bg-(--pt-violet) transition-[width] duration-500" style={{ width: `${stepPct}%` }} />
+        </div>
+        <section ref={mainRef} className="pt-body" style={{ gap: 14, paddingTop: 14, paddingBottom: 130 }} aria-labelledby="ap-step-title">
+          <div className="flex justify-between text-[13px] text-[#7a7280]">
+            <b className="text-(--pt-violet)">Step {pos + 1} of {total}</b>
+            <span aria-live="polite">{savedText}</span>
+          </div>
+          <p className="m-0 -mt-1 text-[15.5px] leading-[1.45] text-(--pt-ink-2)">{description}</p>
+          {stepArea}
+        </section>
+        <div className="pt-foot">
+          {isLast && submitHint ? <p className="m-0 mb-2 text-center text-[13px] text-(--pt-muted)" role="status">{submitHint}</p> : null}
+          <div className="flex gap-2.5">
+            {pos > 0 ? <button type="button" className="pt-gbtn h-12! flex-none rounded-3xl! px-[22px]! text-[15px]!" onClick={() => void goTo(prevStep(step))}>Back</button> : null}
+            {isLast ? (
+              <button type="button" className={`pt-pbtn flex-1 ${canSubmit ? "" : "opacity-60"}`} aria-disabled={!canSubmit || undefined} onClick={() => void onSubmit()}>Submit application</button>
+            ) : (
+              <button type="button" className="pt-pbtn flex-1" onClick={onContinue}>Continue</button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ax-root ax-apply">
@@ -542,96 +687,7 @@ export function ApplyBody({ job }: { job: Job }) {
           </h1>
           <p className="mb-5 text-[16px] leading-snug text-(--ap-ink-2) min-[768px]:mt-1.5 min-[768px]:text-[15px] min-[768px]:text-(--ap-muted)">{description}</p>
 
-          <div key={step} className={dir > 0 ? "ap-step-fwd" : "ap-step-back"}>
-            {step === 0 && <StepPersonal form={form} set={set} personal={personal} setPersonal={setPersonal} />}
-            {step === 1 && <StepExperience form={form} set={set} toggleSector={toggleSector} />}
-            {step === 2 && <StepSkills form={form} toggleSkill={toggleSkill} />}
-            {step === 3 && <StepDocuments applicationId={applicationId} form={form} set={set} showErrors={tried} />}
-            {step === 4 && (
-              <>
-                <StepScreening questions={questions} answers={readScreeningAnswers(form, questions)} onAnswer={setScreeningAnswer} missing={tried ? missing : []} />
-                <StepTest test={test} showErrors={tried} />
-              </>
-            )}
-            {step === 5 && (
-              <StepReview
-                form={form}
-                questions={questions}
-                test={test}
-                ack={ack}
-                setAck={setAck}
-                showErrors={tried}
-                onEdit={(s) => void goTo(s)}
-                stepDone={stepDone}
-                showScreening={hasScreening}
-                summary={{
-                  name: form.fullName,
-                  phone: form.phone,
-                  email: form.email,
-                  // personal.state is now state of ORIGIN, not residence — don't present it as the applicant's location.
-                  location: locationFrom(personal.address, ""),
-                  reusedDocs: reusedLabel ? reusedLabel.charAt(0).toUpperCase() + reusedLabel.slice(1) : "",
-                  company: job.company,
-                }}
-              />
-            )}
-          </div>
-
-          {isLast && missing.length > 0 ? (
-            <p data-ap-invalid={tried ? true : undefined} className={warn} role="status">
-              <CircleAlert className="mt-px size-4.5 shrink-0" strokeWidth={STROKE} aria-hidden="true" />
-              <span>
-                Answer screening question{missing.length > 1 ? "s" : ""} {joinAnd(missing)} before submitting.{" "}
-                <button type="button" className={`${LINK_CLS} !min-h-0`} onClick={() => void fixAt(4)}>
-                  Go to question
-                </button>
-              </span>
-            </p>
-          ) : null}
-
-          {isLast && test.missing.length > 0 ? (
-            <p data-ap-invalid={tried ? true : undefined} className={warn} role="status">
-              <CircleAlert className="mt-px size-4.5 shrink-0" strokeWidth={STROKE} aria-hidden="true" />
-              <span>
-                Answer test question{test.missing.length > 1 ? "s" : ""} {joinAnd(test.missing)} before submitting.{" "}
-                <button type="button" className={`${LINK_CLS} !min-h-0`} onClick={() => void fixAt(4)}>
-                  Go to the test
-                </button>
-              </span>
-            </p>
-          ) : null}
-
-          {isLast && missingDocs.length > 0 ? (
-            <p data-ap-invalid={tried ? true : undefined} className={warn} role="status">
-              <CircleAlert className="mt-px size-4.5 shrink-0" strokeWidth={STROKE} aria-hidden="true" />
-              <span>
-                Upload your {missingDocsLabel} before submitting.{" "}
-                <button type="button" className={`${LINK_CLS} !min-h-0`} onClick={() => void fixAt(3)}>
-                  Go to documents
-                </button>
-              </span>
-            </p>
-          ) : null}
-
-          {isLast && checking && !submitClosed && missingDocs.length === 0 ? (
-            <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
-              <span className="mt-1 size-3 shrink-0 animate-spin rounded-full border-2 border-(--ap-violet) border-t-transparent" aria-hidden="true" />
-              <span>
-                <b className="block text-(--ap-ink)">Sending your {checkingLabel}</b>
-                {sendWhenChecked ? "We'll send your application as soon as it has arrived. Keep this page open." : "Keep this page open. You can press Submit now and we'll send it once the upload is done."}
-              </span>
-            </div>
-          ) : null}
-
-          {isLast && submitClosed ? (
-            <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-tint) px-4 py-3.5 text-[14px] leading-snug text-(--ap-ink-2)">
-              <CircleAlert className="mt-px size-4.5 shrink-0 text-(--ap-violet)" strokeWidth={STROKE} aria-hidden="true" />
-              <span>
-                <b className="block text-(--ap-ink)">Sending isn&apos;t open yet</b>
-                Your answers are kept as a draft on this device. An application can only be sent once your CV, passport photo and valid ID have been received and checked, and that isn&apos;t switched on yet.
-              </span>
-            </div>
-          ) : null}
+          {stepArea}
 
           {/* Desktop / tablet footer */}
           <div className="mt-7 hidden items-center gap-2.5 border-t border-(--ap-line-2) pt-5 min-[768px]:flex">

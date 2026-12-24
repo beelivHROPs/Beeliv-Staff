@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CARD as CARD_SHELL } from "./SectionCard";
+import * as Pt from "@/components/talent-phone/PtSkeletons";
 
 /**
  * Card shells render as ONE solid box of the real card size (project lead:
@@ -22,12 +23,20 @@ function Sk({ className = "" }: { className?: string }) {
 }
 
 /** Status wrapper + sr-only h1 (same idea as Staff's HeadingSkeleton). */
-function Screen({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div role="status" aria-busy="true" aria-label={`Loading ${title}`}>
+function Screen({ title, phone, children }: { title: string; phone?: ReactNode; children: ReactNode }) {
+  const desk = (
+    <div role="status" aria-busy="true" aria-label={`Loading ${title}`} className={phone ? "max-[767px]:hidden" : undefined}>
       <h1 className="sr-only">{title}</h1>
       {children}
     </div>
+  );
+  if (!phone) return desk;
+  // Stage 3: phones get the shimmer drawn on the new phone page's own frame; desktop keeps this one unchanged.
+  return (
+    <>
+      <div className="min-[768px]:hidden">{phone}</div>
+      {desk}
+    </>
   );
 }
 
@@ -166,7 +175,7 @@ const MAIN_ASIDE = "grid grid-cols-1 items-start gap-5 min-[1241px]:grid-cols-[m
 
 export function OverviewSkeleton() {
   return (
-    <Screen title="Overview">
+    <Screen title="Overview" phone={<Pt.PtOverviewSk />}>
       <div className="flex flex-col gap-5 min-[768px]:gap-6">
         {/* Hero: ONE solid box the size of the hero (project lead: design the
             container, not the picture/text inside it) - same as Staff Home. */}
@@ -249,7 +258,7 @@ export function OverviewSkeleton() {
 
 export function JobsSkeleton() {
   return (
-    <Screen title="Jobs">
+    <Screen title="Jobs" phone={<Pt.PtJobsSk />}>
       <HeadingSk eyebrow />
       {/* Search bar */}
       <div className="ap-sk-box mb-[22px] grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] gap-2.5 rounded-[18px] border border-(--ap-line) bg-white p-2.5 max-[1040px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[767px]:grid-cols-[minmax(0,1fr)_auto] max-[767px]:gap-2 max-[767px]:rounded-2xl">
@@ -291,7 +300,7 @@ export function JobsSkeleton() {
 
 export function JobDetailSkeleton() {
   return (
-    <Screen title="Job details">
+    <Screen title="Job details" phone={<Pt.PtJobSk />}>
       <Sk className="mb-3 h-5 w-32 rounded-md" />
       <section className={`${CARD} mb-5`}>
         <div className="flex items-center gap-[18px] max-[767px]:grid max-[767px]:grid-cols-[auto_1fr_auto] max-[767px]:items-start max-[767px]:gap-x-3 max-[767px]:gap-y-3.5">
@@ -339,7 +348,7 @@ export function JobDetailSkeleton() {
 
 export function ApplicationsSkeleton() {
   return (
-    <Screen title="My applications">
+    <Screen title="My applications" phone={<Pt.PtApplicationsSk />}>
       <HeadingSk />
       <TabsSk n={4} />
       <div className="flex flex-col gap-3">
@@ -361,7 +370,7 @@ export function ApplicationsSkeleton() {
 
 export function ApplicationDetailSkeleton() {
   return (
-    <Screen title="Application details">
+    <Screen title="Application details" phone={<Pt.PtApplicationSk />}>
       <Sk className="mb-3 h-5 w-36 rounded-md" />
       <section className={`${CARD} mb-5`}>
         <div className="flex items-start gap-4 max-[640px]:grid max-[640px]:grid-cols-[auto_minmax(0,1fr)] max-[640px]:gap-x-3.5 max-[640px]:gap-y-2.5">
@@ -458,7 +467,7 @@ export function DocumentationSkeleton() {
 
 export function InterviewsSkeleton() {
   return (
-    <Screen title="Interviews & Assessments">
+    <Screen title="Interviews & Assessments" phone={<Pt.PtInterviewsSk />}>
       <HeadingSk />
       <TabsSk n={2} />
       <div className="flex flex-col gap-5">
@@ -487,7 +496,7 @@ export function InterviewsSkeleton() {
 
 export function DocumentsSkeleton() {
   return (
-    <Screen title="Documents">
+    <Screen title="Documents" phone={<Pt.PtDocumentsSk />}>
       <HeadingSk />
       <div className="mb-5 grid grid-cols-3 gap-3.5 max-[767px]:gap-2">
         {Array.from({ length: 3 }, (_, i) => (
@@ -512,7 +521,7 @@ export function DocumentsSkeleton() {
 
 export function ProfileSkeleton() {
   return (
-    <Screen title="Profile">
+    <Screen title="Profile" phone={<Pt.PtProfileSk />}>
       <section className={`${CARD} mb-5 grid grid-cols-[minmax(0,1fr)_340px] items-center gap-6 max-[1240px]:grid-cols-1 max-[767px]:gap-4`}>
         <div className="flex items-center gap-4">
           <Sk className="size-20 shrink-0 rounded-full max-[767px]:size-16" />
@@ -556,7 +565,7 @@ export function ProfileSkeleton() {
 
 export function SettingsSkeleton() {
   return (
-    <Screen title="Settings">
+    <Screen title="Settings" phone={<Pt.PtSettingsSk />}>
       <HeadingSk />
       {/* Phone section picker */}
       <Sk className="mb-4 h-12 w-full rounded-xl min-[768px]:hidden" />
@@ -580,7 +589,7 @@ export function SettingsSkeleton() {
 
 export function NotificationsSkeleton() {
   return (
-    <Screen title="Notifications">
+    <Screen title="Notifications" phone={<Pt.PtNotificationsSk />}>
       <HeadingSk />
       <TabsSk n={2} />
       {Array.from({ length: 2 }, (_, g) => (
@@ -606,7 +615,7 @@ export function NotificationsSkeleton() {
 
 export function HelpSkeleton() {
   return (
-    <Screen title="Help & support">
+    <Screen title="Help & support" phone={<Pt.PtHelpSk />}>
       <HeadingSk />
       <div className="mb-5 grid grid-cols-3 gap-3 max-[640px]:grid-cols-1">
         {Array.from({ length: 3 }, (_, i) => (

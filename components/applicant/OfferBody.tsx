@@ -22,6 +22,8 @@ import { confirmAction } from "./ConfirmDialog";
 import { EmptyState } from "./primitives";
 import { CARD } from "./SectionCard";
 import { Reveal } from "./motion";
+import { PtBackTop, useIsPhone } from "@/components/talent-phone/kit";
+import { PtOffer } from "@/components/talent-phone/PtOffer";
 
 const NEXT_STEPS = [
   { title: "Accept your offer", sub: "Right here, once you've read it." },
@@ -38,6 +40,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
   // "Offer accepted" pop-up, opened once right after accepting.
   const [celebrate, setCelebrate] = useState(false);
   const nextSteps = useRef<HTMLElement>(null);
+  const phone = useIsPhone();
   const unseen = offer?.unseen === true;
   useEffect(() => {
     if (unseen) void markOfferSeen(applicationId);
@@ -49,6 +52,20 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
       Application progress
     </Link>
   );
+
+  if ((!app || !offer) && phone) {
+    return (
+      <div className="pt">
+        <PtBackTop title="Your offer" href={`/applicant/applications/${applicationId}`} />
+        <div className="pt-body">
+          <div className="pt-card px-5 py-8 text-center">
+            <b className="pt-serif block text-[20px]">No offer yet</b>
+            <span className="mt-1 block text-[14px] text-[#625a64]">When Beeliv sends you an offer, it shows here.</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!app || !offer) {
     return (
@@ -75,8 +92,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
       tone: "neutral",
       icon: Check,
       title: `Accept the ${offer!.role} offer?`,
-      description: `You're accepting the role at ${offer!.outlet}. Beeliv will start your onboarding.`,
-      points: ["Your applicant account and history stay exactly as they are.", "Staff access is added to this same account once your placement is confirmed."],
+      description: `At ${offer!.outlet}. Beeliv will start your onboarding.`,
       acknowledge: isLiveApplicant() ? "I have read this offer" : "I have read the offer letter",
       confirmLabel: "Accept offer",
     });
@@ -130,6 +146,26 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
     ...(offer.reportingTo ? ([["Reporting to", offer.reportingTo]] as [string, string][]) : []),
     ...(offer.status === "pending" && offer.respondBy ? ([["Reply by", formatDate(offer.respondBy)]] as [string, string][]) : []),
   ];
+
+  const dialog = (
+    <OfferAcceptedDialog
+      open={celebrate}
+      role={offer.role}
+      outlet={offer.outlet}
+      resumption={formatDate(offer.resumptionDate)}
+      onClose={() => setCelebrate(false)}
+      onSeeNext={phone ? () => setCelebrate(false) : seeNextSteps}
+    />
+  );
+
+  if (phone) {
+    return (
+      <>
+        <PtOffer applicationId={applicationId} offer={offer} placed={placed} onAccept={onAccept} onDecline={onDecline} onPlacement={SHOW_PROTOTYPE_CONTROLS ? simulatePlacement : null} />
+        {dialog}
+      </>
+    );
+  }
 
   return (
     <div>
@@ -289,14 +325,7 @@ export function OfferBody({ applicationId }: { applicationId: string }) {
         </aside>
       </div>
 
-      <OfferAcceptedDialog
-        open={celebrate}
-        role={offer.role}
-        outlet={offer.outlet}
-        resumption={formatDate(offer.resumptionDate)}
-        onClose={() => setCelebrate(false)}
-        onSeeNext={seeNextSteps}
-      />
+      {dialog}
     </div>
   );
 }

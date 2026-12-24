@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, CircleAlert, ShieldCheck, Trash2 } from "@/components/applicant/icons";
 import { SPRING, SwipeSheet, useIsClient, useIsPhone } from "@/components/applicant/motion";
-import type { ConfirmOptions } from "@/components/applicant/ConfirmDialog";
+import { confirmAction as sharedConfirm, type ConfirmOptions } from "@/components/applicant/ConfirmDialog";
 import { GlassIcon, glassForIcon, type GlassName } from "@/components/shared/icons";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string }>;
@@ -270,6 +270,11 @@ const staffListeners = new Set<() => void>();
 const staffEmit = () => staffListeners.forEach((l) => l());
 
 export function confirmAction(opts: StaffConfirmOptions): Promise<boolean> {
+  // Stage 3 phones (lead 2026-12-23): every confirm uses the one approved centred pop-up (shared ConfirmDialog).
+  if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+    const single = opts.hideCancel || opts.tone === "success";
+    return sharedConfirm({ ...opts, hideCancel: single, confirmLabel: single && opts.confirmLabel === "OK" ? "Done" : opts.confirmLabel });
+  }
   staffCurrent?.resolve(false);
   return new Promise((resolve) => {
     staffCurrent = { ...opts, resolve };

@@ -98,7 +98,7 @@ function RecordSheet({ record, onClose }: { record: StaffRecord | null; onClose:
     const ok = await confirmAction({
       tone: "neutral",
       title: "Acknowledge this record?",
-      description: "Your acknowledgement is recorded against this record on your Beeliv account.",
+      description: "This is saved to your Beeliv record.",
       confirmLabel: "Acknowledge",
     });
     if (!ok) return;

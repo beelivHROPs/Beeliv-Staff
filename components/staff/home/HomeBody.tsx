@@ -5,7 +5,8 @@ import { useStaffHome, useStaffProfile } from "@/lib/staff/hooks";
 import type { StaffHome } from "@/lib/staff/types";
 import { runClock } from "./HomeHero";
 import { HomeMobile } from "./HomeMobile";
-import { PhoneHome } from "./PhoneHome";
+import { PhoneHome, PtStaffHome } from "./PhoneHome";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { HomeDesktop, HomeDesktopSkeleton } from "./HomeDesktop";
 import { HomeError, HomeGate, HomeSkeleton } from "./HomeStates";
 import { OnboardingJourney, OnboardingSkeleton } from "./OnboardingJourney";
@@ -35,6 +36,7 @@ function useScanLink(home: StaffHome | null | undefined) {
 
 export function HomeBody() {
   const { data: home, status, retry } = useStaffHome();
+  const phone = useIsPhone();
   useScanLink(home);
   // The shell already loaded the profile, so new staff see a skeleton that matches their own screen.
   const onboarding = useStaffProfile().data?.accountStatus === "onboarding";
@@ -54,6 +56,8 @@ export function HomeBody() {
   const s = home.profile.accountStatus;
   if (s !== "active" && s !== "onboarding") return <HomeGate status={s} />;
   if (s === "onboarding") return <OnboardingJourney home={home} />;
+  // Stage 3 phones: the approved phone screen (PT_SHome) in the pt frame. Tablets and desktop unchanged.
+  if (phone) return <PtStaffHome home={home} />;
 
   // Lead 2026-11-24: always the approved Home (same as localhost); the older pilot-menu cards are no longer used.
   // Phones keep the calm single-column Home; from 1000px the richer dashboard takes over.

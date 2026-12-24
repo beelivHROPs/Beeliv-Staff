@@ -71,7 +71,7 @@ function PhoneDoc({ doc, ownerName, busy, disabled, onFile, flat = false, row = 
     return confirmAction({
       tone: "caution",
       title: `Replace ${doc.name}?`,
-      description: "Upload a new version. Beeliv will check it before accepting the replacement.",
+      description: "Beeliv checks the new version before it replaces this one.",
       confirmLabel: "Choose a new file",
       cancelLabel: "Keep current file",
       onConfirm: () => input.current?.click(),

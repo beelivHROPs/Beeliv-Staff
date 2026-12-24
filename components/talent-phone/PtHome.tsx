@@ -203,7 +203,11 @@ function useNextStep(): Step {
       : { eyebrow: "You're on the team", title: "Your Staff Hub is ready", sub: `${done} of ${SETUP_TOTAL} setup steps done.`, cta: done ? "Continue setup" : "Set up Staff Hub", href: "/applicant/staff-access", icon: PtIcon.star(), progress: { done, total: SETUP_TOTAL } };
   }
   const offer = submitted.find((a) => a.offer?.status === "pending");
-  if (offer) return { eyebrow: "Good news", title: `${offer.company} has offered you the ${offer.role} role`, sub: "Read your offer, then reply when you are ready.", cta: "View your offer", href: `/applicant/applications/${offer.id}/offer`, icon: PtIcon.award() };
+  // Lead 2026-12-23: short, expressive, precise, with the cheer emoji.
+  if (offer) {
+    const by = offer.offer?.respondBy ? new Date(offer.offer.respondBy).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : null;
+    return { eyebrow: "You got it 🎉", title: `${offer.company} wants you as ${offer.role}`, sub: by ? `Your offer is ready. Reply by ${by}.` : "Your offer is ready. Take a look.", cta: "See my offer", href: `/applicant/applications/${offer.id}/offer`, icon: PtIcon.award() };
+  }
 
   const iv = interviews.find((v) => v.status === "scheduled") ?? null;
   if (iv?.scheduledAt) {

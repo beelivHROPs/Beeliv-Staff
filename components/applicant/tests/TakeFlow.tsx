@@ -24,6 +24,7 @@ import { staffMode } from "@/lib/staff/mode";
 import { describeAnswer, estimateMinutes, formatClock, isAnswered, missingQuestions, useDraft } from "./taker";
 import "./take.css";
 import { TakerQuestion } from "./TakerQuestion";
+import { PtBell, useIsPhone } from "@/components/talent-phone/kit";
 
 export interface TakeFlowProps {
   formId: string;
@@ -83,6 +84,8 @@ const BAR =
 
 export function TakeFlow(p: TakeFlowProps) {
   const act = p.renderAction ?? ((a: TakeAction) => <ApplicantAction {...a} />);
+  // Stage 3: applicant phones use sheet PT_Test (Staff forms keep their own design until PT_Form is built).
+  const ptPhone = useIsPhone() === true && p.takerType === "applicant";
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const router = useRouter();
   const isClient = useIsClient();
@@ -249,12 +252,85 @@ export function TakeFlow(p: TakeFlowProps) {
       tone: "neutral",
       icon: FileCheck2,
       title: form!.kind === "test" ? "Submit your test?" : "Send your answers?",
-      description: "Once sent, you cannot change your answers.",
-      points: [`You have answered all ${total} questions.`],
+      description: "You can't change your answers after this.",
       confirmLabel: form!.kind === "test" ? "Submit test" : "Send answers",
       cancelLabel: "Not yet",
     });
     if (ok) send(false);
+  }
+
+  if (ptPhone) {
+    const answered = q ? isAnswered(q, answers, draft.otherText) : false;
+    return (
+      <div className="pt">
+        <div className="pt-top">
+          <button type="button" className="pt-rb" aria-label="Save and leave" onClick={exit}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <div className="pt-tt">{form.title}</div>
+          <PtBell />
+        </div>
+        <div className="pt-body" style={{ gap: 12 }}>
+          <div className="flex justify-between text-[13.5px] font-bold text-[#625a64]">
+            <span>{onReview ? "Check your answers" : `Question ${index + 1} of ${total}`}</span>
+            {remaining !== null ? (
+              <span className={`inline-flex items-center gap-1 ${warn ? "text-[#b45309]" : "text-[#5b087b]"}`} role="timer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>
+                {formatClock(remaining)} left
+              </span>
+            ) : (
+              <span>{onReview ? `${total - missing.length} of ${total} answered` : `About ${Math.max(1, Math.round((estimateMinutes(form) * (total - index)) / total))} min left`}</span>
+            )}
+          </div>
+          <div className="h-1.5 rounded-[3px] bg-[#ece6ee]" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={onReview ? total : index + 1} aria-label="Progress">
+            <div className="h-1.5 rounded-[3px] bg-[#5b087b] transition-[width] duration-200" style={{ width: `${((onReview ? total : index + 1) / Math.max(total, 1)) * 100}%` }} />
+          </div>
+          {q ? (
+            <section className="pt-take take-step" data-dir={dir} key={q.id} aria-label={`Question ${index + 1} of ${total}`}>
+              <TakerQuestion
+                question={q}
+                value={answers[q.id]}
+                onChange={(v) => { setError(""); update({ answers: { ...draft.answers, [q.id]: v } }); }}
+                otherText={draft.otherText[q.id] ?? ""}
+                onOtherChange={(t) => { setError(""); update({ otherText: { ...draft.otherText, [q.id]: t } }); }}
+                error={error}
+                departments={p.departments}
+              />
+            </section>
+          ) : (
+            <div className="pt-card overflow-hidden" aria-label="Check your answers">
+              {form.questions.map((qq, i) => {
+                const ok = isAnswered(qq, answers, draft.otherText);
+                return (
+                  <button key={qq.id} type="button" className="pt-drow" onClick={() => { setFromReview(true); go(i); }} aria-label={`Change answer to question ${i + 1}`}>
+                    <span className="min-w-0 flex-1">
+                      <span className="pt-nm">{i + 1}. {qq.prompt}</span>
+                      <span className={`pt-sub ${ok ? "" : "font-bold text-[#c8102e]!"}`}>{ok ? describeAnswer(qq, answers, draft.otherText) : "Not answered yet"}</span>
+                    </span>
+                    <span className="text-[13.5px] font-bold text-[#35044a]">Change</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {sendError ? <p role="alert" className="text-[14px] font-semibold text-[#c8102e]">Not sent. Your answers are saved. Try again.</p> : null}
+        </div>
+        <div className="pt-foot flex gap-2.5">
+          {(q ? index > 0 || fromReview : true) ? (
+            <button type="button" className="pt-gbtn h-12! flex-none rounded-3xl! px-[22px]! text-[15px]!" onClick={() => go(q ? (fromReview ? total : index - 1) : total - 1)}>{q && fromReview ? "Review" : "Back"}</button>
+          ) : null}
+          {q ? (
+            <button type="button" className={`pt-pbtn flex-1 ${answered ? "" : "opacity-50"}`} aria-disabled={!answered || undefined} onClick={next}>
+              {fromReview ? "Save answer" : index === total - 1 ? "Check answers" : "Next question"}
+            </button>
+          ) : (
+            <button type="button" className="pt-pbtn flex-1 disabled:opacity-50" disabled={missing.length > 0 || isSending} onClick={sendNow}>
+              {isSending ? "Sending..." : sendError ? "Try again" : form.kind === "test" ? "Submit test" : "Send"}
+            </button>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -175,17 +175,17 @@ function Panel({ adapter, reload, note }: { adapter: ChatAdapter; reload: () => 
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 16, scale: 0.98 }}
       transition={{ type: "spring", stiffness: 420, damping: 36 }}
-      className="fixed right-6 bottom-6 z-[120] flex h-[min(600px,calc(100dvh-48px))] w-[400px] origin-bottom-right flex-col overflow-hidden rounded-[18px] bg-(--ap-surface) shadow-[0_18px_48px_rgba(20,10,30,.24),0_2px_6px_rgba(20,10,30,.08)] outline-none max-[767px]:inset-0 max-[767px]:h-dvh max-[767px]:w-full max-[767px]:rounded-none"
+      className="sc-panel fixed right-6 bottom-6 z-[120] flex h-[min(600px,calc(100dvh-48px))] w-[400px] origin-bottom-right flex-col overflow-hidden rounded-[18px] bg-(--ap-surface) shadow-[0_18px_48px_rgba(20,10,30,.24),0_2px_6px_rgba(20,10,30,.08)] outline-none max-[767px]:inset-0 max-[767px]:h-dvh max-[767px]:w-full max-[767px]:rounded-none"
     >
-      <header className={`flex items-center gap-2.5 px-3.5 py-3.5 text-white max-[767px]:pt-[calc(12px+env(safe-area-inset-top,0px))] ${HEAD}`}>
+      <header className={`sc-head flex items-center gap-2.5 px-3.5 py-3.5 text-white max-[767px]:pt-[calc(12px+env(safe-area-inset-top,0px))] ${HEAD}`}>
         {back ? (
           <RoundBtn label="Back to your messages" onClick={back}>
             <ChevronLeft className="size-4" aria-hidden="true" />
           </RoundBtn>
         ) : null}
         <div className="min-w-0 flex-1 pl-0.5">
-          <b className="block truncate text-[16px]">{viewTitle(s.view, s.items)}</b>
-          <span className="block truncate text-[12.5px] opacity-85">{sub}</span>
+          <b className="sc-title block truncate text-[16px]">{viewTitle(s.view, s.items)}</b>
+          <span className="sc-sub block truncate text-[12.5px] opacity-85">{sub}</span>
         </div>
         <RoundBtn label="Minimise" onClick={() => supportChat.fold()} className="max-[767px]:hidden">
           <Minus />
@@ -242,7 +242,7 @@ function Home({ note, reload }: { note?: string; reload: () => Promise<void> }) 
                   <button
                     type="button"
                     onClick={() => supportChat.openThread(c.id)}
-                    className={`flex w-full flex-col gap-1 rounded-[14px] border bg-(--ap-surface) px-3.5 py-3 text-left transition-colors hover:bg-(--ap-tint-soft) ${n ? "border-(--ap-violet) shadow-[0_0_0_1px_var(--ap-violet)]" : "border-(--ap-line)"}`}
+                    className={`sc-item flex w-full flex-col gap-1 rounded-[14px] border bg-(--ap-surface) px-3.5 py-3 text-left transition-colors hover:bg-(--ap-tint-soft) ${n ? "border-(--ap-violet) shadow-[0_0_0_1px_var(--ap-violet)]" : "border-(--ap-line)"}`}
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <b className="min-w-0 truncate text-[15px] text-(--ap-ink)">{c.topic}</b>
@@ -445,7 +445,7 @@ function Thread({ id, adapter, reload }: { id: string; adapter: ChatAdapter; rel
             placeholder="Write a reply..."
             className="ap-input max-h-32 min-h-11 flex-1 resize-none rounded-[22px] py-2.5 text-[15px] [field-sizing:content]"
           />
-          <button type="submit" aria-label="Send" disabled={busy || !text.trim()} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-(--ap-violet) text-white transition-opacity disabled:opacity-50">
+          <button type="submit" aria-label="Send" data-sc-send="" disabled={busy || !text.trim()} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-(--ap-violet) text-white transition-opacity disabled:opacity-50">
             <ArrowRight className="size-[18px]" aria-hidden="true" />
           </button>
         </div>
@@ -458,7 +458,7 @@ function Thread({ id, adapter, reload }: { id: string; adapter: ChatAdapter; rel
 function Bubble({ m }: { m: ChatMessage }) {
   if (m.mine)
     return (
-      <div className="max-w-[80%] self-end rounded-[14px] rounded-br-[4px] bg-(--ap-violet) px-3 py-2.5 text-white">
+      <div className="sc-mine max-w-[80%] self-end rounded-[14px] rounded-br-[4px] bg-(--ap-violet) px-3 py-2.5 text-white">
         <p className="text-[14.5px] leading-snug whitespace-pre-wrap wrap-anywhere">{m.body}</p>
         <p className="mt-1 text-right text-[11.5px] opacity-80">You · {when(m.at)}</p>
       </div>
@@ -466,7 +466,7 @@ function Bubble({ m }: { m: ChatMessage }) {
   return (
     <div className="flex max-w-[88%] items-end gap-2 self-start">
       <Avatar name={m.by} url={m.photoUrl} size={30} />
-      <div className="rounded-[14px] rounded-bl-[4px] border border-(--ap-line) bg-(--ap-surface) px-3 py-2.5">
+      <div className="sc-theirs rounded-[14px] rounded-bl-[4px] border border-(--ap-line) bg-(--ap-surface) px-3 py-2.5">
         <p className="text-[14.5px] leading-snug whitespace-pre-wrap text-(--ap-ink) wrap-anywhere">{m.body}</p>
         <p className="mt-1 text-[11.5px] text-(--ap-muted)">{/^beeliv/i.test(m.by) ? m.by : `${m.by} · Beeliv`} · {when(m.at)}</p>
       </div>

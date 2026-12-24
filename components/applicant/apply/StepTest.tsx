@@ -25,7 +25,7 @@ export function useApplyTest(testFormId: string | undefined, takerKey: string) {
 }
 export type ApplyTest = ReturnType<typeof useApplyTest>;
 
-export function StepTest({ test, showErrors }: { test: ApplyTest; showErrors: boolean }) {
+export function StepTest({ test, showErrors, phone = false }: { test: ApplyTest; showErrors: boolean; phone?: boolean }) {
   const { form, draft, update, answers, otherText, missing, answeredN } = test;
   const limit = form?.timeLimitMinutes ?? null;
   const [now, setNow] = useState(() => Date.now());
@@ -47,6 +47,41 @@ export function StepTest({ test, showErrors }: { test: ApplyTest; showErrors: bo
   const expired = remaining !== null && remaining <= 0;
   const warn = remaining !== null && remaining <= 5 * 60_000;
   const n = form.questions.length;
+
+  if (phone)
+    return (
+      <section className="mt-2 flex flex-col gap-3" aria-labelledby="ap-test-title">
+        <div className="pt-card flex flex-col gap-2 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="ap-test-title" className="pt-serif m-0 text-[20px]">{form.title}</h2>
+            {remaining !== null ? <span className={`pt-chip ${warn ? "wn" : "in"} flex-none`}>{expired ? "Time is up" : formatClock(remaining)}</span> : null}
+          </div>
+          <p className="m-0 text-[14px] leading-snug text-(--pt-muted)">
+            {n} question{n === 1 ? "" : "s"} · {limit ? `${limit} min, started when you opened it` : "No time limit"}
+          </p>
+          <div className="flex items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ece6ee]">
+              <div className="h-full bg-(--pt-violet) transition-[width] duration-500" style={{ width: `${(answeredN / n) * 100}%` }} />
+            </div>
+            <b className="text-[13px]">{answeredN} of {n}</b>
+          </div>
+        </div>
+        {form.questions.map((q, i) => (
+          <div key={q.id} data-ap-field className="pt-card pt-take p-4">
+            <span className="mb-1 block text-[13px] font-bold text-(--pt-violet)">Question {i + 1} of {n}</span>
+            <TakerQuestion
+              question={q}
+              value={answers[q.id]}
+              onChange={(v) => update({ answers: { ...answers, [q.id]: v } })}
+              otherText={otherText[q.id] ?? ""}
+              onOtherChange={(t) => update({ otherText: { ...otherText, [q.id]: t } })}
+              readOnly={expired}
+              error={showErrors && missing.includes(i + 1) ? "Answer this to submit." : undefined}
+            />
+          </div>
+        ))}
+      </section>
+    );
 
   return (
     <section className="mt-8 border-t border-(--ap-line-2) pt-6" aria-labelledby="ap-test-title">

@@ -36,7 +36,7 @@ const SECTIONS: [string, string, LucideIcon][] = [
  * honestly rather than claiming an email was sent or a session ended.
  */
 function preview(action: string) {
-  toast.add({ title: `${action} isn't connected yet`, description: "This is a preview. No account changes were made." });
+  toast.add({ title: `${action} isn't connected yet`, description: "This is a preview. No account changes were made.", type: "error" });
 }
 
 const failed = (title: string) => toast.add({ type: "error", title, description: "Check your connection and try again." });
@@ -44,22 +44,24 @@ const failed = (title: string) => toast.add({ type: "error", title, description:
 /** Saved choices (live): kept on Beeliv's server. Display choices stay on this device. */
 const SAVED_KEYS: SettingKey[] = ["marketing", "visible", "share"];
 
+import { buildDataPage } from "./settings/dataExport";
+
 /** "Download your data": a file built from what this person already sees in their account. File contents are not included. */
 function downloadOwnData(store: ReturnType<typeof useApplicantStore>, settings: Record<string, unknown>) {
   const { profile, applications, documents, interviews } = store;
-  const data = {
-    exportedAt: new Date().toISOString(),
-    note: "Your Beeliv applicant data. Uploaded files are listed by name; download them from Documents.",
-    profile,
+  // A readable page in plain words (lead 2026-12-23), not a code file.
+  const html = buildDataPage({
+    name: profile.fullName,
+    profile: profile as unknown as Record<string, unknown>,
     settings,
-    applications: applications.map(({ id, role, company, location, employmentType, lifecycle, stage, submittedAt, updatedAt, form, activity, offer }) => ({ id, role, company, location, employmentType, lifecycle, stage, submittedAt, updatedAt, form, activity, offer })),
-    documents: documents.map(({ id, category, name, fileName, size, uploadedOn, status, due }) => ({ id, category, name, fileName, size, uploadedOn, status, due })),
-    interviews,
-  };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    applications: applications.map(({ role, company, location, employmentType, lifecycle, submittedAt, updatedAt, form, offer }) => ({ role, company, location, employmentType, lifecycle, submittedAt, updatedAt, form, offer })),
+    documents: documents.map(({ category, name, fileName, size, uploadedOn, status, due }) => ({ category, name, fileName, size, uploadedOn, status, due })),
+    interviews: interviews as unknown as Record<string, unknown>[],
+  });
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `beeliv-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `beeliv-my-data-${new Date().toISOString().slice(0, 10)}.html`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -141,12 +143,7 @@ export function SettingsBody() {
         tone: "caution",
         icon: Pause,
         title: "Pause your account?",
-        description: "You can unpause at any time from Settings.",
-        points: [
-          "Your profile is hidden.",
-          "Job alerts stop.",
-          "Your applications stay open.",
-        ],
+        description: "Your profile is hidden and job alerts stop. Unpause any time.",
         confirmLabel: "Pause account",
       })
     ) {
@@ -165,18 +162,7 @@ export function SettingsBody() {
       await confirmAction({
         tone: "danger",
         title: "Delete your account?",
-        description: "This can't be undone. If you might come back, pause your account instead.",
-        points: live
-          ? [
-              "You're signed out and can't sign in to this account again.",
-              "Any active applications are withdrawn.",
-              "Beeliv keeps your past applications and documents as records. Ask Beeliv if you want them removed.",
-            ]
-          : [
-              "Your profile, saved jobs and uploaded documents are removed.",
-              "Any active applications are withdrawn.",
-              "Beeliv may keep records of past applications where it's required to.",
-            ],
+        description: "This can't be undone. Your open applications are withdrawn.",
         typeToConfirm: "DELETE",
         confirmLabel: "Delete account",
         cancelLabel: "Keep my account",
@@ -304,8 +290,7 @@ export function SettingsBody() {
                       tone: "caution",
                       icon: LogOut,
                       title: "Sign out of other devices?",
-                      description: "You'll stay signed in on this device.",
-                      points: ["Every other phone, tablet or browser signed in to your account is signed out.", "You'll need your password to sign in on them again."],
+                      description: "You'll stay signed in on this device only.",
                       confirmLabel: "Sign out others",
                     })
                   ) {

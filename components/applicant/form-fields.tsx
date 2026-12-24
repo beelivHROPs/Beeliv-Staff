@@ -279,7 +279,7 @@ export function DatePicker({
               {open ? (
                 <motion.div
                   key="date-sheet"
-                  className={`applicant-shell ${newsreader.variable} fixed inset-0 z-[150] flex items-end`}
+                  className={`applicant-shell pt-date ${newsreader.variable} fixed inset-0 z-[150] flex items-end`}
                   style={{ background: "rgba(17,17,27,.45)" }}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}

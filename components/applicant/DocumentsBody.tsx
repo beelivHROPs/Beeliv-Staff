@@ -557,8 +557,7 @@ function DocRow({ doc: d, desk = false }: { doc: ApplicantDocument; /** Desktop 
       tone: "caution",
       icon: RefreshCw,
       title: `Replace your verified ${d.name}?`,
-      description: "Choose the new file on the next step.",
-      points: ["The new file goes back to review before it's shared with employers."],
+      description: "Beeliv checks the new file before employers see it.",
       confirmLabel: "Choose new file",
       onConfirm: () => replaceRef.current?.click(),
     });

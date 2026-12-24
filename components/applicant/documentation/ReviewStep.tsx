@@ -125,7 +125,7 @@ export function ReviewStep({
       {sections.map((s) => {
         const pr = progress[s.key];
         return (
-          <section key={s.key} className="rounded-[14px] border border-(--ap-line) px-4.5 py-4 [&+&]:mt-3" aria-label={s.title}>
+          <section key={s.key} data-pt="card" className="rounded-[14px] border border-(--ap-line) px-4.5 py-4 [&+&]:mt-3" aria-label={s.title}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <b className="flex min-w-0 items-center gap-2 text-[16px]">
                 {pr.complete ? (
@@ -146,7 +146,7 @@ export function ReviewStep({
                 Edit
               </button>
             </div>
-            <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 max-[640px]:grid-cols-1">
+            <dl data-pt="kv" className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 max-[640px]:grid-cols-1">
               {s.rows.map(([label, value]) => (
                 <div key={label} className="flex min-w-0 flex-col gap-0.5">
                   <dt className="text-[14px] font-semibold text-(--ap-muted)">{label}</dt>

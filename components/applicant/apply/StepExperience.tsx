@@ -15,9 +15,9 @@ import { BTN, Field, FormGrid, INPUT_CLS, LINK_CLS, Pick, STROKE, Segmented, Sub
 type SetForm = <K extends keyof ApplyFormData>(k: K, v: ApplyFormData[K]) => void;
 
 // Wireframe option lists (stepBody() s===1), verbatim.
-const YEARS = ["1–2 years", "3–4 years", "5–7 years", "8+ years"];
-const AVAILABILITY = ["Immediately", "Available in 2 weeks", "Available in 1 month"];
-const LOCATIONS = ["Abuja", "Lagos", "Either"];
+export const YEARS = ["1–2 years", "3–4 years", "5–7 years", "8+ years"];
+export const AVAILABILITY = ["Immediately", "Available in 2 weeks", "Available in 1 month"];
+export const LOCATIONS = ["Abuja", "Lagos", "Either"];
 const YES_NO = ["Yes", "No"] as const;
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

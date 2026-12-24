@@ -99,7 +99,7 @@ export function TermsStep({
       </ol>
 
       {/* "By signing below" (term 6) — typed full-name signature */}
-      <section className="mt-5 rounded-[16px] border border-(--ap-line) bg-white px-4.5 py-4.5 max-[767px]:px-4" aria-labelledby={`${sigId}-h`}>
+      <section data-pt="card" className="mt-5 rounded-[16px] border border-(--ap-line) bg-white px-4.5 py-4.5 max-[767px]:px-4" aria-labelledby={`${sigId}-h`}>
         <h3 id={`${sigId}-h`} className="flex items-center gap-2 text-[16px] font-bold">
           <FilePenLine className="size-5 text-(--ap-violet)" strokeWidth={STROKE} aria-hidden="true" />
           Sign below

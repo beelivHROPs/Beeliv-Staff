@@ -11,8 +11,53 @@ const TITLE = "ap-serif";
 /** Delay for an `.ap-seq` element (rises in after the submitted mark lands). */
 const seq = (ms: number) => ({ ["--d" as string]: `${ms}ms` }) as React.CSSProperties;
 
+/** Phone: design sheet PT_Applied. A centred plum tick, one line of what happens next, then Track / Back to jobs. */
+function PhoneApplied({ job, applicationId }: { job: ApplicantJob; applicationId: string }) {
+  return (
+    <div className="pt flex min-h-dvh flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-40 text-center">
+        <span className="flex size-[92px] items-center justify-center rounded-full bg-(--pt-violet) text-white shadow-[0_0_0_10px_#efdff6,0_0_0_11px_rgba(214,190,130,.55)]">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+        </span>
+        <h1 className="pt-serif m-0 mt-3.5 text-[26px] font-semibold">Application sent</h1>
+        <p className="m-0 text-[15px] leading-[1.45] text-(--pt-muted)">{job.company} will see it through Beeliv. We will tell you as soon as anything changes.</p>
+      </div>
+      <div className="pt-foot stack flex flex-col gap-2.5">
+        <Link href={`/applicant/applications/${applicationId}`} className="pt-pbtn">Track my application</Link>
+        <Link href="/applicant/jobs" className="pt-gbtn">Back to jobs</Link>
+      </div>
+    </div>
+  );
+}
+
+/** Phone: closed or already applied, in the same centred style. */
+function PhoneBlocked({ job, reason, applicationId }: { job: ApplicantJob; reason: "closed" | "applied"; applicationId?: string }) {
+  const closed = reason === "closed";
+  return (
+    <div className="pt flex min-h-dvh flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-40 text-center">
+        <JobThumb image={job.image} department={job.department} size={72} radius={20} />
+        <span className="text-[13.5px] text-(--pt-muted)">{job.role} · {job.company}</span>
+        <h1 className="pt-serif m-0 text-[26px] font-semibold">{closed ? "Applications closed" : "You already applied"}</h1>
+        <p className="m-0 text-[15px] leading-[1.45] text-(--pt-muted)">
+          {closed ? `${job.company} is not taking new applications. Similar roles open often.` : "Your application is with Beeliv. Follow it from your applications."}
+        </p>
+      </div>
+      <div className="pt-foot stack flex flex-col gap-2.5">
+        {closed ? (
+          <Link href="/applicant/jobs" className="pt-pbtn">Browse open jobs</Link>
+        ) : (
+          <Link href={applicationId ? `/applicant/applications/${applicationId}` : "/applicant/applications"} className="pt-pbtn">Track my application</Link>
+        )}
+        <Link href={closed ? "/applicant/applications" : "/applicant/jobs"} className="pt-gbtn">{closed ? "My applications" : "Back to jobs"}</Link>
+      </div>
+    </div>
+  );
+}
+
 /** Wireframe applyPage() st.submitted branch (`.success` + `.nextlist`). */
-export function ApplySuccess({ job, applicationId }: { job: ApplicantJob; applicationId: string }) {
+export function ApplySuccess({ job, applicationId, phone = false }: { job: ApplicantJob; applicationId: string; phone?: boolean }) {
+  if (phone) return <PhoneApplied job={job} applicationId={applicationId} />;
   return (
     <section className={`${CARD} flex flex-col items-center gap-3 px-6 py-12 text-center`}>
       <SubmittedMark />
@@ -55,7 +100,8 @@ export function ApplySuccess({ job, applicationId }: { job: ApplicantJob; applic
  * applicants"), or this applicant already submitted for it. No draft is
  * created in either case.
  */
-export function ApplyBlocked({ job, reason, applicationId }: { job: ApplicantJob; reason: "closed" | "applied"; applicationId?: string }) {
+export function ApplyBlocked({ job, reason, applicationId, phone = false }: { job: ApplicantJob; reason: "closed" | "applied"; applicationId?: string; phone?: boolean }) {
+  if (phone) return <PhoneBlocked job={job} reason={reason} applicationId={applicationId} />;
   const closed = reason === "closed";
   return (
     <div>

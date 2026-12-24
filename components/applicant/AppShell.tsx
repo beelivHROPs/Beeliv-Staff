@@ -58,7 +58,7 @@ const FOCUSED_FLOW = /^\/applicant\/(apply|profile\/edit|tests\/[^/]+\/take|jobs
 const OWN_PHONE_HEADER = /^\/applicant\/(apply|jobs\/[^/]+)(\/|$)/;
 
 /** Stage 3 (lead 2026-12-23): phone pages rebuilt from the design sheet (PT_*). They draw their own top bar and fill the screen. */
-const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+)?|\/jobs(\/[^/]+)?|\/documents|\/interviews|\/profile(\/edit)?|\/more|\/notifications|\/settings|\/help)?$/;
+const PT_PHONE_PAGE = /^\/applicant(\/applications(\/[^/]+(\/offer(\/letter)?|\/documentation)?)?|\/jobs(\/[^/]+)?|\/apply|\/documents|\/interviews|\/profile(\/edit)?|\/more|\/notifications|\/settings|\/help|\/staff-access|\/tests(\/[^/]+(\/(take|done))?)?)?$/;
 
 /** Pages that are not on the bottom bar still need a heading in the phone header (e.g. Staff access, Help, Settings). */
 const EXTRA_TITLES: [RegExp, string][] = [
@@ -130,7 +130,7 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
         </div>
       )}
 
-      {!FOCUSED_FLOW.test(pathname) && (phone ? (/^\/applicant\/(notifications|settings|help)$/.test(pathname) ? null : <PtBottomNav pathname={pathname} moreActive={moreActive} />) : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />)}
+      {!FOCUSED_FLOW.test(pathname) && (phone ? (/^\/applicant\/(notifications|settings|help|staff-access|tests(\/.*)?)$/.test(pathname) ? null : <PtBottomNav pathname={pathname} moreActive={moreActive} />) : <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} />)}
       {/* Support chat: corner button on every page except focused flows (components/shared/support-chat). */}
       {/* Phones: no floating chat button (lead 2026-12-23). */}
       {!FOCUSED_FLOW.test(pathname) && phone === false && <TalentSupportChat side="applicant" live={live} raised={SHOW_PROTOTYPE_CONTROLS} />}

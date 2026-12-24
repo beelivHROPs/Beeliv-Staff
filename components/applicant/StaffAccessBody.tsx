@@ -22,6 +22,8 @@ import { CARD } from "./SectionCard";
 import { StatusGate } from "@/components/staff/StatusGate";
 import { STAFF_ART } from "@/lib/staff/assets";
 import { Reveal } from "./motion";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtStaffAccess, PtStaffAccessWaiting } from "@/components/talent-phone/PtTransition";
 
 type Platform = "iphone" | "android" | "computer";
 
@@ -63,6 +65,16 @@ export function StaffAccessBody() {
   useEffect(() => {
     if (ent.granted) markCelebrated();
   }, [ent.granted]);
+
+  const phone = useIsPhone();
+  if (phone) {
+    if (!ent.granted) {
+      const offerApp = applications.find((a) => a.offer && a.offer.status !== "declined");
+      return offerApp ? <PtStaffAccessWaiting href={`/applicant/applications/${offerApp.id}/offer`} label="View your offer" /> : <PtStaffAccessWaiting href="/applicant/applications" label="My applications" />;
+    }
+    const start = [ent.resumptionDate ? formatDate(ent.resumptionDate) : null, ent.outletName].filter(Boolean).join(" · ");
+    return <PtStaffAccess name={name} firstShift={start || null} staffHref={STAFF_HUB_URL} />;
+  }
 
   if (!ent.granted) {
     const offerApp = applications.find((a) => a.offer && a.offer.status !== "declined");
