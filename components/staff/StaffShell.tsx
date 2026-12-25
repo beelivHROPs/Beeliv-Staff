@@ -45,7 +45,7 @@ import { PtBellHrefContext, PtIcon, PtNav, PtUnreadContext, useIsPhone } from "@
 import { TalentSupportChat } from "@/components/applicant/support/TalentSupportChat";
 import { useTodayAttendance, useCurrentAssignment, useEntitlements, useNavCounts, useNotifications, useStaffProfile } from "@/lib/staff/hooks";
 import type { AccountStatus, StaffProfile } from "@/lib/staff/types";
-import { HomeGate } from "./home/HomeStates";
+import { HomeGate, gateCopy } from "./home/HomeStates";
 import { BottomNavBar, BottomNavButton, BottomNavLink } from "@/components/applicant/BottomNav";
 import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
 import { useStaffSearchProvider } from "./search/staffSearchProvider";
@@ -66,7 +66,9 @@ import { FormPrompt } from "./forms/FormPrompt";
 const THEME = `applicant-shell staff-theme ${newsreader.variable}`;
 
 /** Stage 3 phone pages rebuilt from the design sheet (PT_S*): they draw their own top bar inside the pt frame. */
-const PT_STAFF_PAGE = /^\/staff(\/more|\/schedule(\/[^/]+)?|\/attendance(\/[^/]+)?|\/leave|\/documents|\/notifications)?$/;
+const PT_STAFF_PAGE = /^\/staff(\/more|\/schedule(\/[^/]+)?|\/attendance(\/[^/]+)?|\/leave|\/documents|\/notifications|\/sops-training(\/[^/]+)?|\/profile|\/assignment|\/records|\/forms(\/[^/]+(\/done)?)?|\/payslips(\/[^/]+)?|\/settings|\/help|\/application-history)?$/;
+/** Every real Staff route. An address outside this list is the in-app 404, which also uses the phone frame (with the nav). */
+const STAFF_ROUTE = /^\/staff(\/(application-history|assignment|attendance|documents|forms|help|leave|more|notifications|payslips|profile|records|schedule|search|settings|sops-training|setup)(\/.*)?)?$/;
 
 /** Stage 3 phone bar (sheet PT_SHome ".nav.fnav"): Home, Schedule, raised Attendance, Leave, More. */
 function PtStaffNav({ pathname, moreActive }: { pathname: string; moreActive: boolean }) {
@@ -91,7 +93,7 @@ const PILL_ROW = "flex h-10.5 items-center gap-2.5 rounded-[9px] px-2.5 text-sm 
 function StaffShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const phone = useIsPhone();
-  const ptPage = phone === true && PT_STAFF_PAGE.test(pathname);
+  const ptPage = phone === true && (PT_STAFF_PAGE.test(pathname) || !STAFF_ROUTE.test(pathname));
   const { data: profile } = useStaffProfile();
   const { data: notes } = useNotifications();
   const { data: counts } = useNavCounts();
@@ -157,6 +159,46 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
 function GateShell({ pathname, status, children }: { pathname: string; status: AccountStatus | null; children: React.ReactNode }) {
   const signOut = useSignOut();
   const onHelp = pathname.startsWith("/staff/help");
+  const phone = useIsPhone();
+  const copy = gateCopy(status);
+  if (phone === true && !onHelp && copy) {
+    return (
+      <MotionRoot>
+        <StaffThemeFlag />
+        <div className="pt flex flex-col">
+          <div className="pt-body flex flex-1 flex-col" style={{ gap: 14 }}>
+            <div className="flex flex-1 flex-col justify-center gap-4 pt-14">
+              <div className="relative overflow-hidden rounded-[28px] bg-[#4f3aa8] p-[22px] text-center text-white">
+                <span aria-hidden="true" className="absolute -top-[46px] -right-[46px] size-40 rounded-full border-[1.5px] border-[rgba(214,190,130,.55)]" />
+                <span aria-hidden="true" className="absolute top-[26px] -right-2 size-[84px] rounded-full bg-[rgba(214,190,130,.14)]" />
+                <div className="relative text-[11.5px] font-bold tracking-[.08em] text-[#e9d7a6] uppercase">{copy.chip}</div>
+                <b className="pt-serif relative mt-2.5 block text-[26px] leading-tight font-semibold text-white!">{copy.title}</b>
+                <span className="relative mt-1.5 block text-[14.5px] text-white/90">{copy.lead}</span>
+              </div>
+              <div className="pt-card overflow-hidden">
+                <div className="pt-row">
+                  <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#e0edf7] text-[#1f5f8b]">{PtIcon.arrow(20)}</span>
+                  <span className="min-w-0 flex-1"><span className="pt-nm">What to do next</span><span className="pt-sub" style={{ whiteSpace: "normal" }}>{copy.next}</span></span>
+                </div>
+              </div>
+              <button type="button" onClick={() => void signOut()} className="self-center text-[14px] font-bold text-[#4f3aa8]">Log out</button>
+            </div>
+          </div>
+          <div className="pt-foot flex flex-col gap-2.5">
+            <Link href={copy.primary.href} className="pt-pbtn flex w-full items-center justify-center text-white!">{copy.primary.label}</Link>
+            <Link href={copy.secondary.href} className="pt-gbtn flex w-full items-center justify-center">{copy.secondary.label}</Link>
+          </div>
+          {SHOW_PROTOTYPE_CONTROLS && (
+            <div className="fixed top-3 right-3 z-[80] flex items-center rounded-xl bg-(--ap-ink) py-[5px] pr-[5px] pl-3 shadow-[0_10px_30px_rgba(15,11,24,.25)]">
+              <ModeSwitcher />
+            </div>
+          )}
+          <ConfirmHost />
+          <StaffConfirmHost />
+        </div>
+      </MotionRoot>
+    );
+  }
   const linkCls = "inline-flex h-11 items-center rounded-full px-4 text-[15px] font-semibold text-(--ap-ink-2) hover:bg-(--ap-tint) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none";
   return (
     <MotionRoot>
@@ -212,7 +254,7 @@ function NoStaffAccess() {
 }
 
 /** DEV ONLY: which fixture scenario to preview. Not a product setting. */
-function ModeSwitcher({ compact }: { compact?: boolean }) {
+export function ModeSwitcher({ compact }: { compact?: boolean }) {
   const mode = usePrototypeMode();
   return (
     <div className={`flex items-center gap-2 text-[13px] font-semibold ${compact ? "text-(--ap-ink-2)" : "text-white/70"}`}>
@@ -374,7 +416,7 @@ function OutletChip() {
 }
 
 /** Sign out, after confirming. Live auth: ends the real session, then goes to /staff/login. Preview: returns to the public site. */
-function useSignOut() {
+export function useSignOut() {
   return usePortalSignOut("staff", {
     tone: "neutral",
     icon: LogOut,
@@ -699,7 +741,7 @@ export function StaffShell({ children, setupOnly = false }: { children: React.Re
   const demoPending = useStaffPendingDemo();
   if (isAppAuthPath(pathname, "staff")) return <>{children}</>;
   if (setupOnly || demoPending) {
-    if (setupOnly && pathname === "/staff/documents") return <main className="mx-auto max-w-[1120px] px-4 py-6"><a href="/staff" className="mb-5 inline-block text-sm underline">Back to account setup</a>{children}</main>;
+    if (setupOnly && pathname === "/staff/documents") return <main className="mx-auto max-w-[1120px] px-4 py-6"><Link href="/staff" className="mb-5 inline-block text-sm underline">Back to account setup</Link>{children}</main>;
     return <StaffSetupOnly />;
   }
   return (

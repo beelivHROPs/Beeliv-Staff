@@ -21,6 +21,10 @@ import { StaffAvatar } from "../StaffAvatar";
 import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard, openProfileSection } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
+import { useIsPhone, PtBackTop, PtChip, PtIcon } from "@/components/talent-phone/kit";
+import { PtSheet } from "@/components/talent-phone/PtSheets";
+import { useSignOut } from "../StaffShell";
+import type { StaffSensitiveStatus } from "@/lib/staff/types";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { getOwnProfilePhotoState, sendLiveStaffDocument, type OwnPhotoState } from "@/lib/staff/document-transport";
 import { compressPhoto, settleOwnPhoto, setRecentOwnPhoto, useOwnPhoto } from "@/lib/staff/own-photo";
@@ -228,6 +232,7 @@ export function ProfileBody() {
   const assignment = useCurrentAssignment();
   // Live mode never borrows from the Applicant store (it is preview data there): only what the server returned is shown.
   const live = staffMode() === "live";
+  const phone = useIsPhone();
   const profile = staffProfile ? (live ? staffProfile : { ...staffProfile, preferredName: staffProfile.preferredName !== null ? staffProfile.preferredName : talent.preferredName || null, phone: staffProfile.phone !== null ? staffProfile.phone : talent.phone || null }) : staffProfile;
   if (status === "loading") return <ProfileSkeleton />;
   if (status === "error" || !profile)
@@ -251,6 +256,8 @@ export function ProfileBody() {
     return { total: items.length, done: items.filter((i) => i.done).length, left: items.filter((i) => !i.done) };
   })() : null;
   const [statusText, statusTone] = STATUS_LABEL[profile.accountStatus];
+  // Phones: the artifact page (PT_SProfile); every desktop section is a row that opens it in a sheet.
+  if (phone) return <PtStaffProfile profile={profile} fullName={fullName} role={a ? [a.role, a.client.name].filter(Boolean).join(" · ") : profile.roleLabel} todo={todo} sensitive={sensitive.data ?? null} personal={personal} sensitiveLoad={sensitive} />;
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2">
@@ -479,5 +486,126 @@ function AssignmentFields({ a }: { a: StaffAssignment }) {
         rowOf("Start date", `${dayMonth(a.startDate)} ${a.startDate.slice(0, 4)}`, "managed"),
       ]}
     />
+  );
+}
+
+
+/* ---------- Phone (artifact PT_SProfile) ---------- */
+
+type PtSection = "contact" | "personal" | "assignment" | "employment" | "education" | "kin" | "nin" | "bank" | "access" | "account";
+const PT_TITLE: Record<PtSection, string> = {
+  contact: "Personal & contact",
+  personal: "Personal details",
+  assignment: "Employment & assignment",
+  employment: "Work history",
+  education: "Education",
+  kin: "Next of kin",
+  nin: "Identity (NIN)",
+  bank: "Bank details",
+  access: "Physical challenge",
+  account: "Account",
+};
+const TODO_TARGET: Record<string, PtSection> = { identity: "nin", banking: "bank", personal: "personal", accessibility: "access" };
+
+function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, sensitiveLoad }: {
+  profile: StaffProfile;
+  fullName: string;
+  role: string;
+  todo: { total: number; done: number; left: { id: string; title: string; sub: string }[] } | null;
+  sensitive: StaffSensitiveStatus | null;
+  personal: ReturnType<typeof usePersonalDetails>;
+  sensitiveLoad: ReturnType<typeof useSensitiveStatus>;
+}) {
+  const [open, setOpen] = useState<PtSection | null>(null);
+  const signOut = useSignOut();
+  const added = (st?: string) => (st && st !== "empty" ? <PtChip tone="ok">Added</PtChip> : <PtChip tone="wn">Add</PtChip>);
+  const rows: { id: PtSection; sub: string; chip?: ReactNode }[] = [
+    { id: "contact", sub: [profile.preferredName, profile.phone ? formatPhone(profile.phone) : null].filter(Boolean).join(" · ") || "Preferred name and phone" },
+    { id: "personal", sub: "Birthday, address, state of origin", chip: todo && todo.left.some((t) => t.id === "personal") ? <PtChip tone="wn">Add</PtChip> : undefined },
+    { id: "assignment", sub: role || "Your role and outlet" },
+    { id: "employment", sub: "Current and previous jobs" },
+    { id: "education", sub: "Schools and qualifications" },
+    { id: "kin", sub: sensitive?.nextOfKin.maskedName ?? "Who we call in an emergency", chip: added(sensitive?.nextOfKin.state) },
+    { id: "nin", sub: sensitive?.nin.masked ?? "Encrypted · only Beeliv HR sees it", chip: added(sensitive?.nin.state) },
+    { id: "bank", sub: sensitive?.bank.maskedAccount ?? "So you get paid on time", chip: added(sensitive?.bank.state) },
+    { id: "access", sub: "Private · only Beeliv HR", chip: added(sensitive?.accessibility.state) },
+  ];
+
+  return (
+    <div className="pt">
+      <PtBackTop title="Profile" href="/staff/more" />
+      <div className="pt-body" style={{ gap: 14 }}>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <PhotoControl name={fullName} avatarUrl={profile.avatarUrl} />
+          <h1 className="mt-2 font-(family-name:--font-phone-serif)! text-[25px] leading-tight font-semibold">{fullName}</h1>
+          {role ? <span className="text-[14px] text-[#625a64]">{role}</span> : null}
+          <span className="mt-1.5"><PtChip tone="in">{profile.staffId}</PtChip></span>
+        </div>
+
+        {todo && todo.left.length ? (
+          <section className="flex flex-col gap-1.5">
+            <h2 className="pt-h2">To finish <span className="text-[13px] font-semibold text-[#8a8494]">{todo.done} of {todo.total} done</span></h2>
+            <div className="pt-card overflow-hidden">
+              {todo.left.map((t) => (
+                <button key={t.id} type="button" className="pt-row w-full text-left" onClick={() => setOpen(TODO_TARGET[t.id] ?? "personal")}>
+                  <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#f5ecd8] text-[#7a5d1e]">{PtIcon.pen(19)}</span>
+                  <span className="min-w-0 flex-1"><span className="pt-nm">{t.title}</span><span className="pt-sub">{t.sub}</span></span>
+                  <span className="pt-gbtn h-9! px-3.5! text-[13.5px]!">Add</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <div className="pt-card">
+          <div className="pt-kv"><span>Phone</span><b>{profile.phone ? formatPhone(profile.phone) : "Not added"}</b></div>
+          <div className="pt-kv"><span>Email</span><b className="min-w-0 truncate">{profile.email}</b></div>
+          <div className="pt-kv"><span>Emergency contact</span><b>{sensitive?.nextOfKin.maskedName ?? "Not added"}</b></div>
+        </div>
+
+        <section className="flex flex-col gap-1.5">
+          <h2 className="pt-h2">Your details</h2>
+          <div className="pt-card overflow-hidden">
+            {rows.map((r) => (
+              <button key={r.id} type="button" className="pt-row w-full text-left" onClick={() => setOpen(r.id)}>
+                <span className="min-w-0 flex-1"><span className="pt-nm">{PT_TITLE[r.id]}</span><span className="pt-sub truncate">{r.sub}</span></span>
+                {r.chip ?? <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="pt-card overflow-hidden">
+          <Link href="/staff/documents" className="pt-row">
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#e6e0f6] text-[#4f3aa8]">{PtIcon.doc(20)}</span>
+            <span className="min-w-0 flex-1"><span className="pt-nm">Agreements &amp; consents</span><span className="pt-sub">Review them in Documents</span></span>
+            <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
+          </Link>
+          <Link href="/staff/settings" className="pt-row">
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#efecf1] text-[#4a434c]">{PtIcon.user(20)}</span>
+            <span className="min-w-0 flex-1"><span className="pt-nm">Settings</span><span className="pt-sub">Alerts, appearance, password</span></span>
+            <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
+          </Link>
+          <button type="button" className="pt-row w-full text-left" onClick={() => void signOut()}>
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#ffe1e5] text-[#8a0f1e]">{PtIcon.arrow(20)}</span>
+            <span className="min-w-0 flex-1"><span className="pt-nm text-[#b4232f]!">Sign out</span></span>
+          </button>
+        </div>
+      </div>
+
+      <PtSheet title={open ? PT_TITLE[open] : ""} open={!!open} onClose={() => setOpen(null)}>
+        <div className="pt-staff-sheet">
+          {open === "contact" ? <PersonalCard profile={profile} fullName={fullName} /> : null}
+          {open === "personal" ? <PersonalDetailsCard load={personal} /> : null}
+          {open === "assignment" ? <AssignmentCard /> : null}
+          {open === "employment" ? <EmploymentCard /> : null}
+          {open === "education" ? <EducationCard load={personal} /> : null}
+          {open === "kin" ? <NextOfKinCard load={sensitiveLoad} /> : null}
+          {open === "nin" ? <NinCard load={sensitiveLoad} /> : null}
+          {open === "bank" ? <BankCard load={sensitiveLoad} /> : null}
+          {open === "access" ? <AccessibilityCard load={sensitiveLoad} /> : null}
+        </div>
+      </PtSheet>
+    </div>
   );
 }

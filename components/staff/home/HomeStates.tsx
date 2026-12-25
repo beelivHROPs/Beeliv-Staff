@@ -7,6 +7,7 @@ import { ErrorPanel } from "../ErrorPanel";
 import type { AccountStatus } from "@/lib/staff/types";
 import { ShieldAlert } from "../icons";
 import { Sk } from "../kit";
+import { PtBell, useIsPhone } from "@/components/talent-phone/kit";
 
 /** Matches the Home layout: greeting, the one hero, then the hours card beside a quiet column. */
 export function HomeSkeleton() {
@@ -27,6 +28,14 @@ export function HomeSkeleton() {
 }
 
 export function HomeError({ retry }: { retry: () => void }) {
+  const phone = useIsPhone();
+  if (phone)
+    return (
+      <div className="pt">
+        <div className="pt-top"><span className="size-10" aria-hidden="true" /><div className="pt-tt">Home</div><PtBell /></div>
+        <div className="pt-body"><ErrorPanel title="We couldn't load your Home" retry={retry} /></div>
+      </div>
+    );
   return (
     <div className="mx-auto max-w-[860px] pt-4 min-[768px]:pt-10">
       <h1 className="sr-only">Home</h1>
@@ -91,4 +100,13 @@ export function HomeGate({ status }: { status: AccountStatus }) {
       secondary={{ label: "Go to applicant area", href: "/applicant" }}
     />
   );
+}
+
+/** Copy for every gate, including "no staff access" (null), for the phone gate below. */
+export function gateCopy(status: AccountStatus | null) {
+  if (status === null)
+    return { chip: "Not active yet", title: "Staff access isn't on your account yet", lead: "Your applicant account and history are unchanged.", next: "Staff Hub opens once Beeliv confirms your placement. We'll notify you when it's ready.", primary: { label: "Go to applicant area", href: "/applicant" }, secondary: { label: "Contact Beeliv", href: "/staff/help" } };
+  const g = GATE[status];
+  if (!g) return null;
+  return { chip: g.chip, title: g.title, lead: g.lead, next: g.next, primary: { label: "Contact Beeliv", href: "/staff/help" }, secondary: { label: "Go to applicant area", href: "/applicant" } };
 }

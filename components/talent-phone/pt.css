@@ -350,3 +350,9 @@ div.pt-drow { cursor: default; }
   html:not([data-staff-theme="dark"]) .applicant-shell.staff-theme { --ap-bg: #ffffff; background: #ffffff; }
   html:not([data-staff-theme="dark"]).staff-app body { background: #ffffff; }
 }
+
+/* Focused flows hide the bottom bar (useHidePtNav). */
+html[data-pt-no-nav] .pt-nav { display: none !important; }
+@media (max-width: 767px) {
+  html[data-pt-no-nav] .pt .pt-body { padding-bottom: 110px; }
+}

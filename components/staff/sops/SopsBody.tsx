@@ -18,7 +18,8 @@ import { BoldTile, type GlyphName } from "@/components/shared/icons";
 import { BookOpen } from "../icons";
 import { PageError, SK } from "../leave/states";
 import { ProgressRing, SectionTitle, SopRow, categoryIcon, tintFor } from "./SopParts";
-import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PhoneOr, PtStaffSopsSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PtSops } from "./PtSops";
 
 const TRAIN_ICON = { course: BookOpen, video: Video, document: FileText, practical: BookOpen } as const;
 const TRAIN_LABEL = { course: "Course", video: "Video", document: "Document", practical: "Practical" } as const;
@@ -237,6 +238,8 @@ export function SopsBody() {
       </div>
     );
   }
+  // Phones: the artifact page (PT_Sops); desktop keeps the layout below.
+  if (phone) return <PtSops items={items} training={training.data ?? []} />;
 
   const name = profile.data ? displayName(profile.data) : "there";
   const trainingList = training.data ?? [];
@@ -364,5 +367,5 @@ export function SopsBody() {
 
 /** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
 export function SopsSkeleton() {
-  return <PhoneOr phone={<PtStaffListSk title="SOPs & training" />}><SopsSkeletonDesk /></PhoneOr>;
+  return <PhoneOr phone={<PtStaffSopsSk />}><SopsSkeletonDesk /></PhoneOr>;
 }

@@ -15,5 +15,5 @@ function RecordsSkeletonDesk() {
 
 /** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
 export function RecordsSkeleton() {
-  return <PhoneOr phone={<PtStaffListSk title="Records" />}><RecordsSkeletonDesk /></PhoneOr>;
+  return <PhoneOr phone={<PtStaffListSk title="Warnings &amp; records" rows={2} />}><RecordsSkeletonDesk /></PhoneOr>;
 }

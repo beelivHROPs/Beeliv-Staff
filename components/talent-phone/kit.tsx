@@ -7,7 +7,7 @@
  */
 import "./pt.css";
 import Link from "next/link";
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useApplicantPhoto } from "@/lib/applicant/own-photo";
 
 const QUERY = "(max-width: 767px)";
@@ -112,6 +112,21 @@ export function PtSectionHead({ title, href, link }: { title: string; href?: str
 }
 
 /** Floating bottom bar (sheet ".nav.fnav"): Home, Applied, raised Search, Alerts, More. */
+/**
+ * Focused flows (a form being filled in, its sent screen) hide the bottom bar while they are open (lead 2026-12-25:
+ * "remove the bottom nav from leave request page and similar ones"). Call it in the flow; it restores the bar on leave.
+ */
+export function useHidePtNav(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const el = document.documentElement;
+    el.dataset.ptNoNav = "";
+    return () => {
+      delete el.dataset.ptNoNav;
+    };
+  }, [on]);
+}
+
 export function PtNav({ items }: { items: { key: string; label: string; icon: ReactNode; href?: string; onClick?: () => void; active: boolean; center?: boolean; count?: number; ariaLabel?: string }[] }) {
   return (
     <nav className="pt-nav min-[768px]:hidden" aria-label="Navigation">

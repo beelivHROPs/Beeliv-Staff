@@ -9,6 +9,8 @@ import { ErrorPanel } from "../ErrorPanel";
 import { ActionPill, Dot, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, StateCard } from "../kit";
 import { fullDate } from "../schedule/parts";
 import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PtBackTop, useIsPhone } from "@/components/talent-phone/kit";
+import { PtAssignment } from "./PtAssignment";
 
 /**
  * My Assignment (brief section 6). Assignment is NOT permanent profile data:
@@ -38,6 +40,13 @@ const initials = (name: string) =>
 export function AssignmentBody() {
   const current = useCurrentAssignment();
   const history = useAssignmentHistory();
+  const phone = useIsPhone();
+
+  if (phone) {
+    if (current.status === "loading") return <PtStaffListSk title="My assignment" />;
+    if (current.status === "error") return <div className="pt"><PtBackTop title="My assignment" href="/staff/more" /><div className="pt-body"><ErrorPanel title="We couldn't load your assignment" retry={current.retry} /></div></div>;
+    return <PtAssignment a={current.status === "ready" ? current.data ?? null : null} history={history.status === "ready" ? history.data ?? [] : []} />;
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2">

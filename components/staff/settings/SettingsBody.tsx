@@ -14,6 +14,8 @@ import { AlwaysSent } from "@/components/shared/AlwaysSent";
 import { isRequired } from "@/lib/notifications/catalog";
 import { STAFF_KIND } from "@/lib/notifications/adapters";
 import type { NotificationEvent } from "@/lib/staff/types";
+import Link from "next/link";
+import { PtBackTop, PtIcon, useIsPhone } from "@/components/talent-phone/kit";
 
 /**
  * Staff Settings. One Talent app, one login: the sign-in email/password
@@ -104,6 +106,77 @@ export function SettingsBody() {
     },
     confirmAction,
   );
+  const phone = useIsPhone();
+
+  if (phone) {
+    const sw = (name: string, sub: string, on: boolean, onClick: () => void) => (
+      <div className="pt-row" key={name}>
+        <span className="min-w-0 flex-1">
+          <span className="pt-nm" style={{ whiteSpace: "normal" }}>{name}</span>
+          <span className="pt-sub" style={{ whiteSpace: "normal" }}>{sub}</span>
+        </span>
+        <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={onClick} className="pt-switch" />
+      </div>
+    );
+    const always = (name: string, sub: string) => (
+      <div className="pt-row" key={name}>
+        <span className="min-w-0 flex-1">
+          <span className="pt-nm" style={{ whiteSpace: "normal" }}>{name}</span>
+          <span className="pt-sub" style={{ whiteSpace: "normal" }}>{sub}</span>
+        </span>
+        <span className="flex-none text-[13px] font-bold text-[#8a8494]">Always on</span>
+      </div>
+    );
+    const LOCK = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" /><path d="M9 11V8a3 3 0 0 1 6 0v3" /></svg>;
+    const DOOR = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15" /><path d="M4 20h16" /><circle cx="14" cy="12" r=".8" /></svg>;
+    return (
+      <div className="pt">
+        <PtBackTop title="Settings" href="/staff/more" />
+        <div className="pt-body" style={{ gap: 14 }}>
+          <section className="flex flex-col gap-2">
+            <h2 className="pt-h2">Notifications</h2>
+            <div className="pt-card overflow-hidden">
+              {PREFS.map((x) => (isRequired(STAFF_KIND[x.key]) ? always(x.title, x.detail) : sw(x.title, x.detail, prefs[x.key] !== false, () => setPref(x.key, prefs[x.key] === false))))}
+              {always("Security and agreements", "Account security alerts and agreements to accept")}
+            </div>
+            <p className="px-1 text-[13px] leading-relaxed text-[#8a8494]">Your choices are kept on this device for now.</p>
+          </section>
+          <section className="flex flex-col gap-2">
+            <h2 className="pt-h2">Display</h2>
+            <div className="pt-card overflow-hidden">{sw("Dark mode", "Easier on the eyes at night. Saved on this device.", dark, () => setStaffDark(!dark))}</div>
+          </section>
+          <section className="flex flex-col gap-2">
+            <h2 className="pt-h2">Account</h2>
+            <div className="pt-card overflow-hidden">
+              <div className="pt-row">
+                <span className="pt-ic">{PtIcon.user(20)}</span>
+                <span className="min-w-0 flex-1"><span className="pt-nm">Sign-in email</span><span className="pt-sub truncate">{profile?.email ?? "Shared with your Beeliv account"}</span></span>
+              </div>
+              {live ? null : (
+                <button type="button" className="pt-row w-full text-left" onClick={() => preview("Password reset")}>
+                  <span className="pt-ic">{LOCK}</span>
+                  <span className="min-w-0 flex-1"><span className="pt-nm">Change password</span><span className="pt-sub">One password for everything Beeliv</span></span>
+                  <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
+                </button>
+              )}
+              {live ? (
+                <Link href={authPaths("staff").forgotPath} className="pt-row">
+                  <span className="pt-ic">{LOCK}</span>
+                  <span className="min-w-0 flex-1"><span className="pt-nm">Change password</span><span className="pt-sub">We email you a reset link</span></span>
+                  <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
+                </Link>
+              ) : null}
+              <button type="button" className="pt-row w-full text-left" onClick={() => void signOut()}>
+                <span className="pt-ic ro">{DOOR}</span>
+                <span className="min-w-0 flex-1"><span className="pt-nm text-[#b4232f]!">Sign out</span></span>
+              </button>
+            </div>
+            {live ? <p className="px-1 text-[13px] leading-relaxed text-[#8a8494]">To change your sign-in email, contact Beeliv HR.</p> : null}
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full pt-1 pb-2">

@@ -84,7 +84,7 @@ export function FormPrompt() {
         <Dialog.Backdrop className="fixed inset-0 z-[70] bg-[rgba(17,17,27,.42)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         {/* Prototype style (lead 2026-12-13: "a pop up or something better"): a bottom sheet on phones, a card in the middle on wider screens. */}
         <Dialog.Popup
-          className={`applicant-shell staff-theme ${newsreader.variable} fixed z-[71] bg-(--ap-surface,#fff) text-(--ap-ink) outline-none transition-[opacity,transform] duration-250 motion-reduce:transition-none max-[767px]:inset-x-0 max-[767px]:bottom-0 max-[767px]:rounded-t-[28px] max-[767px]:px-5 max-[767px]:pt-2.5 max-[767px]:pb-[calc(18px+env(safe-area-inset-bottom))] max-[767px]:shadow-[0_-20px_50px_rgba(20,10,40,.28)] max-[767px]:data-ending-style:translate-y-full max-[767px]:data-starting-style:translate-y-full min-[768px]:top-1/2 min-[768px]:left-1/2 min-[768px]:w-[420px] min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2 min-[768px]:rounded-[24px] min-[768px]:p-7 min-[768px]:shadow-[0_30px_70px_rgba(20,10,40,.35)] min-[768px]:data-ending-style:opacity-0 min-[768px]:data-starting-style:opacity-0`}
+          className={`applicant-shell staff-theme ${newsreader.variable} fixed z-[71] max-[767px]:font-(family-name:--font-phone-sans)! max-[767px]:[&_*]:font-(family-name:--font-phone-sans) bg-(--ap-surface,#fff) text-(--ap-ink) outline-none transition-[opacity,transform] duration-250 motion-reduce:transition-none max-[767px]:inset-x-0 max-[767px]:bottom-0 max-[767px]:rounded-t-[28px] max-[767px]:px-5 max-[767px]:pt-2.5 max-[767px]:pb-[calc(18px+env(safe-area-inset-bottom))] max-[767px]:shadow-[0_-20px_50px_rgba(20,10,40,.28)] max-[767px]:data-ending-style:translate-y-full max-[767px]:data-starting-style:translate-y-full min-[768px]:top-1/2 min-[768px]:left-1/2 min-[768px]:w-[420px] min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2 min-[768px]:rounded-[24px] min-[768px]:p-7 min-[768px]:shadow-[0_30px_70px_rgba(20,10,40,.35)] min-[768px]:data-ending-style:opacity-0 min-[768px]:data-starting-style:opacity-0`}
         >
           <span aria-hidden="true" className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-(--ap-line) min-[768px]:hidden" />
           <div className="flex items-start gap-3.5">
@@ -93,7 +93,7 @@ export function FormPrompt() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="m-0 text-[11.5px] font-extrabold tracking-[.08em] text-(--ap-violet) uppercase">{many ? `${waiting.length} forms to complete` : "Form to complete"}</p>
-              <Dialog.Title className="ap-serif m-0 mt-1 text-[24px] leading-[1.15] font-semibold text-(--ap-ink)">{first.title}</Dialog.Title>
+              <Dialog.Title className="ap-serif max-[767px]:font-(family-name:--font-phone-serif)! m-0 mt-1 text-[24px] leading-[1.15] font-semibold text-(--ap-ink)">{first.title}</Dialog.Title>
             </div>
           </div>
           <Dialog.Description className="m-0 mt-4 flex flex-wrap gap-2">

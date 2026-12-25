@@ -16,7 +16,7 @@ import { BookOpen } from "../icons";
 import { runClock } from "./HomeHero";
 import { useRange } from "./HomeMobile";
 import { useStaffFormQueue } from "../forms/FormPrompt";
-import { PtAvatar, PtBell, useGreeting } from "@/components/talent-phone/kit";
+import { PtAvatar, PtBell, PtIcon, useGreeting } from "@/components/talent-phone/kit";
 
 type IconT = typeof FileText;
 
@@ -43,12 +43,11 @@ function placeOnly(client: string, outlet: string): string {
 }
 
 const EYEBROW = "text-[11.5px] font-extrabold tracking-[.08em] uppercase";
-const CARD = "rounded-[20px] bg-(--ap-surface,#fff) shadow-[0_1px_2px_rgba(28,18,40,.05),0_12px_26px_-14px_rgba(28,18,40,.20)]";
 
 /* ---------- Today (lead 2026-12-24, option C: staff violet card, curved rings, serif time, shift facts) ---------- */
 
 function WhitePill({ children, onClick, href }: { children: React.ReactNode; onClick?: () => void; href?: string }) {
-  const cls = "flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15.5px] font-bold text-[#4f3aa8] transition-transform active:scale-[.98]";
+  const cls = "flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15.5px] font-bold text-[#4f3aa8]! transition-transform active:scale-[.98]";
   return href ? (
     <Link href={href} className={cls}>
       {children}
@@ -174,45 +173,69 @@ export function PhoneToday({ home }: { home: StaffHome }) {
   );
 }
 
-/* ---------- Needs you (option C: heading with a red count, small cards that swipe sideways) ---------- */
+/* ---------- Needs you (lead 2026-12-25: option B checklist, in the SOP-card peach) ---------- */
 
 const shortDate = (iso: string) => parseDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
+/**
+ * "Needs you" (design sheet PT_SHome): ONE card with a gold edge. The most urgent item is drawn as the sheet draws it
+ * (sand tile, small "NEEDS YOU" label, title, due line, outlined action); anything else that needs the person sits
+ * under it as quiet rows in the same card, so nothing is hidden and there is no second card style.
+ */
 function PhoneNeedsYou({ home }: { home: StaffHome }) {
   const lib = useSopLibrary();
   const unread = (lib.data ?? []).filter((s) => sopStatus(s) === "new");
   const forms = useStaffFormQueue().waiting;
   const today = todayISO();
-  const items: { key: string; title: string; href: string; top: string; late: boolean }[] = [
-    ...home.requiredActions.map((a) => ({
-      key: a.id ?? `${a.kind}-${a.title}`,
-      title: a.title,
-      href: a.href,
-      top: a.dueDate ? `Due ${shortDate(a.dueDate)}` : a.actionLabel,
-      late: !!a.dueDate && a.dueDate <= today,
+  type Item = { key: string; title: string; href: string; line: string; late: boolean; action: string; icon: React.ReactNode };
+  const iconFor = (kind: string) => (kind === "document" ? PtIcon.upload(20) : kind === "sop" ? PtIcon.doc(20) : PtIcon.pen(20));
+  const items: Item[] = [
+    ...home.requiredActions.map((x) => ({
+      key: x.id ?? `${x.kind}-${x.title}`,
+      title: x.title,
+      href: x.href,
+      line: x.dueDate ? (x.dueDate < today ? `Was due ${shortDate(x.dueDate)}` : `Due before ${shortDate(x.dueDate)}`) : "Beeliv needs this from you",
+      late: !!x.dueDate && x.dueDate <= today,
+      action: x.actionLabel,
+      icon: iconFor(x.kind),
     })),
-    ...forms.map((f) => ({ key: `form-${f.id}`, title: f.title, href: `/staff/forms/${f.id}`, top: "Form to complete", late: false })),
-    ...(unread.length && !home.requiredActions.some((a) => a.kind === "sop")
-      ? [{ key: "sops", title: unread.length === 1 ? unread[0].title : `${unread.length} new SOPs to read`, href: "/staff/sops-training", top: "New to read", late: false }]
+    ...forms.map((f) => ({ key: `form-${f.id}`, title: f.title, href: `/staff/forms/${f.id}`, line: "Form to complete", late: false, action: "Start", icon: PtIcon.pen(20) })),
+    ...(unread.length && !home.requiredActions.some((x) => x.kind === "sop")
+      ? [{ key: "sops", title: unread.length === 1 ? unread[0].title : `${unread.length} new SOPs to read`, href: "/staff/sops-training", line: "New to read", late: false, action: "Read", icon: PtIcon.doc(20) }]
       : []),
   ];
+  const [all, setAll] = useState(false);
   if (items.length === 0) return null;
+  // Late first, then the rest in their order. Three rows show; the rest open with "See all".
+  const sorted = [...items.filter((i) => i.late), ...items.filter((i) => !i.late)];
+  const late = sorted.filter((i) => i.late).length;
+  const shown = all ? sorted : sorted.slice(0, 3);
   return (
-    <section aria-labelledby="ph-needs" className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <h2 id="ph-needs" className="pt-h2">Needs you</h2>
-        <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#c8102e] px-1.5 text-[12px] font-extrabold text-white tabular-nums">{items.length}</span>
+    <section aria-label={`Needs you, ${items.length}`} className="flex flex-col gap-2.5 rounded-[26px] bg-[#fde7dc] p-4 shadow-[0_1px_2px_rgba(28,18,40,.05),0_14px_28px_-18px_rgba(138,59,18,.30)]">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="pt-serif m-0 text-[20px] font-semibold">Needs you</h2>
+        <span className="text-[13px] text-[#625a64]">
+          <b className="text-[#8a3b12]">{sorted.length} {sorted.length === 1 ? "thing" : "things"}</b>
+          {late ? <span className="text-[#b4233c]"> · {late} late</span> : null}
+        </span>
       </div>
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-0.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {items.map((it) => (
-          <li key={it.key} className={`shrink-0 snap-start ${items.length === 1 ? "w-full" : "w-[66%]"}`}>
-            <Link href={it.href} className={`${CARD} flex h-full flex-col gap-1 p-3.5 text-(--ap-ink)`}>
-              <span className={`text-[12px] font-extrabold ${it.late ? "text-[#c8102e]" : "text-[#7a5d1e]"}`}>{it.top}</span>
-              <b className="line-clamp-2 text-[15px] leading-[1.3]">{it.title}</b>
-            </Link>
-          </li>
+      <div className="pt-card overflow-hidden">
+        {shown.map((it, i) => (
+          <Link key={it.key} href={it.href} className={`flex items-center gap-3 px-4 py-3 text-(--pt-ink) ${i ? "border-t border-(--pt-line)" : ""}`}>
+            <span className={`flex size-10 flex-none items-center justify-center rounded-[13px] text-[15px] font-extrabold ${it.late ? "bg-[#ffe1e5] text-[#b4233c]" : "bg-[#fdf1ea] text-[#8a3b12]"}`}>{it.late ? "!" : it.icon}</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[15px] leading-snug">{it.title}</b>
+              <span className={`block truncate text-[13px] ${it.late ? "font-semibold text-[#b4233c]" : "text-(--pt-muted)"}`}>{it.line}</span>
+            </span>
+            <span className="pt-gbtn flex-none" style={{ height: 36, padding: "0 14px", fontSize: 13.5 }}>{it.action}</span>
+          </Link>
         ))}
-      </ul>
+      </div>
+      {sorted.length > 3 ? (
+        <button type="button" onClick={() => setAll((v) => !v)} className="border-0 bg-transparent py-1 text-center text-[14px] font-bold text-[#8a3b12]">
+          {all ? "Show less" : `See all ${items.length}`}
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -349,7 +372,7 @@ function PhoneTiles({ home }: { home: StaffHome }) {
 export function PtStaffHome({ home }: { home: StaffHome }) {
   const greet = useGreeting();
   const p = home.profile;
-  const name = `${p.preferredName || p.firstName} ${p.lastName}`.trim();
+  const name = (p.preferredName || p.firstName).trim();
   return (
     <div className="pt">
       <h1 className="sr-only">Home</h1>

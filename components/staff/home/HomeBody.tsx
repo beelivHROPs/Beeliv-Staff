@@ -6,6 +6,8 @@ import type { StaffHome } from "@/lib/staff/types";
 import { runClock } from "./HomeHero";
 import { HomeMobile } from "./HomeMobile";
 import { PhoneHome, PtStaffHome } from "./PhoneHome";
+import { PtOnboardingHome } from "./PtOnboardingHome";
+import { PtStaffHomeSk, PtStaffOnboardingSk } from "@/components/talent-phone/PtStaffSkeletons";
 import { useIsPhone } from "@/components/talent-phone/kit";
 import { HomeDesktop, HomeDesktopSkeleton } from "./HomeDesktop";
 import { HomeError, HomeGate, HomeSkeleton } from "./HomeStates";
@@ -40,6 +42,7 @@ export function HomeBody() {
   useScanLink(home);
   // The shell already loaded the profile, so new staff see a skeleton that matches their own screen.
   const onboarding = useStaffProfile().data?.accountStatus === "onboarding";
+  if (status === "loading" && phone) return onboarding ? <PtStaffOnboardingSk /> : <PtStaffHomeSk />;
   if (status === "loading")
     return onboarding ? (
       <OnboardingSkeleton />
@@ -55,7 +58,7 @@ export function HomeBody() {
 
   const s = home.profile.accountStatus;
   if (s !== "active" && s !== "onboarding") return <HomeGate status={s} />;
-  if (s === "onboarding") return <OnboardingJourney home={home} />;
+  if (s === "onboarding") return phone ? <PtOnboardingHome home={home} /> : <OnboardingJourney home={home} />;
   // Stage 3 phones: the approved phone screen (PT_SHome) in the pt frame. Tablets and desktop unchanged.
   if (phone) return <PtStaffHome home={home} />;
 

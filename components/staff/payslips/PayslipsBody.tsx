@@ -7,6 +7,9 @@ import { usePayslips } from "@/lib/staff/hooks";
 import type { StaffPayslip } from "@/lib/staff/types";
 import { ErrorPanel } from "../ErrorPanel";
 import { Dot, LIFT, PANEL, StateCard } from "../kit";
+import { PtBackTop, useIsPhone } from "@/components/talent-phone/kit";
+import { PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PtPayslips } from "./PtPayslips";
 
 export const naira = (n: number) => `₦${n.toLocaleString("en-NG", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export function PayslipStatus({ p }: { p: StaffPayslip }) {
@@ -17,6 +20,12 @@ export function PayslipStatus({ p }: { p: StaffPayslip }) {
 export function PayslipsBody() {
   const { data, status, retry } = usePayslips();
   const list = data ?? [];
+  const phone = useIsPhone();
+  if (phone) {
+    if (status === "loading") return <PtStaffListSk title="Payslips" rows={3} />;
+    if (status === "error") return <div className="pt"><PtBackTop title="Payslips" href="/staff/more" /><div className="pt-body"><ErrorPanel title="We couldn't load your payslips" retry={retry} /></div></div>;
+    return <PtPayslips list={list} />;
+  }
   return (
     <div className="mx-auto w-full max-w-[980px] pt-1 pb-2">
       <h1 className="text-[28px] leading-tight font-bold text-(--ap-ink) min-[768px]:text-[32px]">Payslips</h1>

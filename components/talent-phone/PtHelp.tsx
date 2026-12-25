@@ -28,7 +28,7 @@ function Tile({ children }: { children: ReactNode }) {
   return <span className="pt-ic">{children}</span>;
 }
 
-export function PtHelp() {
+export function PtHelp({ faqs = FAQS, home = "/applicant/more", team = "Beeliv recruitment team", tint = "#f6eefa" }: { faqs?: Faq[]; home?: string; team?: string; tint?: string } = {}) {
   const router = useRouter();
   const chat = useSupportChat();
   const open = (chat.items ?? []).filter((c) => c.status !== "closed").length;
@@ -37,15 +37,15 @@ export function PtHelp() {
   return (
     <div className="pt">
       <div className="pt-top">
-        <button type="button" className="pt-rb" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/applicant/more"))}>{PtIcon.back(18)}</button>
+        <button type="button" className="pt-rb" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push(home))}>{PtIcon.back(18)}</button>
         <div className="min-w-0 flex-1 truncate text-center text-[17px] font-bold">Help &amp; support</div>
         <PtBell />
       </div>
       <div className="pt-body" style={{ gap: 14 }}>
-        <div className="flex items-center gap-3 rounded-[22px] bg-[#f6eefa] p-4">
+        <div className="flex items-center gap-3 rounded-[22px] p-4" style={{ background: tint }}>
           <PtAvatar size={52} />
           <span className="min-w-0 flex-1">
-            <span className="block text-[11.5px] font-bold tracking-[.08em] text-[#9a7b3a] uppercase">Beeliv recruitment team</span>
+            <span className="block text-[11.5px] font-bold tracking-[.08em] text-[#9a7b3a] uppercase">{team}</span>
             <b className="mt-0.5 block text-[16px]">Message us here</b>
             <span className="block text-[13px] text-(--pt-muted)">Our reply comes back in the same chat.</span>
           </span>
@@ -60,7 +60,7 @@ export function PtHelp() {
         <section className="flex flex-col gap-1.5">
           <h2 className="m-0 text-[16px] font-bold">Quick answers</h2>
           <div className="pt-card overflow-hidden">
-            {FAQS.map((f) => (
+            {faqs.map((f) => (
               <button key={f.q} type="button" onClick={() => setFaq(f)} className="pt-row w-full border-x-0 border-b-0 bg-transparent text-left">
                 <Tile>{Q}</Tile>
                 <span className="pt-nm min-w-0 flex-1" style={{ whiteSpace: "normal" }}>{f.q}</span>

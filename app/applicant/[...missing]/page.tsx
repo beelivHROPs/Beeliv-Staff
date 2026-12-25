@@ -1,10 +1,10 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 /**
- * Any address inside /applicant that is not a real page (an old or mistyped link) goes back to the app's home instead of
- * showing the public website's 404 (lead 2026-12-25: "i dont want the 404 page showing in apps randomly").
- * Real pages always win over this catch-all; a record that no longer exists is handled on its own page.
+ * An address inside /applicant that is not a real page shows this app's own "page not found" screen (its not-found.tsx),
+ * not the public website's 404 (lead 2026-12-25: "404 should only appear when someone searches for a page that doesn't
+ * exist"). Real pages always win over this catch-all; links inside the app must never point here.
  */
 export default function MissingPage() {
-  redirect("/applicant");
+  notFound();
 }

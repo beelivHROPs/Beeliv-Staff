@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotFoundFlag } from "@/components/shared/not-found-flag";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import Image from "next/image";
 import Link from "next/link";
@@ -85,7 +86,8 @@ export function AppShell({ children,liveVacancies=false }: { children: React.Rea
   const unread = live ? liveBell.unread : unreadNotificationsCount(store.notifications);
   const moreActive = MORE_ROUTES.some((href) => isNavActive(pathname, href));
   const phone = useIsPhone();
-  const ptPage = phone === true && PT_PHONE_PAGE.test(pathname);
+  const notFound = useNotFoundFlag(); // the in-app 404 uses the phone frame too
+  const ptPage = phone === true && (PT_PHONE_PAGE.test(pathname) || notFound);
   // Re-apply saved Larger text / Reduce motion on every page load, not just on Settings.
   useEffect(() => applyDisplaySettings(), []);
   // Entry preloader: the auth forms tag the redirect with from=signup|login
