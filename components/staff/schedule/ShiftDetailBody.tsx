@@ -9,6 +9,8 @@ import { ErrorPanel } from "../ErrorPanel";
 import { LogIn } from "../icons";
 import { ActionPill, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, StateCard } from "../kit";
 import { BackCrumb, ShiftTimeline, fullDateLong } from "./parts";
+import { PtShiftDetail } from "./PtShiftDetail";
+import { useIsPhone } from "@/components/talent-phone/kit";
 
 const WORD: Record<Shift["status"], { word: string; dot: string }> = {
   scheduled: { word: "Scheduled", dot: "bg-[#c4b8ff]" },
@@ -19,6 +21,12 @@ const WORD: Record<Shift["status"], { word: string; dot: string }> = {
 
 /** Shift detail (brief section 7): date, time, outlet, location, role, instructions, plus the shift's events. */
 export function ShiftDetailBody({ shiftId }: { shiftId: string }) {
+  const phone = useIsPhone();
+  if (phone === true) return <PtShiftDetail shiftId={shiftId} />;
+  return <ShiftDetailDesktop shiftId={shiftId} />;
+}
+
+function ShiftDetailDesktop({ shiftId }: { shiftId: string }) {
   const today = todayISO();
   // Same window as the Schedule page; the shift is looked up client-side.
   const range = useMemo(() => ({ from: addDays(today, -60), to: addDays(today, 90) }), [today]);

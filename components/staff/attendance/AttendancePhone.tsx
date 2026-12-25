@@ -8,13 +8,14 @@
  */
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, CircleAlert, LogOut } from "@/components/applicant/icons";
-import { addDays, dayMonth, dayNumber, formatClock, formatDateTimeClock, parseDate, todayISO, weekday } from "@/lib/staff/format";
+import { CircleAlert, LogOut } from "@/components/applicant/icons";
+import { addDays, formatClock, formatDateTimeClock, parseDate, todayISO, weekday } from "@/lib/staff/format";
 import { useAttendanceHistory, useTodayAttendance } from "@/lib/staff/hooks";
 import type { AttendanceRecord, TodayAttendance } from "@/lib/staff/types";
 import { CircleCheck, History, LogIn, ScanQr } from "../icons";
 import { runClock } from "../home/HomeHero";
-import { ActionPill, HERO_SURFACE, HeroDeco, LIFT, Sk, StateCard } from "../kit";
+import { ActionPill, HERO_SURFACE, HeroDeco, Sk, StateCard } from "../kit";
+import { PtBackTop, PtChip } from "@/components/talent-phone/kit";
 
 const fmtH = (h: number) => (Number.isInteger(h) ? String(h) : h.toFixed(1));
 
@@ -100,7 +101,7 @@ function NowClock() {
     const t = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(t);
   }, []);
-  return <b className="ap-serif text-[52px] leading-none font-semibold text-(--ap-ink) tabular-nums">{now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</b>;
+  return <b className="pt-serif text-[52px] leading-none font-semibold text-(--pt-ink)">{now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</b>;
 }
 
 function StatusWord({ s }: { s: AttendanceRecord["status"] }) {
@@ -113,43 +114,39 @@ function StatusWord({ s }: { s: AttendanceRecord["status"] }) {
   );
 }
 
+export function PtAttRow({ r }: { r: AttendanceRecord }) {
+  const h = workedHours(r);
+  const m = r.status === "attention" ? { tone: "wn" as const, w: "Needs a look", ic: "bg-[#f5ecd8] text-[#7a5d1e]" } : r.status === "no-shift" ? { tone: "mu" as const, w: "No shift", ic: "bg-[#efecf1] text-[#4a434c]" } : { tone: "ok" as const, w: "Recorded", ic: "bg-[#dcf1e4] text-[#1d6b3f]" };
+  return (
+    <Link href={`/staff/attendance/${r.id}`} className="pt-row">
+      <span className={`flex size-10 flex-none items-center justify-center rounded-[13px] ${m.ic}`} aria-hidden="true">
+        {r.status === "recorded" ? <CircleCheck className="size-5" /> : <History className="size-5" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="pt-nm">{parseDate(r.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span>
+        <span className="pt-sub">
+          {r.checkedInAt ? formatDateTimeClock(r.checkedInAt) : "No clock-in"} to {r.checkedOutAt ? formatDateTimeClock(r.checkedOutAt) : "no clock-out"}
+          {h > 0 ? ` · ${fmtH(Math.round(h * 10) / 10)}h` : ""}
+        </span>
+      </span>
+      <PtChip tone={m.tone}>{m.w}</PtChip>
+    </Link>
+  );
+}
+
 function RecentDays({ records }: { records: AttendanceRecord[] }) {
   const latest = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   return (
-    <section aria-labelledby="att-recent">
-      <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 id="att-recent" className="text-[18px] font-bold text-(--ap-ink)">
-          Recent days
-        </h2>
-        <Link href="/staff/attendance/history" className="inline-flex h-11 items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
-          See all <ChevronRight className="size-4" aria-hidden="true" />
-        </Link>
+    <section aria-labelledby="att-recent" className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between">
+        <h2 id="att-recent" className="pt-h2">Recent days</h2>
+        <Link href="/staff/attendance/history" className="pt-link">See all</Link>
       </div>
-      <ul className={`overflow-hidden rounded-[22px] bg-(--ap-surface,#fff) ${LIFT}`}>
-        {latest.map((r) => {
-          const h = workedHours(r);
-          return (
-            <li key={r.id} className="border-t border-(--ap-line-2) first:border-t-0">
-              <Link href={`/staff/attendance/${r.id}`} className="flex min-h-[72px] items-center gap-3.5 px-4 py-3 focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none focus-visible:ring-inset">
-                <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full bg-(--ap-tint) text-(--ap-violet)" aria-hidden="true">
-                  <span className="text-[11px] leading-none font-bold uppercase">{weekday(r.date).slice(0, 3)}</span>
-                  <b className="mt-0.5 text-[17px] leading-none tabular-nums">{dayNumber(r.date)}</b>
-                </span>
-                <span className="min-w-0 flex-1 leading-snug">
-                  <b className="block text-[16px] text-(--ap-ink)">
-                    {dayMonth(r.date)}
-                    {h > 0 ? <span className="font-semibold text-(--ap-muted)"> · {fmtH(Math.round(h * 10) / 10)} hrs</span> : null}
-                  </b>
-                  <span className="block text-[14px] text-(--ap-ink-2) tabular-nums">
-                    {r.checkedInAt ? formatDateTimeClock(r.checkedInAt) : "No check-in"} to {r.checkedOutAt ? formatDateTimeClock(r.checkedOutAt) : "no check-out"}
-                  </span>
-                </span>
-                <StatusWord s={r.status} />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="pt-card overflow-hidden">
+        {latest.map((r) => (
+          <PtAttRow key={r.id} r={r} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -194,8 +191,10 @@ export function AttendancePhone() {
   const Icon = t.state === "checked-out" ? CircleCheck : t.state === "attention" ? CircleAlert : t.state === "checked-in" ? LogOut : LogIn;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2 min-[1000px]:grid min-[1000px]:grid-cols-[minmax(0,460px)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-x-8">
-      <h1 className="text-[32px] leading-tight font-bold text-(--ap-ink) max-[767px]:sr-only min-[1000px]:col-span-2">Attendance</h1>
+    <div className="pt">
+    <PtBackTop title={d.action === "out" ? "Clock out" : d.action === "in" ? "Clock in" : "Attendance"} href="/staff" />
+    <div className="pt-body" style={{ gap: 18 }}>
+      <h1 className="sr-only">Attendance</h1>
       {/* Prototype PT_ClockIn: the shift, the time now, and one big round scan button. */}
       <section aria-label="Clock in" className="flex flex-col items-center gap-3 py-4 text-center">
         <p className="text-[13.5px] font-bold text-(--ap-muted)">{shift ? `${bandOf(shift.startTime)} · ${shift.outlet}` : d.label}</p>
@@ -253,6 +252,7 @@ export function AttendancePhone() {
       ) : (
         <RecentDays records={records} />
       )}
+    </div>
     </div>
   );
 }

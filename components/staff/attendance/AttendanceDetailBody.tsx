@@ -1,5 +1,8 @@
 "use client";
 
+import { PtAttDay } from "./PtAttendancePages";
+import { useIsPhone } from "@/components/talent-phone/kit";
+
 import { useMemo } from "react";
 import { CircleAlert, Search } from "@/components/applicant/icons";
 import { addDays, formatClockRange, formatDateTimeClock, todayISO } from "@/lib/staff/format";
@@ -17,6 +20,11 @@ const STATE = {
 
 /** Attendance record detail: the day, check-in/out times and its shift (when known). */
 export function AttendanceDetailBody({ recordId }: { recordId: string }) {
+  const phone = useIsPhone();
+  return phone === true ? <PtAttDay recordId={recordId} /> : <DetailDesktop recordId={recordId} />;
+}
+
+function DetailDesktop({ recordId }: { recordId: string }) {
   const today = todayISO();
   const range = useMemo(() => ({ from: addDays(today, -60), to: addDays(today, 90) }), [today]);
   const history = useAttendanceHistory();

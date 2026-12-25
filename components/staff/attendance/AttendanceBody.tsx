@@ -1,5 +1,7 @@
 "use client";
 
+import { useIsPhone } from "@/components/talent-phone/kit";
+
 import { useState } from "react";
 import Link from "next/link";
 import { Calendar, ChevronRight } from "@/components/applicant/icons";
@@ -22,6 +24,8 @@ import { AttendanceDesktop } from "./AttendanceDesktop";
  * and the one action, then recent days. Desktop puts them side by side.
  */
 export function AttendanceBody() {
+  const phone = useIsPhone();
+  if (phone === true) return <AttendancePhone />;
   return (
     <>
       <div className="min-[1000px]:hidden">

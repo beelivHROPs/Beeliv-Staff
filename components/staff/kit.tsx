@@ -270,8 +270,8 @@ const staffListeners = new Set<() => void>();
 const staffEmit = () => staffListeners.forEach((l) => l());
 
 export function confirmAction(opts: StaffConfirmOptions): Promise<boolean> {
-  // Stage 3 phones (lead 2026-12-23): every confirm uses the one approved centred pop-up (shared ConfirmDialog).
-  if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+  // Every confirm, phone and desktop, uses the one approved centred pop-up (lead 2026-12-23 phones; 2026-12-24 desktop too).
+  if (typeof window !== "undefined") {
     const single = opts.hideCancel || opts.tone === "success";
     return sharedConfirm({ ...opts, hideCancel: single, confirmLabel: single && opts.confirmLabel === "OK" ? "Done" : opts.confirmLabel });
   }

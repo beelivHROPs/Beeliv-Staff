@@ -1,5 +1,8 @@
 "use client";
 
+import { PtLeave } from "./PtLeave";
+import { useIsPhone } from "@/components/talent-phone/kit";
+
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { dayMonth, longDate, timeAgo } from "@/lib/staff/format";
@@ -24,6 +27,7 @@ export function LeaveSkeleton() {
  * detail open in a sheet (bottom on phones, side panel on desktop) with Cancel for pending ones.
  */
 export function LeaveBody() {
+  const phone = useIsPhone();
   const { data, status, retry } = useLeaveRequests();
   const [formOpen, setFormOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -32,6 +36,7 @@ export function LeaveBody() {
 
   const requests = [...(data ?? [])].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const selected = requests.find((r) => r.id === openId) ?? null;
+  if (phone === true) return <PtLeave requests={requests} status={status} retry={retry} />;
 
   return (
     <>
@@ -42,7 +47,7 @@ export function LeaveBody() {
         <LeaveDesktop requests={requests} status={status} retry={retry} onOpen={setOpenId} onRequest={() => setFormOpen(true)} />
       </div>
       <Sheet open={selected !== null} title="Leave request" onClose={() => setOpenId(null)}>
-        {selected ? <Detail req={selected} /> : null}
+        {selected ? <LeaveDetail req={selected} /> : null}
       </Sheet>
       <Sheet open={formOpen} title="Request leave" onClose={() => setFormOpen(false)}>
         <RequestForm onDone={() => setFormOpen(false)} />
@@ -51,7 +56,7 @@ export function LeaveBody() {
   );
 }
 
-function Detail({ req }: { req: LeaveRequest }) {
+export function LeaveDetail({ req }: { req: LeaveRequest }) {
   const [busy, setBusy] = useState(false);
   const rows: [string, string][] = [
     ["Leave type", req.type],

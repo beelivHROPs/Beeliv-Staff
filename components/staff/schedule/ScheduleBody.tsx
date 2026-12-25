@@ -10,6 +10,8 @@ import type { Shift } from "@/lib/staff/types";
 import { ErrorPanel } from "../ErrorPanel";
 import { Sk } from "../kit";
 import { ScheduleDesktop } from "./ScheduleDesktop";
+import { PtStaffSchedule } from "./PtStaffSchedule";
+import { useIsPhone } from "@/components/talent-phone/kit";
 
 /**
  * Schedule (brief section 7). One fetch covers a window around today; the day strip filters it
@@ -63,6 +65,8 @@ function faceOf(name: string): { tone: string; face: string } {
 
 /** Phones and tablets keep the single-column Schedule; from 1000px the week grid takes over. */
 export function ScheduleBody() {
+  const phone = useIsPhone();
+  if (phone === true) return <PtStaffSchedule />;
   return (
     <>
       <div className="min-[1000px]:hidden">

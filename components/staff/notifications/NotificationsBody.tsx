@@ -22,6 +22,11 @@ import { NotificationsSkeleton } from "./NotificationsSkeleton";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { useLiveNotifications } from "@/lib/notifications/live";
 import { staffMode } from "@/lib/staff/mode";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtNotifications, PtNotificationsTop } from "@/components/talent-phone/PtNotifications";
+import { NotificationSkeleton } from "@/components/shared/notifications/NotificationStates";
+
+const PHONE = { home: "/staff", settingsHref: "/staff/settings#s-notif" };
 
 const EMPTY_TEXT = "Updates about your shifts, leave, documents and assignment will show up here.";
 
@@ -40,6 +45,14 @@ function SampleNotificationsBody() {
     return { items, labels };
   }, [data]);
 
+  const phone = useIsPhone();
+  if (phone === true && (status === "loading" || status === "error"))
+    return (
+      <div className="pt">
+        <PtNotificationsTop home="/staff" />
+        <div className="pt-body">{status === "error" ? <NotificationError onRetry={retry} /> : <NotificationSkeleton />}</div>
+      </div>
+    );
   if (status === "loading") return <NotificationsSkeleton />;
   if (status === "error")
     return (
@@ -57,6 +70,18 @@ function SampleNotificationsBody() {
       toast.add({ title: "We couldn't update your notifications", description: errorMessage(e), type: "error" });
     }
   }
+
+  if (phone === true)
+    return (
+      <PtNotifications
+        {...PHONE}
+        items={items}
+        onOpen={(n) => {
+          if (n.readAt === null) void markNotificationRead(n.id);
+        }}
+        onMarkAllRead={markAll}
+      />
+    );
 
   return (
     <div className="w-full pt-2 pb-2 min-[768px]:pt-3">
@@ -92,7 +117,15 @@ function SampleNotificationsBody() {
 /** Live: the real notifications. Same skeleton, error state and list as the sample screen. */
 function LiveNotificationsBody() {
   const live = useLiveNotifications("talent");
+  const phone = useIsPhone();
 
+  if (phone === true && live.status !== "ready")
+    return (
+      <div className="pt">
+        <PtNotificationsTop home="/staff" />
+        <div className="pt-body">{live.status === "loading" ? <NotificationSkeleton /> : <NotificationError onRetry={live.retry} restricted={live.status === "restricted"} />}</div>
+      </div>
+    );
   if (live.status === "loading") return <NotificationsSkeleton />;
   if (live.status === "error" || live.status === "restricted")
     return (
@@ -110,6 +143,21 @@ function LiveNotificationsBody() {
       toast.add({ title: "We couldn't update your notifications", description: errorMessage(e), type: "error" });
     }
   }
+
+  if (phone === true)
+    return (
+      <PtNotifications
+        {...PHONE}
+        items={live.items}
+        onOpen={(n) => {
+          if (n.readAt === null) void live.markRead(n.id);
+        }}
+        onMarkAllRead={markAll}
+        hasMore={live.hasMore}
+        loadingMore={live.loadingMore}
+        onLoadMore={() => void live.loadMore()}
+      />
+    );
 
   return (
     <div className="w-full pt-2 pb-2 min-[768px]:pt-3">

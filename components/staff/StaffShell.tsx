@@ -66,7 +66,7 @@ import { FormPrompt } from "./forms/FormPrompt";
 const THEME = `applicant-shell staff-theme ${newsreader.variable}`;
 
 /** Stage 3 phone pages rebuilt from the design sheet (PT_S*): they draw their own top bar inside the pt frame. */
-const PT_STAFF_PAGE = /^\/staff(\/more)?$/;
+const PT_STAFF_PAGE = /^\/staff(\/more|\/schedule(\/[^/]+)?|\/attendance(\/[^/]+)?|\/leave|\/documents|\/notifications)?$/;
 
 /** Stage 3 phone bar (sheet PT_SHome ".nav.fnav"): Home, Schedule, raised Attendance, Leave, More. */
 function PtStaffNav({ pathname, moreActive }: { pathname: string; moreActive: boolean }) {

@@ -93,7 +93,7 @@ export function ScanHost() {
   if (!isClient || !req) return null;
   const title = req.done ? (req.kind === "out" ? "Clocked out" : "Clocked in") : req.kind === "out" ? "Scan to clock out" : "Scan to clock in";
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} className={`applicant-shell staff-theme ${newsreader.variable} fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-(--ap-bg,#f8f7fa) text-(--ap-ink)`}>
+    <div role="dialog" aria-modal="true" aria-label={title} className={`applicant-shell staff-theme staff-scan ${newsreader.variable} fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-(--ap-bg,#f8f7fa) text-(--ap-ink)`}>
       {req.done ? null : (
         <div className="flex items-center gap-2.5 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-2.5">
           <button type="button" onClick={() => finish(null)} aria-label="Back" autoFocus className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--ap-surface,#fff) text-(--ap-ink) shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)]">
