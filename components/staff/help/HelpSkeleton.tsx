@@ -1,7 +1,8 @@
 import { Sk } from "../kit";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /** Also used by the route-level loading.tsx (server-safe: no hooks). Matches the Help layout. */
-export function HelpSkeleton() {
+function HelpSkeletonDesk() {
   return (
     <div className="mx-auto w-full max-w-[1120px] pt-1" aria-busy="true" aria-label="Loading help and support">
       <h1 className="sr-only">Help &amp; support</h1>
@@ -16,4 +17,9 @@ export function HelpSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function HelpSkeleton() {
+  return <PhoneOr phone={<PtStaffListSk title="Help" />}><HelpSkeletonDesk /></PhoneOr>;
 }

@@ -15,9 +15,10 @@ import { DocumentsPhone, DocumentsPhoneSkeleton } from "./DocumentsPhone";
 import { PtStaffDocuments } from "./PtStaffDocuments";
 import { useIsPhone } from "@/components/talent-phone/kit";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { PhoneOr, PtStaffDocumentsSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /** Route-level and in-page loading: one skeleton for every width (the same layout is used everywhere). */
-export function DocumentsSkeleton() {
+function DocumentsSkeletonDesk() {
   return <DocumentsPhoneSkeleton />;
 }
 
@@ -75,4 +76,9 @@ export function DocumentsBody() {
       <DocumentsPhone docs={data ?? []} status={status} retry={retry} ownerName={ownerName} busyId={busyId} onFile={send} />
     </>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function DocumentsSkeleton() {
+  return <PhoneOr phone={<PtStaffDocumentsSk />}><DocumentsSkeletonDesk /></PhoneOr>;
 }

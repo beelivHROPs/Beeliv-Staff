@@ -12,6 +12,7 @@ import { Sk } from "../kit";
 import { ScheduleDesktop } from "./ScheduleDesktop";
 import { PtStaffSchedule } from "./PtStaffSchedule";
 import { useIsPhone } from "@/components/talent-phone/kit";
+import { PhoneOr, PtStaffScheduleSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /**
  * Schedule (brief section 7). One fetch covers a window around today; the day strip filters it
@@ -183,6 +184,11 @@ export function ScheduleSkeleton() {
   return <ScheduleSkeletonBlocks />;
 }
 
-export function ScheduleLoading() {
+function ScheduleLoadingDesk() {
   return <ScheduleSkeletonBlocks />;
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function ScheduleLoading() {
+  return <PhoneOr phone={<PtStaffScheduleSk />}><ScheduleLoadingDesk /></PhoneOr>;
 }

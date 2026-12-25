@@ -11,6 +11,7 @@ import { ActionPill, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, StateCard } from 
 import { BackCrumb, ShiftTimeline, fullDateLong } from "./parts";
 import { PtShiftDetail } from "./PtShiftDetail";
 import { useIsPhone } from "@/components/talent-phone/kit";
+import { PhoneOr, PtStaffShiftSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 const WORD: Record<Shift["status"], { word: string; dot: string }> = {
   scheduled: { word: "Scheduled", dot: "bg-[#c4b8ff]" },
@@ -111,7 +112,7 @@ function Detail({ s, isToday }: { s: Shift; isToday: boolean }) {
   );
 }
 
-export function ShiftDetailSkeleton() {
+function ShiftDetailSkeletonDesk() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading shift">
       <Sk className="h-[220px] rounded-[26px]" />
@@ -121,4 +122,9 @@ export function ShiftDetailSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function ShiftDetailSkeleton() {
+  return <PhoneOr phone={<PtStaffShiftSk />}><ShiftDetailSkeletonDesk /></PhoneOr>;
 }

@@ -16,8 +16,9 @@ import { LeaveDesktop } from "./LeaveDesktop";
 import { RequestForm } from "./RequestForm";
 import { Sheet } from "./Sheet";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { PhoneOr, PtStaffLeaveSk } from "@/components/talent-phone/PtStaffSkeletons";
 
-export function LeaveSkeleton() {
+function LeaveSkeletonDesk() {
   return <LeavePhoneSkeleton />;
 }
 
@@ -107,4 +108,9 @@ export function LeaveDetail({ req }: { req: LeaveRequest }) {
       ) : null}
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function LeaveSkeleton() {
+  return <PhoneOr phone={<PtStaffLeaveSk />}><LeaveSkeletonDesk /></PhoneOr>;
 }

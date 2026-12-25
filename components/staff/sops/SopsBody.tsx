@@ -18,6 +18,7 @@ import { BoldTile, type GlyphName } from "@/components/shared/icons";
 import { BookOpen } from "../icons";
 import { PageError, SK } from "../leave/states";
 import { ProgressRing, SectionTitle, SopRow, categoryIcon, tintFor } from "./SopParts";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 const TRAIN_ICON = { course: BookOpen, video: Video, document: FileText, practical: BookOpen } as const;
 const TRAIN_LABEL = { course: "Course", video: "Video", document: "Document", practical: "Practical" } as const;
@@ -25,7 +26,7 @@ const TRAIN_LABEL = { course: "Course", video: "Video", document: "Document", pr
 /** Phone: one column in reading order. 1241px+: list on the left, "continue" and topics on the right. */
 const GRID = "grid max-w-[760px] grid-cols-1 gap-y-6 pt-3 min-[1000px]:mx-0 min-[1000px]:max-w-[1120px] min-[1000px]:grid-cols-[minmax(0,470px)_minmax(0,1fr)] min-[1000px]:gap-x-8 min-[1000px]:gap-y-5";
 
-export function SopsSkeleton() {
+function SopsSkeletonDesk() {
   return (
     <div aria-busy="true" aria-label="Loading your SOPs" className={GRID}>
       <h1 className="sr-only">SOPs</h1>
@@ -359,4 +360,9 @@ export function SopsBody() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function SopsSkeleton() {
+  return <PhoneOr phone={<PtStaffListSk title="SOPs & training" />}><SopsSkeletonDesk /></PhoneOr>;
 }
