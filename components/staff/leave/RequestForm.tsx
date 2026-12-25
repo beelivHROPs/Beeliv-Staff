@@ -23,7 +23,7 @@ import { errorMessage } from "@/lib/shared/error-messages";
  * `bare` is the phone version inside the sheet: no card or title of its own,
  * the shared action pill for the submit button, and its own field ids.
  */
-export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?: boolean }) {
+export function RequestForm({ onDone, bare = true, phone = false }: { onDone: () => void; bare?: boolean; phone?: boolean }) {
   const [type, setType] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -96,6 +96,70 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
     }
   }
 
+  const attachment = staffMode() === "live" ? null : (
+    <Field label="Attachment (optional)" hint={FORMATS}>
+      {file ? (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-(--ap-line) bg-(--ap-surface,#fff) py-1.5 pr-1.5 pl-3.5">
+          <Check className="size-4 shrink-0 text-(--ap-ok)" aria-hidden="true" />
+          <span className="ap-sm min-w-0 flex-1 truncate font-semibold text-(--ap-ink)">{file.name}</span>
+          <button type="button" onClick={() => void removeFile()} aria-label="Remove attachment" className="flex size-11 shrink-0 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-tint) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : phone ? (
+        <button type="button" onClick={() => picker.current?.click()} className="pt-gbtn self-start">Attach a file</button>
+      ) : (
+        <ActionPill icon={Upload} variant="outline" compact arrow={false} onClick={() => picker.current?.click()} className="self-start" ariaLabel="Attach a file">
+          Attach a file
+        </ActionPill>
+      )}
+      <input ref={picker} type="file" accept={ACCEPT} className="hidden" tabIndex={-1} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <FieldError id={`${P}-file-err`}>{errors.file}</FieldError>
+    </Field>
+  );
+
+  // Phone (design sheet PT_LeaveNew): the types as tappable cards, From / To side by side, the reason, one button.
+  if (phone) {
+    const subFor = (t: string) => (t === "Annual leave" && balance ? `${daysWord(balance.remaining)} left` : t === "Sick leave" ? "A note may be needed" : "");
+    return (
+      <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4" aria-label="Request leave">
+        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={errors.type ? `${P}-type-err` : undefined}>
+          <legend className="mb-1.5 p-0 text-[19px] font-semibold text-(--pt-ink) font-(family-name:--font-phone-serif)!">Type</legend>
+          {LEAVE_TYPE_OPTIONS.map((t) => {
+            const on = type === t;
+            const sub = subFor(t);
+            return (
+              <label key={t} className={`flex cursor-pointer items-center gap-3 rounded-2xl p-3.5 ${on ? "border-2 border-(--pt-violet) bg-(--pt-lav) p-[13px]" : "border border-[#e6e0ea] bg-white"}`}>
+                <input type="radio" name={`${P}-type`} value={t} checked={on} onChange={() => { setType(t); setErrors((x) => ({ ...x, type: undefined })); }} className="size-5 flex-none accent-(--pt-violet)" />
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[15.5px] text-(--pt-ink)">{t}</b>
+                  {sub ? <span className="block text-[13px] text-(--pt-muted)">{sub}</span> : null}
+                </span>
+              </label>
+            );
+          })}
+          <FieldError id={`${P}-type-err`}>{errors.type}</FieldError>
+          {type ? <p className="m-0 text-[14px] text-(--pt-muted)" aria-live="polite">{usage}</p> : null}
+        </fieldset>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Field label="From" htmlFor={`${P}-start`}>
+            <DatePicker id={`${P}-start`} invalid={!!errors.start} describedBy={errors.start ? `${P}-start-err` : undefined} title="First day" value={start} onChange={(v) => { setStart(v); setErrors((x) => ({ ...x, start: undefined, end: undefined })); }} placeholder="Choose" />
+            <FieldError id={`${P}-start-err`}>{errors.start}</FieldError>
+          </Field>
+          <Field label="To" htmlFor={`${P}-end`}>
+            <DatePicker id={`${P}-end`} invalid={!!errors.end} describedBy={errors.end ? `${P}-end-err` : undefined} title="Last day" value={end} min={start || undefined} onChange={(v) => { setEnd(v); setErrors((x) => ({ ...x, end: undefined })); }} placeholder="Choose" />
+            <FieldError id={`${P}-end-err`}>{errors.end}</FieldError>
+          </Field>
+        </div>
+        <Field label="Reason (optional)" htmlFor={`${P}-reason`}>
+          <textarea id={`${P}-reason`} rows={3} maxLength={500} className="ap-input" placeholder="e.g. Family event" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        {attachment}
+        <button type="submit" disabled={busy} className="mt-1">{busy ? "Sending..." : "Send request"}</button>
+      </form>
+    );
+  }
+
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4" aria-label="Request leave">
       <Field label="Leave type" htmlFor={`${P}-type`}>
@@ -117,23 +181,7 @@ export function RequestForm({ onDone, bare = true }: { onDone: () => void; bare?
         <textarea id={`${P}-reason`} rows={3} maxLength={500} className="ap-input" placeholder="Anything Beeliv should know" value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       {/* Live has nowhere to keep a leave attachment yet, so it is not offered there (it would be lost). */}
-      {staffMode() === "live" ? null : <Field label="Attachment (optional)" hint={FORMATS}>
-        {file ? (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-(--ap-line) bg-(--ap-surface,#fff) py-1.5 pr-1.5 pl-3.5">
-            <Check className="size-4 shrink-0 text-(--ap-ok)" aria-hidden="true" />
-            <span className="ap-sm min-w-0 flex-1 truncate font-semibold text-(--ap-ink)">{file.name}</span>
-            <button type="button" onClick={() => void removeFile()} aria-label="Remove attachment" className="flex size-11 shrink-0 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-tint) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <ActionPill icon={Upload} variant="outline" compact arrow={false} onClick={() => picker.current?.click()} className="self-start" ariaLabel="Attach a file">
-            Attach a file
-          </ActionPill>
-        )}
-        <input ref={picker} type="file" accept={ACCEPT} className="hidden" tabIndex={-1} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-        <FieldError id={`${P}-file-err`}>{errors.file}</FieldError>
-      </Field>}
+      {attachment}
       <ActionPill type="submit" icon={Plus} variant="dark" loading={busy} fit className="max-[767px]:w-full">
         {busy ? "Sending..." : "Send request"}
       </ActionPill>

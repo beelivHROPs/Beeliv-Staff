@@ -56,7 +56,7 @@ export function PtLeave({ requests, status, retry }: { requests: LeaveRequest[];
       <div className="pt">
         <BackBar title="Request leave" onBack={() => setView("list")} />
         <div className="pt-body pt-form">
-          <RequestForm onDone={() => setView("sent")} />
+          <RequestForm phone onDone={() => setView("sent")} />
         </div>
       </div>
     );
