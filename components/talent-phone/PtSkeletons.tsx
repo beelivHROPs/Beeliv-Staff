@@ -11,11 +11,11 @@ import { PtBell } from "./kit";
 /** Server component: the kit's icon helpers are client-only, so the back arrow is drawn here. */
 const BACK = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>;
 
-function Sk({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+export function Sk({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
   return <span aria-hidden="true" className={`ap-shimmer block ${className}`} style={style} />;
 }
 
-function Frame({ label, top, children, gap = 16 }: { label: string; top: ReactNode; children: ReactNode; gap?: number }) {
+export function Frame({ label, top, children, gap = 16 }: { label: string; top: ReactNode; children: ReactNode; gap?: number }) {
   return (
     <div className="pt" role="status" aria-busy="true" aria-label={`Loading ${label}`}>
       {top}
@@ -25,7 +25,7 @@ function Frame({ label, top, children, gap = 16 }: { label: string; top: ReactNo
 }
 
 /** List-page top bar: serif title left, bell right (PT_AApplications, PT_ADocuments, ...). */
-function TitleTop({ title }: { title: string }) {
+export function TitleTop({ title }: { title: string }) {
   return (
     <div className="pt-top">
       <h1 className="pt-h1 min-w-0 flex-1">{title}</h1>
@@ -35,7 +35,7 @@ function TitleTop({ title }: { title: string }) {
 }
 
 /** Inner-page top bar: back, centred title, bell (or an empty slot). */
-function BackTop({ title, href, bell = true }: { title: string; href: string; bell?: boolean }) {
+export function BackTop({ title, href, bell = true }: { title: string; href: string; bell?: boolean }) {
   return (
     <div className="pt-top">
       <Link href={href} className="pt-rb" aria-label="Back">{BACK}</Link>
@@ -46,7 +46,7 @@ function BackTop({ title, href, bell = true }: { title: string; href: string; be
 }
 
 /** Segmented control: one solid pill the control's size. */
-const Seg = () => <Sk className="h-11 w-full rounded-[22px]" />;
+export const Seg = () => <Sk className="h-11 w-full rounded-[22px]" />;
 
 /** One 72px row: 40px tile, title + grey line, badge right. */
 function Row({ first = false, badge = true }: { first?: boolean; badge?: boolean }) {
@@ -63,7 +63,7 @@ function Row({ first = false, badge = true }: { first?: boolean; badge?: boolean
 }
 
 /** One white card of rows (the Admin list standard). */
-function RowsCard({ n, badge = true }: { n: number; badge?: boolean }) {
+export function RowsCard({ n, badge = true }: { n: number; badge?: boolean }) {
   return (
     <div className="pt-card overflow-hidden">
       {Array.from({ length: n }, (_, i) => <Row key={i} first={i === 0} badge={badge} />)}
@@ -71,7 +71,7 @@ function RowsCard({ n, badge = true }: { n: number; badge?: boolean }) {
   );
 }
 
-const Head = ({ w = "w-32" }: { w?: string }) => <Sk className={`h-5 ${w} rounded-md`} />;
+export const Head = ({ w = "w-32" }: { w?: string }) => <Sk className={`h-5 ${w} rounded-md`} />;
 
 /* -------------------------------------------------------------------------- */
 

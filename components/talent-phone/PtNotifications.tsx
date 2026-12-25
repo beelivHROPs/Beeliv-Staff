@@ -25,6 +25,9 @@ type Props = {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  /** Where Back goes with no history, and where the settings row links (Staff passes its own). */
+  home?: string;
+  settingsHref?: string;
 };
 
 const svg = (d: ReactNode) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -61,18 +64,18 @@ function Row({ n, onOpen }: { n: SharedNotification; onOpen: () => void }) {
   );
 }
 
-export function PtNotificationsTop() {
+export function PtNotificationsTop({ home = "/applicant" }: { home?: string }) {
   const router = useRouter();
   return (
     <div className="pt-top">
-      <button type="button" className="pt-rb" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/applicant"))}>{PtIcon.back(18)}</button>
+      <button type="button" className="pt-rb" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push(home))}>{PtIcon.back(18)}</button>
       <div className="min-w-0 flex-1 truncate text-center text-[17px] font-bold">Notifications</div>
       <span className="w-10 flex-none" aria-hidden="true" />
     </div>
   );
 }
 
-export function PtNotifications({ items, onOpen, onMarkAllRead, hasMore, loadingMore, onLoadMore }: Props) {
+export function PtNotifications({ items, onOpen, onMarkAllRead, hasMore, loadingMore, onLoadMore, home = "/applicant", settingsHref = "/applicant/settings#s-notif" }: Props) {
   const [tab, setTab] = useState<"new" | "earlier">("new");
   const sorted = useMemo(() => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [items]);
   const fresh = sorted.filter((n) => n.readAt === null);
@@ -81,7 +84,7 @@ export function PtNotifications({ items, onOpen, onMarkAllRead, hasMore, loading
 
   return (
     <div className="pt">
-      <PtNotificationsTop />
+      <PtNotificationsTop home={home} />
       <div className="pt-body" style={{ gap: 12 }}>
         <div className="pt-seg" role="group" aria-label="Show">
           <button type="button" aria-pressed={tab === "new"} onClick={() => setTab("new")}>{fresh.length ? `New ${fresh.length}` : "New"}</button>
@@ -112,7 +115,7 @@ export function PtNotifications({ items, onOpen, onMarkAllRead, hasMore, loading
         ) : null}
 
         <div className="pt-card overflow-hidden">
-          <Link href="/applicant/settings#s-notif" className="pt-row">
+          <Link href={settingsHref} className="pt-row">
             <span className="min-w-0 flex-1">
               <span className="pt-nm">All notification settings</span>
               <span className="pt-sub" style={{ whiteSpace: "normal" }}>Important updates always reach you.</span>

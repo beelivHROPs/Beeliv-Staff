@@ -1,7 +1,8 @@
 import { Sk } from "../kit";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /** Also used by the route-level loading.tsx (server-safe: no hooks). Matches the hero plus two-column cards. */
-export function ProfileSkeleton() {
+function ProfileSkeletonDesk() {
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2" aria-busy="true" aria-label="Loading your profile">
       <h1 className="sr-only">Profile</h1>
@@ -20,4 +21,9 @@ export function ProfileSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function ProfileSkeleton() {
+  return <PhoneOr phone={<PtStaffListSk title="Profile" />}><ProfileSkeletonDesk /></PhoneOr>;
 }

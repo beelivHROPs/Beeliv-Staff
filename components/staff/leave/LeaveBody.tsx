@@ -1,5 +1,8 @@
 "use client";
 
+import { PtLeave } from "./PtLeave";
+import { useIsPhone } from "@/components/talent-phone/kit";
+
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { dayMonth, longDate, timeAgo } from "@/lib/staff/format";
@@ -13,8 +16,9 @@ import { LeaveDesktop } from "./LeaveDesktop";
 import { RequestForm } from "./RequestForm";
 import { Sheet } from "./Sheet";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { PhoneOr, PtStaffLeaveSk } from "@/components/talent-phone/PtStaffSkeletons";
 
-export function LeaveSkeleton() {
+function LeaveSkeletonDesk() {
   return <LeavePhoneSkeleton />;
 }
 
@@ -24,6 +28,7 @@ export function LeaveSkeleton() {
  * detail open in a sheet (bottom on phones, side panel on desktop) with Cancel for pending ones.
  */
 export function LeaveBody() {
+  const phone = useIsPhone();
   const { data, status, retry } = useLeaveRequests();
   const [formOpen, setFormOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -32,6 +37,7 @@ export function LeaveBody() {
 
   const requests = [...(data ?? [])].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const selected = requests.find((r) => r.id === openId) ?? null;
+  if (phone === true) return <PtLeave requests={requests} status={status} retry={retry} />;
 
   return (
     <>
@@ -42,7 +48,7 @@ export function LeaveBody() {
         <LeaveDesktop requests={requests} status={status} retry={retry} onOpen={setOpenId} onRequest={() => setFormOpen(true)} />
       </div>
       <Sheet open={selected !== null} title="Leave request" onClose={() => setOpenId(null)}>
-        {selected ? <Detail req={selected} /> : null}
+        {selected ? <LeaveDetail req={selected} /> : null}
       </Sheet>
       <Sheet open={formOpen} title="Request leave" onClose={() => setFormOpen(false)}>
         <RequestForm onDone={() => setFormOpen(false)} />
@@ -51,7 +57,7 @@ export function LeaveBody() {
   );
 }
 
-function Detail({ req }: { req: LeaveRequest }) {
+export function LeaveDetail({ req }: { req: LeaveRequest }) {
   const [busy, setBusy] = useState(false);
   const rows: [string, string][] = [
     ["Leave type", req.type],
@@ -102,4 +108,9 @@ function Detail({ req }: { req: LeaveRequest }) {
       ) : null}
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function LeaveSkeleton() {
+  return <PhoneOr phone={<PtStaffLeaveSk />}><LeaveSkeletonDesk /></PhoneOr>;
 }

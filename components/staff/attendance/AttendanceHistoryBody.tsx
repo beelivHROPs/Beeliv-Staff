@@ -6,9 +6,16 @@ import { History } from "../icons";
 import { Sk, StateCard } from "../kit";
 import { BackCrumb } from "../schedule/parts";
 import { HistoryList } from "./AttendanceBody";
+import { PtAttHistory } from "./PtAttendancePages";
+import { useIsPhone } from "@/components/talent-phone/kit";
 
 /** Full attendance history: month and status filters, counts and every record. */
 export function AttendanceHistoryBody() {
+  const phone = useIsPhone();
+  return phone === true ? <PtAttHistory /> : <HistoryDesktop />;
+}
+
+function HistoryDesktop() {
   const history = useAttendanceHistory();
   return (
     <div className="w-full pt-1 pb-2">

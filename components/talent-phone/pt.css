@@ -42,7 +42,7 @@
 .pt-chip.ok { color: #075c2b; background: #bdf2cf; } .pt-chip.ok > i { background: #16a34a; }
 .pt-chip.wn { color: #5c3d00; background: #ffe07a; } .pt-chip.wn > i { background: #d97706; }
 .pt-chip.ro { color: #8a0f1e; background: #ffc9cf; } .pt-chip.ro > i { background: #e11d48; }
-.pt-chip.in { color: #5b087b; background: #efdff6; } .pt-chip.in > i { background: #5b087b; }
+.pt-chip.in { color: var(--pt-violet, #5b087b); background: var(--pt-tint, #efdff6); } .pt-chip.in > i { background: var(--pt-violet, #5b087b); }
 .pt-chip.mu { color: #3f3a48; background: #e4e0ea; } .pt-chip.mu > i { background: #8a8494; }
 /* One button size on phones (lead 2026-12-20): 48px, 15px bold, full pill. */
 .pt-pbtn { height: 48px; border-radius: 24px; border: 0; background: var(--pt-plum); color: #fff !important; font: inherit; font-size: 15px; font-weight: 700; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 10px 22px -12px var(--pt-plum); cursor: pointer; }
@@ -56,11 +56,11 @@
 .pt-nav { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; height: 70px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 6px; border-radius: 35px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 2px rgba(28, 18, 40, 0.06), 0 18px 34px -16px rgba(28, 18, 40, 0.35); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
 .pt-ni { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: #625a64 !important; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 .pt-ni > svg, .pt-ni > span { position: relative; z-index: 1; }
-.pt-ni.on { color: #5b087b !important; }
+.pt-ni.on { color: var(--pt-violet, #5b087b) !important; }
 .pt-ni.on > b { font-weight: 800; }
 .pt-ni > b { position: relative; z-index: 1; font-weight: 600; }
-.pt-ni.on::before { content: ""; position: absolute; top: -5px; width: 54px; height: 32px; border-radius: 16px; background: #efdff6; }
-.pt-ctr { position: absolute !important; left: 50%; top: -34px; transform: translateX(-50%); width: 56px; height: 56px; border-radius: 28px; background: #5b087b; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.9), 0 12px 24px -8px #35044a; }
+.pt-ni.on::before { content: ""; position: absolute; top: -5px; width: 54px; height: 32px; border-radius: 16px; background: var(--pt-tint, #efdff6); }
+.pt-ctr { position: absolute !important; left: 50%; top: -34px; transform: translateX(-50%); width: 56px; height: 56px; border-radius: 28px; background: var(--pt-violet, #5b087b); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.9), 0 12px 24px -8px var(--pt-plum, #35044a); }
 .pt-ni > .pt-count { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; z-index: 2; }
 /* Sheet PT_Applications / PT_Application. */
 .pt-h1 { font-family: var(--font-phone-serif), Lora, Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: -.01em; margin: 0; }
@@ -126,7 +126,7 @@ div.pt-drow { cursor: default; }
 /* Outline button: Admin .pa-gbtn, small. */
 .pt .pt-gbtn { height: 38px; border-radius: 19px; border: 1px solid #d9d2dc; background: #fff; color: #1f1a20; font-family: inherit; font-size: 14px; font-weight: 700; padding: 0 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 /* Job alert card (sheet PT_Jobs). */
-.pt-alert { position: relative; overflow: hidden; display: flex; gap: 12px; align-items: center; border-radius: 22px; background: #f6eefa; padding: 16px 16px 16px 18px; }
+.pt-alert { position: relative; overflow: hidden; display: flex; gap: 12px; align-items: center; border-radius: 22px; background: var(--pt-lav2, #f6eefa); padding: 16px 16px 16px 18px; }
 .pt-alert-cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pt-violet); }
 /* Apply flow on phones (sheet PT_Apply*): labels sit above 48px fields, no floating labels. Phone-only wrapper. */
 .pt-apply .ap-input { height: 48px; border: 1px solid #e6e0ea; border-radius: 12px; background: #fff; font-size: 16px; }
@@ -157,10 +157,10 @@ div.pt-drow { cursor: default; }
 .pt .pt-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
 .pt .pt-switch[aria-checked="true"] { background: var(--pt-violet); }
 .pt .pt-switch[aria-checked="true"]::after { transform: translateX(20px); }
-.pt-crit { display: inline-flex; height: 30px; align-items: center; border-radius: 15px; background: #f6eefa; color: var(--pt-violet); padding: 0 12px; font-size: 13px; font-weight: 700; }
+.pt-crit { display: inline-flex; height: 30px; align-items: center; border-radius: 15px; background: var(--pt-lav2, #f6eefa); color: var(--pt-violet); padding: 0 12px; font-size: 13px; font-weight: 700; }
 /* Option card (design sheet PT_LeaveNew "Type"): 16px radius, radio + bold title + grey line; picked = 2px violet border on tint. */
 .pt .pt-opt { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1px solid #e6e0ea; background: #fff; cursor: pointer; }
-.pt .pt-opt.on { border: 2px solid var(--pt-violet); background: #f6eefa; padding: 13px; }
+.pt .pt-opt.on { border: 2px solid var(--pt-violet); background: var(--pt-lav2, #f6eefa); padding: 13px; }
 .pt .pt-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--pt-violet); flex: none; }
 .pt .pt-opt b { display: block; font-size: 15.5px; }
 .pt .pt-opt b + span { display: block; font-size: 13px; color: var(--pt-muted); }
@@ -192,7 +192,7 @@ div.pt-drow { cursor: default; }
 /* Stage 3 confirm pop-up (phones; lead 2026-12-23: centred pop-ups, not drawers; "new design ... more bright colour
    psychology"). Tinted header band with a solid bright disc, centred Lora title, bright full-width action, quiet
    text "go back". Meaning: danger = red, care = amber, success = green, info = Beeliv plum. */
-.pt-confirm { --c: #5b087b; --c-tint: #f4e8fb; --c-halo: rgba(91,8,123,.14);
+.pt-confirm { --c: var(--pt-violet, #5b087b); --c-tint: #f4e8fb; --c-halo: rgba(91,8,123,.14);
   font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; color: #1f1a20; text-align: center;
   padding: 0 !important; border-radius: 28px !important; overflow-x: hidden;
   background: linear-gradient(to bottom, var(--c-tint) 0, var(--c-tint) 104px, #fff 104px) !important; }
@@ -224,7 +224,7 @@ div.pt-drow { cursor: default; }
 
 /* Every button inside a phone sheet form uses the shared pt buttons (lead 2026-12-23: "wrong color and design"):
    plum pill for the main action, white outline for the other, no icons; tints follow the pt palette. */
-.pt .pt-form { --ap-tint: #efdff6; --ap-violet: #5b087b; }
+.pt .pt-form { --ap-tint: var(--pt-tint, #efdff6); --ap-violet: var(--pt-violet, #5b087b); }
 .pt .pt-form .ap-btn { height: 48px; min-height: 48px; border-radius: 24px; padding: 0 22px; font-size: 15px; font-weight: 700; box-shadow: none; }
 .pt .pt-form .ap-btn svg { display: none; }
 .pt .pt-form .ap-btn-p, .pt .pt-form .ap-btn-s { background: var(--pt-plum); color: #fff; border-color: var(--pt-plum); }
@@ -234,7 +234,7 @@ div.pt-drow { cursor: default; }
    plain top bar with round white buttons and a centred title, cream page, white cards, plum "you" bubbles, white
    "Beeliv" bubbles, pill reply box with a round send. Desktop panel unchanged. */
 @media (max-width: 767px) {
-  .sc-panel { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; --ap-bg: #faf6ee; --ap-violet: #35044a; --ap-tint: #efdff6; }
+  .sc-panel { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; --ap-bg: #faf6ee; --ap-violet: var(--pt-plum, #35044a); --ap-tint: var(--pt-tint, #efdff6); }
   .sc-panel * { font-family: inherit; }
   .sc-head { background: #faf6ee !important; color: #1f1a20 !important; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px !important; gap: 12px !important; }
   .sc-head > button { width: 40px; height: 40px; border: 0; background: #fff; color: #1f1a20; box-shadow: 0 1px 2px rgba(28,18,40,.06), 0 6px 14px -6px rgba(28,18,40,.18); }
@@ -243,16 +243,16 @@ div.pt-drow { cursor: default; }
   .sc-title { font-size: 17px !important; font-weight: 700; }
   .sc-sub { display: none !important; }
   .sc-item { border: 0 !important; border-radius: 20px !important; padding: 14px 16px !important; box-shadow: 0 1px 2px rgba(28,18,40,.05), 0 12px 26px -14px rgba(28,18,40,.2) !important; }
-  .sc-panel .ap-btn-p { height: 48px; border-radius: 24px; background: #35044a; border: 0; font-size: 15px; font-weight: 700; box-shadow: 0 10px 22px -12px #35044a; }
+  .sc-panel .ap-btn-p { height: 48px; border-radius: 24px; background: var(--pt-plum, #35044a); border: 0; font-size: 15px; font-weight: 700; box-shadow: 0 10px 22px -12px var(--pt-plum, #35044a); }
   .sc-panel .ap-btn-p svg { display: none; }
   .sc-panel fieldset button { height: 40px; border-radius: 20px; border: 1px solid #e6e0ea; background: #fff; font-size: 14.5px; font-weight: 700; color: #4a434c; box-shadow: none; }
-  .sc-panel fieldset button[aria-pressed="true"] { background: #35044a; border-color: #35044a; color: #fff; }
+  .sc-panel fieldset button[aria-pressed="true"] { background: var(--pt-plum, #35044a); border-color: var(--pt-plum, #35044a); color: #fff; }
   .sc-panel fieldset button svg { display: none; }
   .sc-panel legend, .sc-panel label { font-size: 14px !important; color: #4a434c !important; }
   .sc-panel textarea.ap-input { border: 1px solid #e6e0ea; border-radius: 14px; background: #fff; box-shadow: none; font-size: 16px; }
   .sc-panel form textarea[id^="reply-"] { border-radius: 23px; min-height: 46px; padding: 11px 16px; border-color: #d9d2dc; }
-  .sc-panel [data-sc-send] { width: 46px; height: 46px; background: #35044a; }
-  .sc-mine { background: #35044a !important; border-radius: 14px 14px 4px 14px !important; }
+  .sc-panel [data-sc-send] { width: 46px; height: 46px; background: var(--pt-plum, #35044a); }
+  .sc-mine { background: var(--pt-plum, #35044a) !important; border-radius: 14px 14px 4px 14px !important; }
   .sc-theirs { background: #fff !important; border-color: #e8e4ea !important; border-radius: 14px 14px 14px 4px !important; }
 }
 
@@ -270,31 +270,31 @@ div.pt-drow { cursor: default; }
 .pt .pt-foot.stack .pt-gbtn { width: 100%; height: 48px; border-radius: 24px; font-size: 15px; }
 /* Sheet PT_Test: answer options. */
 .pt-opt-q { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1px solid #e6e0ea; background: #fff; cursor: pointer; }
-.pt-opt-q[data-on="true"] { border: 2px solid var(--pt-violet); background: #f6eefa; padding: 13px; }
+.pt-opt-q[data-on="true"] { border: 2px solid var(--pt-violet); background: var(--pt-lav2, #f6eefa); padding: 13px; }
 .pt-opt-q input { width: 20px; height: 20px; accent-color: var(--pt-violet); flex: none; margin: 0; }
 .pt-opt-q b { flex: 1; font-size: 15.5px; }
 /* Sheet PT_TestDone: centred success mark. */
 .pt-done-mark { width: 92px; height: 92px; border-radius: 46px; background: var(--pt-violet); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 10px var(--pt-tint), 0 0 0 11px rgba(214, 190, 130, 0.55); }
 /* Sheet PT_Test: the shared question component restyled for phones (serif 22 prompt, 16px option cards). */
-.pt-take { --ap-violet: #5b087b; --ap-tint: #f6eefa; }
+.pt-take { --ap-violet: var(--pt-violet, #5b087b); --ap-tint: var(--pt-lav2, #f6eefa); }
 .pt-take h2 { font-family: var(--font-phone-serif), Lora, Georgia, serif !important; font-size: 22px !important; font-weight: 600; line-height: 1.3 !important; }
 .pt-take label.group { min-height: 0; padding: 14px; border: 1px solid #e6e0ea; border-radius: 16px; background: #fff; font-size: 15.5px; font-weight: 700; }
-.pt-take label.group:has(:checked) { border: 2px solid #5b087b; background: #f6eefa; padding: 13px; }
+.pt-take label.group:has(:checked) { border: 2px solid var(--pt-violet, #5b087b); background: var(--pt-lav2, #f6eefa); padding: 13px; }
 .pt-take .ap-input { font-family: inherit; border-radius: 16px; background: #fff; border: 1px solid #e6e0ea; }
 .pt-letter { border-radius: 20px; overflow: hidden; background: #fff; box-shadow: var(--pt-shadow); }
 /* Dropdowns on phones (sheet .fld; the open list has no sheet screen, so it uses the pt card + selected-tint pieces). */
 .pt-fld { height: 48px !important; min-height: 48px; border: 1px solid #e6e0ea !important; border-radius: 12px !important; background: #fff !important; padding: 0 14px !important; font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; font-size: 16px; color: #1f1a20; box-shadow: none; }
-.pt-fld[aria-expanded="true"] { border-color: #5b087b !important; box-shadow: 0 0 0 3px #efdff6 !important; }
+.pt-fld[aria-expanded="true"] { border-color: var(--pt-violet, #5b087b) !important; box-shadow: 0 0 0 3px var(--pt-tint, #efdff6) !important; }
 .pt-menu { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; border: 0 !important; border-radius: 20px !important; padding: 6px !important; background: #fff; box-shadow: 0 1px 2px rgba(28, 18, 40, 0.05), 0 18px 40px -14px rgba(28, 18, 40, 0.32) !important; }
 .pt-menu li { min-height: 48px; border-radius: 14px; padding: 0 12px; font-size: 15.5px; font-weight: 600; color: #1f1a20; }
-.pt-menu li[aria-selected="true"] { background: #f6eefa; color: #5b087b; font-weight: 700; }
+.pt-menu li[aria-selected="true"] { background: var(--pt-lav2, #f6eefa); color: var(--pt-violet, #5b087b); font-weight: 700; }
 /* Every form field inside a phone page = sheet .fld (text, date, time, phone, email; textareas keep their height). */
 .pt .ap-input { min-height: 48px; border: 1px solid #e6e0ea; border-radius: 12px; background: #fff; font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; font-size: 16px; color: #1f1a20; box-shadow: none; }
 .pt input.ap-input, .pt button.ap-input { height: 48px; padding: 0 14px; }
-.pt .ap-input:focus, .pt .ap-input[aria-expanded="true"] { border-color: #5b087b !important; box-shadow: 0 0 0 3px #efdff6 !important; outline: none; }
+.pt .ap-input:focus, .pt .ap-input[aria-expanded="true"] { border-color: var(--pt-violet, #5b087b) !important; box-shadow: 0 0 0 3px var(--pt-tint, #efdff6) !important; outline: none; }
 .pt .ap-input[aria-invalid="true"] { border-color: #e11d48 !important; }
 /* Date picker sheet (phones only): phone fonts, plum selection, round close like .rb. */
-.pt-date { --ap-violet: #5b087b; --ap-tint: #f6eefa; --ap-line-2: #f3f0f5; font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
+.pt-date { --ap-violet: var(--pt-violet, #5b087b); --ap-tint: var(--pt-lav2, #f6eefa); --ap-line-2: #f3f0f5; font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
 .pt-date .ap-serif { font-family: var(--font-phone-serif), Lora, Georgia, serif !important; font-weight: 600; }
 .pt-date [role="dialog"] { border-radius: 28px 28px 0 0; }
 .pt-date button[aria-label="Close"] { background: #fff; box-shadow: 0 1px 2px rgba(28, 18, 40, 0.06), 0 6px 14px -6px rgba(28, 18, 40, 0.18); color: #1f1a20; }
@@ -319,3 +319,34 @@ div.pt-drow { cursor: default; }
 .pt [data-pt="kv"] dt { font-weight: 400 !important; font-size: 14px !important; color: var(--pt-muted) !important; flex: none; max-width: 48%; }
 .pt [data-pt="kv"] dd { text-align: right; font-size: 14.5px !important; min-width: 0; }
 .pt .ax-label { text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 700; color: var(--pt-ink); }
+
+/* Staff pages only are white on phones (lead 2026-12-24: "white like admin", staff only). Applicant pages stay cream. */
+.staff-theme .pt { --pt-bg: #ffffff; }
+@media (max-width: 767px) {
+  .staff-theme .sc-panel { --ap-bg: #ffffff; }
+  .staff-theme .sc-head { background: #ffffff !important; }
+}
+
+/* Staff uses its own violet everywhere on phones (lead 2026-12-24: "no pages or section should use applicant's or any
+   other colour"). The nav and sheets sit outside .pt, so the variables are set on the whole staff theme. */
+.staff-app, .staff-theme { --pt-violet: #4f3aa8; --pt-plum: #2c1f6e; --pt-tint: #ece8f8; --pt-lav: #f1eefa; --pt-lav2: #f1eefa; }
+.staff-theme .pt { --pt-violet: #4f3aa8; --pt-plum: #2c1f6e; --pt-tint: #ece8f8; --pt-lav: #f1eefa; --pt-lav2: #f1eefa; }
+
+/* Scan to clock in / out on phones (sheet PT_Scan, lead 2026-12-24: "match the new fonts and design"): Karla body,
+   Lora titles, white page, the round white back button and the staff dark pill. Desktop scan screen unchanged. */
+@media (max-width: 767px) {
+  .staff-scan { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; background: #fff !important; color: #1f1a20; -webkit-font-smoothing: antialiased; }
+  .applicant-shell.staff-scan, .staff-scan :where(b, p, span, button, h1, h2) { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
+  .staff-scan .ap-serif { font-family: var(--font-phone-serif), Lora, Georgia, serif !important; font-weight: 600; letter-spacing: -0.01em; }
+  .staff-scan .ap-sm { font-size: 14px; line-height: 1.45; color: #625a64; }
+  .staff-scan > div:first-child > b { font-size: 17px; font-weight: 700; }
+  .staff-scan > div:first-child > button { width: 40px; height: 40px; background: #fff; box-shadow: 0 1px 2px rgba(28,18,40,.06), 0 6px 14px -6px rgba(28,18,40,.18); }
+  .staff-scan button.rounded-full.bg-\(--ap-violet\) { background: #2c1f6e; height: 48px; font-size: 15px; }
+}
+
+/* Every Staff page on phones has a white page (lead 2026-12-24: "make sure all staff page bg are white"), light theme only. */
+@media (max-width: 767px) {
+  html:not([data-staff-theme="dark"]).staff-app .applicant-shell,
+  html:not([data-staff-theme="dark"]) .applicant-shell.staff-theme { --ap-bg: #ffffff; background: #ffffff; }
+  html:not([data-staff-theme="dark"]).staff-app body { background: #ffffff; }
+}

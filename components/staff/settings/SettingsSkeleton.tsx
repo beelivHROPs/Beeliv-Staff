@@ -1,7 +1,8 @@
 import { Sk } from "../kit";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /** Also used by the route-level loading.tsx (server-safe: no hooks). Matches the Settings layout. */
-export function SettingsSkeleton() {
+function SettingsSkeletonDesk() {
   return (
     <div className="w-full pt-1" aria-busy="true" aria-label="Loading your settings">
       <h1 className="sr-only">Settings</h1>
@@ -14,4 +15,9 @@ export function SettingsSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function SettingsSkeleton() {
+  return <PhoneOr phone={<PtStaffListSk title="Settings" />}><SettingsSkeletonDesk /></PhoneOr>;
 }

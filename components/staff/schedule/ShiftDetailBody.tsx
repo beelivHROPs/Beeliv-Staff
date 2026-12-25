@@ -9,6 +9,9 @@ import { ErrorPanel } from "../ErrorPanel";
 import { LogIn } from "../icons";
 import { ActionPill, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, StateCard } from "../kit";
 import { BackCrumb, ShiftTimeline, fullDateLong } from "./parts";
+import { PtShiftDetail } from "./PtShiftDetail";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PhoneOr, PtStaffShiftSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 const WORD: Record<Shift["status"], { word: string; dot: string }> = {
   scheduled: { word: "Scheduled", dot: "bg-[#c4b8ff]" },
@@ -19,6 +22,12 @@ const WORD: Record<Shift["status"], { word: string; dot: string }> = {
 
 /** Shift detail (brief section 7): date, time, outlet, location, role, instructions, plus the shift's events. */
 export function ShiftDetailBody({ shiftId }: { shiftId: string }) {
+  const phone = useIsPhone();
+  if (phone === true) return <PtShiftDetail shiftId={shiftId} />;
+  return <ShiftDetailDesktop shiftId={shiftId} />;
+}
+
+function ShiftDetailDesktop({ shiftId }: { shiftId: string }) {
   const today = todayISO();
   // Same window as the Schedule page; the shift is looked up client-side.
   const range = useMemo(() => ({ from: addDays(today, -60), to: addDays(today, 90) }), [today]);
@@ -103,7 +112,7 @@ function Detail({ s, isToday }: { s: Shift; isToday: boolean }) {
   );
 }
 
-export function ShiftDetailSkeleton() {
+function ShiftDetailSkeletonDesk() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading shift">
       <Sk className="h-[220px] rounded-[26px]" />
@@ -113,4 +122,9 @@ export function ShiftDetailSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function ShiftDetailSkeleton() {
+  return <PhoneOr phone={<PtStaffShiftSk />}><ShiftDetailSkeletonDesk /></PhoneOr>;
 }

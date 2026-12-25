@@ -8,6 +8,7 @@ import { History } from "../icons";
 import { ErrorPanel } from "../ErrorPanel";
 import { ActionPill, Dot, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, StateCard } from "../kit";
 import { fullDate } from "../schedule/parts";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /**
  * My Assignment (brief section 6). Assignment is NOT permanent profile data:
@@ -254,7 +255,7 @@ export function AssignmentSkeleton() {
 }
 
 /** Route-level loading UI (heading + skeleton). */
-export function AssignmentLoading() {
+function AssignmentLoadingDesk() {
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2">
       <h1 className="sr-only">My Assignment</h1>
@@ -264,4 +265,9 @@ export function AssignmentLoading() {
       <AssignmentSkeleton />
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function AssignmentLoading() {
+  return <PhoneOr phone={<PtStaffListSk title="My assignment" />}><AssignmentLoadingDesk /></PhoneOr>;
 }

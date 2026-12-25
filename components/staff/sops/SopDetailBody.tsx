@@ -12,11 +12,12 @@ import { ActionPill, Dot, Facts, PANEL, Panel, Sk, StateCard, confirmAction } fr
 import { toEntries, type LearningEntry } from "./learning";
 import { ReaderSkeleton, SopFullReader } from "./SopFullReader";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 const BACK_HREF = "/staff/sops-training";
 
 /** Route-level loading UI: the reader frame (SOPs open full screen). */
-export function SopDetailSkeleton() {
+function SopDetailSkeletonDesk() {
   return <ReaderSkeleton />;
 }
 
@@ -184,4 +185,9 @@ function ProgressPanel({ entry }: { entry: LearningEntry }) {
       </div>
     </Panel>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function SopDetailSkeleton() {
+  return <PhoneOr phone={<PtStaffListSk title="SOP" href="/staff/sops-training" />}><SopDetailSkeletonDesk /></PhoneOr>;
 }

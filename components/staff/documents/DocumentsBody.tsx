@@ -12,10 +12,13 @@ import type { StaffDocument } from "@/lib/staff/types";
 import { ClipboardList as ClipboardCheck } from "../icons";
 import { ActionPill, Disc, PASTEL } from "../kit";
 import { DocumentsPhone, DocumentsPhoneSkeleton } from "./DocumentsPhone";
+import { PtStaffDocuments } from "./PtStaffDocuments";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { PhoneOr, PtStaffDocumentsSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /** Route-level and in-page loading: one skeleton for every width (the same layout is used everywhere). */
-export function DocumentsSkeleton() {
+function DocumentsSkeletonDesk() {
   return <DocumentsPhoneSkeleton />;
 }
 
@@ -30,8 +33,9 @@ export function DocumentsBody() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const profile = useStaffProfile().data;
   const ownerName = profile ? `${profile.preferredName ?? profile.firstName} ${profile.lastName}` : "";
+  const phone = useIsPhone();
 
-  if (status === "loading") return <DocumentsSkeleton />;
+  if (status === "loading" && phone !== true) return <DocumentsSkeleton />;
 
   async function send(doc: StaffDocument, file: File) {
     // Demo: the real file is kept in this browser so it can be previewed; otherwise only the usual checks run.
@@ -42,14 +46,15 @@ export function DocumentsBody() {
     try {
       // Replace when a file already exists, otherwise a first upload.
       await ((doc.hasCurrentFile ?? Boolean(doc.fileName)) ? replaceStaffDocument(doc.id, file) : uploadStaffDocument(doc.id, file));
-      toast.add({ title: "Document uploaded", description: "Check its status below. Uploading does not mean it has been approved.", type: "success" });
+      toast.add({ title: "Sent to Beeliv for checking", type: "success" });
     } catch (e) {
-      toast.add({ title: "We couldn't confirm the upload", description: errorMessage(e, "Refresh your documents to check its status before trying again."), type: "error" });
+      toast.add({ title: "Upload not confirmed", description: errorMessage(e, "Refresh to check its status."), type: "error" });
     } finally {
       setBusyId(null);
     }
   }
 
+  if (phone === true) return <PtStaffDocuments docs={data ?? []} status={status} retry={retry} ownerName={ownerName} busyId={busyId} onFile={send} />;
   const onboarding = profile?.accountStatus === "onboarding";
   return (
     <>
@@ -71,4 +76,9 @@ export function DocumentsBody() {
       <DocumentsPhone docs={data ?? []} status={status} retry={retry} ownerName={ownerName} busyId={busyId} onFile={send} />
     </>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function DocumentsSkeleton() {
+  return <PhoneOr phone={<PtStaffDocumentsSk />}><DocumentsSkeletonDesk /></PhoneOr>;
 }

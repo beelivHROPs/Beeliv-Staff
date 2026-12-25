@@ -1,5 +1,8 @@
 "use client";
 
+import { PtAttDay } from "./PtAttendancePages";
+import { useIsPhone } from "@/components/talent-phone/kit";
+
 import { useMemo } from "react";
 import { CircleAlert, Search } from "@/components/applicant/icons";
 import { addDays, formatClockRange, formatDateTimeClock, todayISO } from "@/lib/staff/format";
@@ -8,6 +11,7 @@ import type { AttendanceRecord, Shift } from "@/lib/staff/types";
 import { ErrorPanel } from "../ErrorPanel";
 import { ActionPill, Facts, HERO_SURFACE, HeroDeco, Panel, Sk, StateCard } from "../kit";
 import { BackCrumb, fullDateLong } from "../schedule/parts";
+import { PhoneOr, PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 const STATE = {
   recorded: { word: "Recorded", dot: "bg-[#86efac]" },
@@ -17,6 +21,11 @@ const STATE = {
 
 /** Attendance record detail: the day, check-in/out times and its shift (when known). */
 export function AttendanceDetailBody({ recordId }: { recordId: string }) {
+  const phone = useIsPhone();
+  return phone === true ? <PtAttDay recordId={recordId} /> : <DetailDesktop recordId={recordId} />;
+}
+
+function DetailDesktop({ recordId }: { recordId: string }) {
   const today = todayISO();
   const range = useMemo(() => ({ from: addDays(today, -60), to: addDays(today, 90) }), [today]);
   const history = useAttendanceHistory();
@@ -106,11 +115,16 @@ function Detail({ r, shift }: { r: AttendanceRecord; shift: Shift | null }) {
   );
 }
 
-export function AttendanceDetailSkeleton() {
+function AttendanceDetailSkeletonDesk() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading record">
       <Sk className="h-[220px] rounded-[26px]" />
       <Sk className="h-[200px]" />
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function AttendanceDetailSkeleton() {
+  return <PhoneOr phone={<PtStaffListSk title="Attendance" href="/staff/attendance" rows={5} />}><AttendanceDetailSkeletonDesk /></PhoneOr>;
 }

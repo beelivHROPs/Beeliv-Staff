@@ -7,13 +7,12 @@
  */
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Calendar, ChevronRight, CircleAlert, Clock3, ExternalLink, FileText, MapPin, Sun, Upload, Video } from "@/components/applicant/icons";
+import { ChevronRight, ExternalLink, FileText, Sun, Video } from "@/components/applicant/icons";
 import { addDays, formatClock, formatDateTimeClock, longDate, parseDate, todayISO, weekday } from "@/lib/staff/format";
 import { useSchedule, useSopLibrary, useTraining } from "@/lib/staff/hooks";
 import { sopMeta, sopStatus } from "@/lib/staff/sops/derive";
 import type { Shift, StaffHome } from "@/lib/staff/types";
-import { BookOpen, ScanQr } from "../icons";
-import { Ring } from "../kit";
+import { BookOpen } from "../icons";
 import { runClock } from "./HomeHero";
 import { useRange } from "./HomeMobile";
 import { useStaffFormQueue } from "../forms/FormPrompt";
@@ -43,183 +42,178 @@ function placeOnly(client: string, outlet: string): string {
   return o;
 }
 
-const CARD = "rounded-[20px] bg-(--ap-surface,#fff) shadow-[0_1px_2px_rgba(28,18,40,.05),0_12px_26px_-14px_rgba(28,18,40,.20)]";
 const EYEBROW = "text-[11.5px] font-extrabold tracking-[.08em] uppercase";
+const CARD = "rounded-[20px] bg-(--ap-surface,#fff) shadow-[0_1px_2px_rgba(28,18,40,.05),0_12px_26px_-14px_rgba(28,18,40,.20)]";
 
-/* ---------- Today (PT_SHome: plum card, gold eyebrow, hours ring, outlet block, white pill) ---------- */
+/* ---------- Today (lead 2026-12-24, option C: staff violet card, curved rings, serif time, shift facts) ---------- */
 
-function WhitePill({ icon: I, children, onClick, href }: { icon: IconT; children: React.ReactNode; onClick?: () => void; href?: string }) {
-  const cls = "relative flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-white text-[15.5px] font-extrabold text-[#4f3aa8] transition-transform active:scale-[.98]";
-  const inner = (
-    <>
-      <I className="size-[18px]" aria-hidden="true" />
-      {children}
-    </>
-  );
+function WhitePill({ children, onClick, href }: { children: React.ReactNode; onClick?: () => void; href?: string }) {
+  const cls = "flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15.5px] font-bold text-[#4f3aa8] transition-transform active:scale-[.98]";
   return href ? (
     <Link href={href} className={cls}>
-      {inner}
+      {children}
     </Link>
   ) : (
     <button type="button" onClick={onClick} className={cls}>
-      {inner}
+      {children}
     </button>
   );
 }
 
+/** "10:00 AM" -> "10 AM"; keeps minutes when they matter ("9:30 AM"). */
+const clock = (t: string) => formatClock(t).replace(":00 ", " ");
+function inWords(ms: number): string {
+  const m = Math.max(0, Math.round(ms / 60_000));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h}h ${r}m` : `${h}h`;
+}
+const atTime = (iso: string, hhmm: string) => new Date(`${iso}T${hhmm.length === 5 ? `${hhmm}:00` : hhmm}`).getTime();
+
 export function PhoneToday({ home }: { home: StaffHome }) {
   const { today, assignment } = home;
   const shift = today.shift;
-  const [mountedAt] = useState(() => Date.now());
+  const [now] = useState(() => Date.now());
   const next = home.upcoming.find((s) => s.date > todayISO());
 
-  let eyebrow = "Today";
+  let status = "Day off";
+  let dot = "bg-white/60";
   let big = "Day off";
-  let detail: string | null = next ? `Next shift ${longDate(next.date)}, ${formatClock(next.startTime)}` : "Nothing is scheduled yet.";
+  let detail: string | null = next ? `Next shift ${longDate(next.date)}, ${clock(next.startTime)}` : "Nothing is scheduled yet.";
+  let facts: { k: string; v: string }[] = [];
   let caption: string | null = null;
-  let action: React.ReactNode = next ? (
-    <WhitePill icon={Calendar} href={`/staff/schedule/${next.id}`}>
-      View next shift
-    </WhitePill>
-  ) : null;
-  let ring = 0;
-  let ringText: React.ReactNode = <Sun className="size-5" aria-hidden="true" />;
-  let ringLabel = "Day off";
-  let place: { name: string; where: string } | null = assignment ? { name: assignment.client.name, where: placeOnly(assignment.client.name, assignment.outlet.name) } : null;
+  let action: React.ReactNode = next ? <WhitePill href={`/staff/schedule/${next.id}`}>View next shift</WhitePill> : null;
+  let progress: number | null = null;
 
   if (!assignment) {
+    status = "Welcome";
     big = "No assignment yet";
-    detail = "Beeliv will let you know as soon as one is confirmed.";
+    detail = "Beeliv will tell you as soon as one is confirmed.";
     action = null;
   } else if (shift && today.state !== "no-shift") {
     const hrs = hoursOf(shift);
-    big = `${formatClock(shift.startTime)} – ${formatClock(shift.endTime)}`;
-    eyebrow = `Today · ${bandOf(shift.startTime)}`;
-    detail = `${shift.role} · ${fmtH(hrs)} hours`;
-    place = { name: shift.client, where: `${placeOnly(shift.client, shift.outlet)}${shift.section ? ` · ${shift.section}` : ""}` };
-    ringText = <b className="text-[15px] leading-none tabular-nums">{fmtH(hrs)}h</b>;
-    ringLabel = `${fmtH(hrs)} hour shift`;
-    const view = (
-      <WhitePill icon={Clock3} href={`/staff/schedule/${shift.id}`}>
-        View shift
-      </WhitePill>
-    );
+    const start = atTime(shift.date, shift.startTime);
+    const end = start + hrs * 3_600_000;
+    big = `${clock(shift.startTime)} – ${clock(shift.endTime)}`;
+    detail = `${shift.role} · ${placeOnly(shift.client, shift.outlet) === shift.outlet ? shift.outlet : `${shift.client}, ${placeOnly(shift.client, shift.outlet)}`}`;
+    facts = [
+      { k: "Hours", v: `${fmtH(hrs)}h` },
+      { k: shift.section ? "Section" : "Shift", v: shift.section || bandOf(shift.startTime).replace(" shift", "") },
+      start > now ? { k: "Starts in", v: inWords(start - now) } : { k: "Ends", v: clock(shift.endTime) },
+    ];
+    const view = <WhitePill href={`/staff/schedule/${shift.id}`}>View shift</WhitePill>;
     switch (today.state) {
       case "ready":
-        caption = "Scan the code on your manager's phone at the outlet";
-        action = (
-          <WhitePill icon={ScanQr} onClick={() => runClock("in", shift)}>
-            Scan to clock in
-          </WhitePill>
-        );
+        status = "Ready to clock in";
+        dot = "bg-[#5fd48a]";
+        caption = "Scan the code on your manager's phone.";
+        action = <WhitePill onClick={() => runClock("in", shift)}>Scan to clock in</WhitePill>;
         break;
       case "upcoming":
-        eyebrow = `Later today · ${bandOf(shift.startTime)}`;
-        caption = "Clock-in opens 2 hours before you start";
+        status = `Later today · ${bandOf(shift.startTime)}`;
+        dot = "bg-[#e9d7a6]";
+        caption = "Clock-in opens 2 hours before you start.";
         action = view;
         break;
       case "checked-in": {
-        eyebrow = "On shift";
+        status = "On shift";
+        dot = "bg-[#5fd48a]";
+        const inAt = today.checkedInAt ? new Date(today.checkedInAt).getTime() : now;
+        progress = Math.min(1, Math.max(0.04, (now - inAt) / (hrs * 3_600_000)));
+        facts[2] = { k: "Time left", v: inWords(end - now) };
         caption = today.checkedInAt ? `Clocked in at ${formatDateTimeClock(today.checkedInAt)}` : null;
-        const start = today.checkedInAt ? new Date(today.checkedInAt).getTime() : mountedAt;
-        ring = Math.min(1, Math.max(0.04, (mountedAt - start) / (hrs * 3_600_000)));
-        action = (
-          <WhitePill icon={ScanQr} onClick={() => runClock("out", shift)}>
-            Scan to clock out
-          </WhitePill>
-        );
+        action = <WhitePill onClick={() => runClock("out", shift)}>Scan to clock out</WhitePill>;
         break;
       }
       case "checked-out":
-        eyebrow = "Done for today";
-        caption = today.checkedOutAt ? `Clocked out at ${formatDateTimeClock(today.checkedOutAt)}. Thank you.` : "Thank you for today.";
-        ring = 1;
+        status = "Done for today";
+        dot = "bg-white/60";
+        progress = 1;
+        if (today.checkedOutAt) facts[2] = { k: "Clocked out", v: formatDateTimeClock(today.checkedOutAt) };
+        caption = "Thank you for today.";
         action = view;
         break;
       case "attention":
-        eyebrow = "Needs a look";
+        status = "Needs a look";
+        dot = "bg-[#f2b84b]";
         caption = today.attentionReason ?? "Your attendance needs a quick look.";
-        action = (
-          <WhitePill icon={CircleAlert} href="/staff/attendance">
-            View attendance
-          </WhitePill>
-        );
+        action = <WhitePill href="/staff/attendance">View attendance</WhitePill>;
         break;
     }
   }
 
   return (
-    <section aria-label="Today" className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[26px] bg-[#5a44bb] p-5 text-white shadow-[0_20px_36px_-20px_#4f3aa8]">
-      <span aria-hidden="true" className="pointer-events-none absolute -top-[60px] -right-[50px] size-[200px] rounded-full border-[1.5px] border-white/14" />
-      <span aria-hidden="true" className="pointer-events-none absolute -top-5 -right-2.5 size-[120px] rounded-full border-[1.5px] border-white/12" />
-      <div className="relative flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className={`${EYEBROW} text-[#e9d7a6]`}>{eyebrow}</p>
-          <p className="mt-1.5 text-[24px] leading-[1.15] font-bold whitespace-nowrap tabular-nums max-[380px]:text-[21px]">{big}</p>
-          {detail ? <p className="mt-1 text-[13.5px] text-white/72">{detail}</p> : null}
-        </div>
-        <Ring value={ring} size={64} stroke={6} track="rgba(255,255,255,.14)" arc="#e9d7a6" label={ringLabel}>
-          {ringText}
-        </Ring>
-      </div>
-      {place ? (
-        <p className="relative flex items-center gap-2.5 rounded-2xl bg-white/12 px-3 py-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[15px] font-extrabold text-[#4f3aa8]" aria-hidden="true">
-            {place.name.slice(0, 1)}
-          </span>
-          <span className="min-w-0 leading-tight">
-            <b className="block truncate text-[14.5px]">{place.name}</b>
-            <span className="mt-0.5 flex items-center gap-1 text-[12.5px] text-white/72">
-              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{place.where}</span>
-            </span>
-          </span>
-        </p>
+    <section aria-label="Today" className="relative isolate flex flex-col overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#5a44bb,#4a35a6)] px-5 pt-5 pb-5 text-white shadow-[0_20px_36px_-20px_#4f3aa8]">
+      <span aria-hidden="true" className="pointer-events-none absolute -top-[70px] -right-[60px] size-[220px] rounded-full border-[1.5px] border-white/14" />
+      <span aria-hidden="true" className="pointer-events-none absolute -top-6 -right-4 size-[130px] rounded-full border-[1.5px] border-white/12" />
+      <span className="relative inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white/85">
+        <i className={`size-[7px] rounded-full ${dot}`} aria-hidden="true" />
+        {status}
+      </span>
+      <p className="pt-serif relative mt-2 text-[34px] leading-[1.05] tracking-[-.025em] whitespace-nowrap max-[380px]:text-[29px]">{big}</p>
+      {detail ? <p className="relative mt-1.5 truncate text-[14px] text-white/72">{detail}</p> : null}
+      {facts.length ? (
+        <dl className="relative mt-4 grid grid-cols-[.75fr_1.5fr_1fr] rounded-2xl bg-white/10 py-2.5">
+          {facts.map((f, i) => (
+            <div key={f.k} className={`min-w-0 px-3 ${i ? "border-l border-white/15" : ""}`}>
+              <dt className="text-[11.5px] font-semibold text-white/60">{f.k}</dt>
+              <dd className="mt-0.5 truncate text-[14.5px] font-bold tabular-nums">{f.v}</dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
-      {action}
-      {caption ? <p className="-mt-2 text-center text-[12.5px] text-white/65">{caption}</p> : null}
+      {progress !== null ? (
+        <span className="relative mt-3.5 block h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Shift progress" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <span className="block h-full rounded-full bg-[#e9d7a6]" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </span>
+      ) : null}
+      {action ? <div className="relative mt-4">{action}</div> : null}
+      {caption ? <p className="relative mt-2.5 text-center text-[12.5px] text-white/65">{caption}</p> : null}
     </section>
   );
 }
 
-/* ---------- Needs you (PT_SHome: white card, gold edge, small outline button) ---------- */
+/* ---------- Needs you (option C: heading with a red count, small cards that swipe sideways) ---------- */
+
+const shortDate = (iso: string) => parseDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 function PhoneNeedsYou({ home }: { home: StaffHome }) {
   const lib = useSopLibrary();
   const unread = (lib.data ?? []).filter((s) => sopStatus(s) === "new");
-  const first = home.requiredActions.find((a) => a.kind !== "sop" && a.kind !== "training") ?? home.requiredActions[0];
-  // A form waiting (after "Later" on the pop-up) shows here when nothing else is owed.
-  const form = useStaffFormQueue().waiting[0];
-  let title: string, href: string, button: string, due: string | null = null;
-  const more = Math.max(0, home.requiredActions.length - 1);
-  if (first) {
-    title = first.title;
-    href = first.href;
-    button = first.actionLabel;
-    due = first.dueDate ? `Due before ${parseDate(first.dueDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : null;
-  } else if (form) {
-    title = form.title;
-    href = `/staff/forms/${form.id}`;
-    button = "Start";
-  } else if (unread.length) {
-    title = unread.length === 1 ? `Read: ${unread[0].title}` : `${unread.length} new SOPs to read`;
-    href = "/staff/sops-training";
-    button = "Open";
-  } else return null;
-  const doc = first?.kind === "document" || first?.kind === "document-request";
-  const Icon = doc ? Upload : CircleAlert;
+  const forms = useStaffFormQueue().waiting;
+  const today = todayISO();
+  const items: { key: string; title: string; href: string; top: string; late: boolean }[] = [
+    ...home.requiredActions.map((a) => ({
+      key: a.id ?? `${a.kind}-${a.title}`,
+      title: a.title,
+      href: a.href,
+      top: a.dueDate ? `Due ${shortDate(a.dueDate)}` : a.actionLabel,
+      late: !!a.dueDate && a.dueDate <= today,
+    })),
+    ...forms.map((f) => ({ key: `form-${f.id}`, title: f.title, href: `/staff/forms/${f.id}`, top: "Form to complete", late: false })),
+    ...(unread.length && !home.requiredActions.some((a) => a.kind === "sop")
+      ? [{ key: "sops", title: unread.length === 1 ? unread[0].title : `${unread.length} new SOPs to read`, href: "/staff/sops-training", top: "New to read", late: false }]
+      : []),
+  ];
+  if (items.length === 0) return null;
   return (
-    <Link href={href} className={`${CARD} flex items-center gap-3 px-4 py-3.5 text-(--ap-ink) shadow-[inset_4px_0_0_#c9a24a,0_1px_2px_rgba(28,18,40,.05),0_10px_22px_-14px_rgba(28,18,40,.22)]`}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-[#f5ecd8] text-[#7a5d1e]">
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={`${EYEBROW} text-[#7a5d1e]`}>Needs you{more > 0 ? ` · ${more} more` : ""}</span>
-        <b className="mt-0.5 block text-[15px] leading-snug">{title}</b>
-        {due ? <span className="text-[13px] text-(--ap-muted)">{due}</span> : null}
-      </span>
-      <span className="inline-flex h-9 shrink-0 items-center rounded-full border border-(--ap-line) bg-(--ap-surface,#fff) px-3.5 text-[13.5px] font-bold">{button}</span>
-    </Link>
+    <section aria-labelledby="ph-needs" className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <h2 id="ph-needs" className="pt-h2">Needs you</h2>
+        <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#c8102e] px-1.5 text-[12px] font-extrabold text-white tabular-nums">{items.length}</span>
+      </div>
+      <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-0.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {items.map((it) => (
+          <li key={it.key} className={`shrink-0 snap-start ${items.length === 1 ? "w-full" : "w-[66%]"}`}>
+            <Link href={it.href} className={`${CARD} flex h-full flex-col gap-1 p-3.5 text-(--ap-ink)`}>
+              <span className={`text-[12px] font-extrabold ${it.late ? "text-[#c8102e]" : "text-[#7a5d1e]"}`}>{it.top}</span>
+              <b className="line-clamp-2 text-[15px] leading-[1.3]">{it.title}</b>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -253,17 +247,17 @@ function PhoneWeek({ shifts, r }: { shifts: Shift[]; r: ReturnType<typeof useRan
   const max = Math.max(1, ...bars.map((b) => b.hrs));
   return (
     <section aria-label="Your hours" className="flex flex-col gap-3.5 rounded-[20px] bg-[#ece8f8] p-[18px] text-(--ap-ink) shadow-[0_1px_2px_rgba(28,18,40,.05),0_12px_26px_-14px_rgba(28,18,40,.20)]">
-      <div className="flex items-end justify-between gap-3">
-        <div>
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
           <p className={`${EYEBROW} text-[#8a8494]`}>{mode === "week" ? "This week" : "This month"}</p>
-          <p className="mt-1 tabular-nums">
+          <p className="mt-1 truncate whitespace-nowrap tabular-nums">
             <b className="text-[30px] leading-none">{fmtH(done)}h</b>
             <span className="text-[14px] text-(--ap-muted)"> of {fmtH(planned)} planned</span>
           </p>
         </div>
-        <div className="flex rounded-full bg-white p-[3px]" role="group" aria-label="Show">
+        <div className="flex flex-none items-center rounded-full bg-white p-[3px]" role="group" aria-label="Show">
           {(["week", "month"] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`h-[30px] rounded-full px-3.5 text-[13px] font-bold ${mode === m ? "bg-[#2c1f6e] text-white" : "text-(--ap-ink-2)"}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`flex h-[30px] items-center rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap ${mode === m ? "bg-[#2c1f6e] text-white" : "text-(--ap-ink-2)"}`}>
               {m === "week" ? "Week" : "Month"}
             </button>
           ))}
@@ -283,52 +277,39 @@ function PhoneWeek({ shifts, r }: { shifts: Shift[]; r: ReturnType<typeof useRan
   );
 }
 
-/* ---------- Read and learn (PT_SHome: sideways white cards with a tinted picture box) ---------- */
-
-const TINT = { blue: "bg-[#e0edf7] text-[#1f5f8b]", peach: "bg-[#fde7dc] text-[#8a3b12]", green: "bg-[#dcf1e4] text-[#1d6b3f]", gold: "bg-[#f5ecd8] text-[#7a5d1e]" } as const;
+/* ---------- Read and learn (lead 2026-12-24: up to three plain rows) ---------- */
 
 function PhoneLearn() {
   const lib = useSopLibrary();
   const training = useTraining();
-  const tiles = [
+  const rows = [
     ...(lib.data ?? []).map((s) => {
       const st = sopStatus(s);
-      return {
-        key: s.id, title: s.title, href: `/staff/sops-training/${s.id}`,
-        meta: `${sopMeta(s)}${st === "new" ? " · New" : st === "sign-off" ? " · Sign off" : ""}`,
-        icon: (s.kind === "video" ? Video : s.kind === "page" ? ExternalLink : FileText) as IconT,
-        tint: (s.kind === "video" ? "peach" : "blue") as keyof typeof TINT,
-        order: st === "read" ? 3 : st === "sign-off" ? 0 : 1,
-      };
+      return { key: s.id, title: s.title, href: `/staff/sops-training/${s.id}`, meta: sopMeta(s), tag: st === "new" ? "New" : st === "sign-off" ? "Sign off" : null, icon: (s.kind === "video" ? Video : s.kind === "page" ? ExternalLink : FileText) as IconT, order: st === "read" ? 3 : st === "sign-off" ? 0 : 1 };
     }),
-    ...(training.data ?? []).map((t) => ({
-      key: t.id, title: t.training.title, href: `/staff/sops-training/${t.id}`,
-      meta: `Training${t.training.durationMinutes ? ` · ${t.training.durationMinutes} min` : ""}`,
-      icon: BookOpen as IconT, tint: "green" as keyof typeof TINT, order: t.status === "completed" ? 3 : 2,
-    })),
+    ...(training.data ?? []).map((t) => ({ key: t.id, title: t.training.title, href: `/staff/sops-training/${t.id}`, meta: `Training${t.training.durationMinutes ? ` · ${t.training.durationMinutes} min` : ""}`, tag: null as string | null, icon: BookOpen as IconT, order: t.status === "completed" ? 3 : 2 })),
   ].sort((a, b) => a.order - b.order);
-  if (tiles.length === 0) return null;
+  if (rows.length === 0) return null;
   return (
-    <section aria-labelledby="ph-learn" className="flex flex-col gap-1.5">
+    <section aria-labelledby="ph-learn" className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <h2 id="ph-learn" className="pt-h2">Read and learn</h2>
-        <Link href="/staff/sops-training" className="pt-link">
-          All
-        </Link>
+        <Link href="/staff/sops-training" className="pt-link">All</Link>
       </div>
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-0.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {tiles.slice(0, 6).map((t) => (
-          <li key={t.key} className="w-[62%] shrink-0 snap-start">
-            <Link href={t.href} className={`${CARD} flex flex-col gap-2.5 p-3.5 text-(--ap-ink)`}>
-              <span className={`flex h-[70px] items-center justify-center rounded-[14px] ${TINT[t.tint]}`}>
-                <t.icon className="size-7" aria-hidden="true" />
-              </span>
-              <b className="line-clamp-2 text-[14.5px] leading-[1.3]">{t.title}</b>
-              <span className="-mt-1.5 truncate text-[12.5px] text-(--ap-muted)">{t.meta}</span>
-            </Link>
-          </li>
+      <div className="pt-card overflow-hidden">
+        {rows.slice(0, 3).map((t) => (
+          <Link key={t.key} href={t.href} className="pt-row">
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#ece8f8] text-[#4f3aa8]">
+              <t.icon className="size-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="pt-nm">{t.title}</span>
+              <span className="pt-sub">{t.meta}</span>
+            </span>
+            {t.tag ? <span className="pt-chip in"><i aria-hidden="true" />{t.tag}</span> : <ChevronRight className="size-4 text-(--ap-muted)" aria-hidden="true" />}
+          </Link>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }
@@ -397,8 +378,8 @@ export function PhoneHome({ home }: { home: StaffHome }) {
       <PhoneToday home={home} />
       <PhoneNeedsYou home={home} />
       <PhoneWeek shifts={shifts} r={r} />
-      <PhoneLearn />
       <PhoneTiles home={home} />
+      <PhoneLearn />
     </div>
   );
 }

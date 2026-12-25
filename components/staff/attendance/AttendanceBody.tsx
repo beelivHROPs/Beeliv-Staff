@@ -1,5 +1,7 @@
 "use client";
 
+import { useIsPhone } from "@/components/talent-phone/kit";
+
 import { useState } from "react";
 import Link from "next/link";
 import { Calendar, ChevronRight } from "@/components/applicant/icons";
@@ -11,6 +13,7 @@ import { History } from "../icons";
 import { ActionPill, Dot, PANEL, Sk, StateCard } from "../kit";
 import { AttendancePhone } from "./AttendancePhone";
 import { AttendanceDesktop } from "./AttendanceDesktop";
+import { PhoneOr, PtStaffAttendanceSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /**
  * Attendance (brief section 8). The backend reports the state; this screen
@@ -22,6 +25,8 @@ import { AttendanceDesktop } from "./AttendanceDesktop";
  * and the one action, then recent days. Desktop puts them side by side.
  */
 export function AttendanceBody() {
+  const phone = useIsPhone();
+  if (phone === true) return <AttendancePhone />;
   return (
     <>
       <div className="min-[1000px]:hidden">
@@ -179,7 +184,7 @@ export function RecordChip({ status }: { status: AttendanceRecord["status"] }) {
   return <Dot tone="ok">Recorded</Dot>;
 }
 
-export function AttendanceLoading() {
+function AttendanceLoadingDesk() {
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 min-[1000px]:grid min-[1000px]:grid-cols-[minmax(0,460px)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-x-8" aria-busy="true" aria-label="Loading attendance">
       <h1 className="sr-only">Attendance</h1>
@@ -190,4 +195,9 @@ export function AttendanceLoading() {
       </div>
     </div>
   );
+}
+
+/** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
+export function AttendanceLoading() {
+  return <PhoneOr phone={<PtStaffAttendanceSk />}><AttendanceLoadingDesk /></PhoneOr>;
 }
