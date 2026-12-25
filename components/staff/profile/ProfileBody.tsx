@@ -516,6 +516,7 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
   sensitiveLoad: ReturnType<typeof useSensitiveStatus>;
 }) {
   const [open, setOpen] = useState<PtSection | null>(null);
+  const [details, setDetails] = useState(false);
   const signOut = useSignOut();
   const added = (st?: string) => (st && st !== "empty" ? <PtChip tone="ok">Added</PtChip> : <PtChip tone="wn">Add</PtChip>);
   const rows: { id: PtSection; sub: string; chip?: ReactNode }[] = [
@@ -534,7 +535,7 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
     return (
       <div className="pt">
         <div className="pt-top">
-          <button type="button" className="pt-rb" aria-label="Back" onClick={() => setOpen(null)}>{PtIcon.back(18)}</button>
+          <button type="button" className="pt-rb" aria-label="Back" onClick={() => { setOpen(null); setDetails(true); }}>{PtIcon.back(18)}</button>
           <div className="pt-tt">{PT_TITLE[open]}</div>
           <PtBell />
         </div>
@@ -553,6 +554,29 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
     );
   }
 
+  const toAdd = todo?.left.length ?? 0;
+  if (details) {
+    return (
+      <div className="pt">
+        <div className="pt-top">
+          <button type="button" className="pt-rb" aria-label="Back" onClick={() => setDetails(false)}>{PtIcon.back(18)}</button>
+          <div className="pt-tt">Your details</div>
+          <PtBell />
+        </div>
+        <div className="pt-body" style={{ gap: 14 }}>
+          <div className="pt-card overflow-hidden">
+            {rows.map((r) => (
+              <button key={r.id} type="button" className="pt-row w-full text-left" onClick={() => { setDetails(false); setOpen(r.id); }} aria-label={PT_TITLE[r.id]}>
+                <span className="min-w-0 flex-1"><span className="pt-nm">{PT_TITLE[r.id]}</span><span className="pt-sub truncate">{r.sub}</span></span>
+                {r.chip ?? <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pt">
       <PtBackTop title="Profile" href="/staff/more" />
@@ -564,20 +588,6 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
           <span className="mt-1.5"><PtChip tone="in">{profile.staffId}</PtChip></span>
         </div>
 
-        {todo && todo.left.length ? (
-          <section className="flex flex-col gap-1.5">
-            <h2 className="pt-h2">To finish <span className="text-[13px] font-semibold text-[#8a8494]">{todo.done} of {todo.total} done</span></h2>
-            <div className="pt-card overflow-hidden">
-              {todo.left.map((t) => (
-                <button key={t.id} type="button" className="pt-row w-full text-left" onClick={() => setOpen(TODO_TARGET[t.id] ?? "personal")}>
-                  <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#f5ecd8] text-[#7a5d1e]">{PtIcon.pen(19)}</span>
-                  <span className="min-w-0 flex-1"><span className="pt-nm">{t.title}</span><span className="pt-sub">{t.sub}</span></span>
-                  <span className="pt-gbtn h-9! px-3.5! text-[13.5px]!">Add</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
 
         <div className="pt-card">
           <div className="pt-kv"><span>Phone</span><b>{profile.phone ? formatPhone(profile.phone) : "Not added"}</b></div>
@@ -585,32 +595,22 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
           <div className="pt-kv"><span>Emergency contact</span><b>{sensitive?.nextOfKin.maskedName ?? "Not added"}</b></div>
         </div>
 
-        <section className="flex flex-col gap-1.5">
-          <h2 className="pt-h2">Your details</h2>
-          <div className="pt-card overflow-hidden">
-            {rows.map((r) => (
-              <button key={r.id} type="button" className="pt-row w-full text-left" onClick={() => setOpen(r.id)} aria-label={PT_TITLE[r.id]}>
-                <span className="min-w-0 flex-1"><span className="pt-nm">{PT_TITLE[r.id]}</span><span className="pt-sub truncate">{r.sub}</span></span>
-                {r.chip ?? <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
-              </button>
-            ))}
-          </div>
-        </section>
 
         <div className="pt-card overflow-hidden">
-          <Link href="/staff/documents" className="pt-row">
-            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#e6e0f6] text-[#4f3aa8]">{PtIcon.doc(20)}</span>
-            <span className="min-w-0 flex-1"><span className="pt-nm">Agreements &amp; consents</span><span className="pt-sub">Review them in Documents</span></span>
-            <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
-          </Link>
+          <button type="button" className="pt-row w-full text-left" onClick={() => setDetails(true)} aria-label="Your details">
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#f5ecd8] text-[#7a5d1e]">{PtIcon.user(20)}</span>
+            <span className="min-w-0 flex-1"><span className="pt-nm">Your details</span><span className="pt-sub">{toAdd ? `${toAdd} to add · ID, bank, next of kin` : "ID, bank, next of kin, work history"}</span></span>
+            {toAdd ? <PtChip tone="wn">{toAdd} to add</PtChip> : <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
+          </button>
           <Link href="/staff/settings" className="pt-row">
-            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#efecf1] text-[#4a434c]">{PtIcon.user(20)}</span>
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#efecf1] text-[#4a434c]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg></span>
             <span className="min-w-0 flex-1"><span className="pt-nm">Settings</span><span className="pt-sub">Alerts, appearance, password</span></span>
             <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
           </Link>
           <button type="button" className="pt-row w-full text-left" onClick={() => void signOut()}>
-            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#ffe1e5] text-[#8a0f1e]">{PtIcon.arrow(20)}</span>
-            <span className="min-w-0 flex-1"><span className="pt-nm text-[#b4232f]!">Sign out</span></span>
+            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#ffe1e5] text-[#8a0f1e]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15" /><path d="M4 20h16" /><circle cx="14" cy="12" r=".8" /></svg></span>
+            <span className="min-w-0 flex-1"><span className="pt-nm">Sign out</span></span>
+            <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
           </button>
         </div>
       </div>

@@ -87,20 +87,17 @@ export function FormPrompt() {
           className={`applicant-shell staff-theme ${newsreader.variable} fixed z-[71] max-[767px]:font-(family-name:--font-phone-sans)! max-[767px]:[&_*]:font-(family-name:--font-phone-sans) bg-(--ap-surface,#fff) text-(--ap-ink) outline-none transition-[opacity,transform] duration-250 motion-reduce:transition-none max-[767px]:inset-x-0 max-[767px]:bottom-0 max-[767px]:rounded-t-[28px] max-[767px]:px-5 max-[767px]:pt-2.5 max-[767px]:pb-[calc(18px+env(safe-area-inset-bottom))] max-[767px]:shadow-[0_-20px_50px_rgba(20,10,40,.28)] max-[767px]:data-ending-style:translate-y-full max-[767px]:data-starting-style:translate-y-full min-[768px]:top-1/2 min-[768px]:left-1/2 min-[768px]:w-[420px] min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2 min-[768px]:rounded-[24px] min-[768px]:p-7 min-[768px]:shadow-[0_30px_70px_rgba(20,10,40,.35)] min-[768px]:data-ending-style:opacity-0 min-[768px]:data-starting-style:opacity-0`}
         >
           <span aria-hidden="true" className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-(--ap-line) min-[768px]:hidden" />
-          <div className="flex items-start gap-3.5">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-[15px] bg-(--ap-tint) text-(--ap-violet)">
-              <FileCheck2 className="size-6" aria-hidden="true" />
+          <div className="flex flex-col items-center text-center">
+            <span className="flex size-14 items-center justify-center rounded-[18px] bg-(--ap-tint) text-(--ap-violet)">
+              <FileCheck2 className="size-7" aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="m-0 text-[11.5px] font-extrabold tracking-[.08em] text-(--ap-violet) uppercase">{many ? `${waiting.length} forms to complete` : "Form to complete"}</p>
-              <Dialog.Title className="ap-serif max-[767px]:font-(family-name:--font-phone-serif)! m-0 mt-1 text-[24px] leading-[1.15] font-semibold text-(--ap-ink)">{first.title}</Dialog.Title>
-            </div>
+            <p className="m-0 mt-3.5 text-[11.5px] font-extrabold tracking-[.08em] text-(--ap-violet) uppercase">{many ? `${waiting.length} forms to complete` : "Form to complete"}</p>
+            <Dialog.Title className="ap-serif max-[767px]:font-(family-name:--font-phone-serif)! m-0 mt-1.5 text-[24px] leading-[1.2] font-semibold text-balance text-(--ap-ink)">{first.title}</Dialog.Title>
+            <Dialog.Description className="m-0 mt-2 text-[14.5px] leading-snug text-(--ap-muted)">
+              About {plural(estimateMinutes(first), "minute")} · {plural(first.questions.length, "question")}
+            </Dialog.Description>
+            <p className="m-0 mt-1 text-[14px] leading-snug text-(--ap-muted)">Your answers go to Beeliv HR. You can stop and come back to it.</p>
           </div>
-          <Dialog.Description className="m-0 mt-4 flex flex-wrap gap-2">
-            <span className="inline-flex h-8 items-center rounded-full bg-(--ap-tint-soft,#f4f1fb) px-3 text-[13px] font-bold text-(--ap-ink-2)">About {plural(estimateMinutes(first), "minute")}</span>
-            <span className="inline-flex h-8 items-center rounded-full bg-(--ap-tint-soft,#f4f1fb) px-3 text-[13px] font-bold text-(--ap-ink-2)">{plural(first.questions.length, "question")}</span>
-          </Dialog.Description>
-          <p className="m-0 mt-3 text-[14px] leading-snug text-(--ap-muted)">Your answers go to Beeliv HR. You can stop and come back to it.</p>
           <Link
             href={`/staff/forms/${first.id}`}
             onClick={() => setOpen(false)}
