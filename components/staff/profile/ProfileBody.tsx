@@ -21,8 +21,7 @@ import { StaffAvatar } from "../StaffAvatar";
 import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard, openProfileSection } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
-import { useIsPhone, PtBackTop, PtChip, PtIcon } from "@/components/talent-phone/kit";
-import { PtSheet } from "@/components/talent-phone/PtSheets";
+import { useIsPhone, PtBackTop, PtChip, PtIcon, PtBell } from "@/components/talent-phone/kit";
 import { useSignOut } from "../StaffShell";
 import type { StaffSensitiveStatus } from "@/lib/staff/types";
 import { errorMessage } from "@/lib/shared/error-messages";
@@ -531,6 +530,29 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
     { id: "access", sub: "Private · only Beeliv HR", chip: added(sensitive?.accessibility.state) },
   ];
 
+  if (open) {
+    return (
+      <div className="pt">
+        <div className="pt-top">
+          <button type="button" className="pt-rb" aria-label="Back" onClick={() => setOpen(null)}>{PtIcon.back(18)}</button>
+          <div className="pt-tt">{PT_TITLE[open]}</div>
+          <PtBell />
+        </div>
+        <div className="pt-body pt-staff-sheet applicant-shell pt-form !bg-transparent" style={{ gap: 14 }}>
+          {open === "contact" ? <PersonalCard profile={profile} fullName={fullName} /> : null}
+          {open === "personal" ? <PersonalDetailsCard load={personal} /> : null}
+          {open === "assignment" ? <AssignmentCard /> : null}
+          {open === "employment" ? <EmploymentCard /> : null}
+          {open === "education" ? <EducationCard load={personal} /> : null}
+          {open === "kin" ? <NextOfKinCard load={sensitiveLoad} /> : null}
+          {open === "nin" ? <NinCard load={sensitiveLoad} /> : null}
+          {open === "bank" ? <BankCard load={sensitiveLoad} /> : null}
+          {open === "access" ? <AccessibilityCard load={sensitiveLoad} /> : null}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pt">
       <PtBackTop title="Profile" href="/staff/more" />
@@ -567,7 +589,7 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
           <h2 className="pt-h2">Your details</h2>
           <div className="pt-card overflow-hidden">
             {rows.map((r) => (
-              <button key={r.id} type="button" className="pt-row w-full text-left" onClick={() => setOpen(r.id)}>
+              <button key={r.id} type="button" className="pt-row w-full text-left" onClick={() => setOpen(r.id)} aria-label={PT_TITLE[r.id]}>
                 <span className="min-w-0 flex-1"><span className="pt-nm">{PT_TITLE[r.id]}</span><span className="pt-sub truncate">{r.sub}</span></span>
                 {r.chip ?? <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
               </button>
@@ -593,19 +615,6 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
         </div>
       </div>
 
-      <PtSheet title={open ? PT_TITLE[open] : ""} open={!!open} onClose={() => setOpen(null)}>
-        <div className="pt-staff-sheet">
-          {open === "contact" ? <PersonalCard profile={profile} fullName={fullName} /> : null}
-          {open === "personal" ? <PersonalDetailsCard load={personal} /> : null}
-          {open === "assignment" ? <AssignmentCard /> : null}
-          {open === "employment" ? <EmploymentCard /> : null}
-          {open === "education" ? <EducationCard load={personal} /> : null}
-          {open === "kin" ? <NextOfKinCard load={sensitiveLoad} /> : null}
-          {open === "nin" ? <NinCard load={sensitiveLoad} /> : null}
-          {open === "bank" ? <BankCard load={sensitiveLoad} /> : null}
-          {open === "access" ? <AccessibilityCard load={sensitiveLoad} /> : null}
-        </div>
-      </PtSheet>
     </div>
   );
 }
