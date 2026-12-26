@@ -21,7 +21,7 @@ import { StaffAvatar } from "../StaffAvatar";
 import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard, openProfileSection } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
-import { useIsPhone, PtBackTop, PtChip, PtIcon, PtBell } from "@/components/talent-phone/kit";
+import { useIsPhone, PtAvatar, PtBackTop, PtChip, PtIcon, PtBell } from "@/components/talent-phone/kit";
 import { useSignOut } from "../StaffShell";
 import type { StaffSensitiveStatus } from "@/lib/staff/types";
 import { errorMessage } from "@/lib/shared/error-messages";
@@ -582,7 +582,7 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
       <PtBackTop title="Profile" href="/staff/more" />
       <div className="pt-body" style={{ gap: 14 }}>
         <div className="flex flex-col items-center gap-1 text-center">
-          <PhotoControl name={fullName} avatarUrl={profile.avatarUrl} />
+          <PtAvatar size={92} src={profile.avatarUrl ?? undefined} />
           <h1 className="mt-2 font-(family-name:--font-phone-serif)! text-[25px] leading-tight font-semibold">{fullName}</h1>
           {role ? <span className="text-[14px] text-[#625a64]">{role}</span> : null}
           <span className="mt-1.5"><PtChip tone="in">{profile.staffId}</PtChip></span>
@@ -597,11 +597,6 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
 
 
         <div className="pt-card overflow-hidden">
-          <button type="button" className="pt-row w-full text-left" onClick={() => setDetails(true)} aria-label="Your details">
-            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#f5ecd8] text-[#7a5d1e]">{PtIcon.user(20)}</span>
-            <span className="min-w-0 flex-1"><span className="pt-nm">Your details</span><span className="pt-sub">{toAdd ? `${toAdd} to add · ID, bank, next of kin` : "ID, bank, next of kin, work history"}</span></span>
-            {toAdd ? <PtChip tone="wn">{toAdd} to add</PtChip> : <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
-          </button>
           <Link href="/staff/settings" className="pt-row">
             <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#efecf1] text-[#4a434c]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg></span>
             <span className="min-w-0 flex-1"><span className="pt-nm">Settings</span><span className="pt-sub">Alerts, appearance, password</span></span>

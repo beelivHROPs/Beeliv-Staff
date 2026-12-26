@@ -72,8 +72,8 @@ function Row({ d, ownerName, busy, disabled, onFile }: { d: StaffDocument; owner
         <PtChip tone={chip.tone}>{chip.label}</PtChip>
       </button>
       <input ref={input} type="file" accept={ACCEPT} className="hidden" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
-      {viewing && canViewLive ? <OwnDocumentViewer slot={d.id} title={d.name} onClose={() => setViewing(false)} /> : null}
-      {viewing && meta ? <DocumentPreviewDialog fileKey={fileKey} title={d.name} ownerName={ownerName} label={d.name} onClose={() => setViewing(false)} /> : null}
+      {viewing && canViewLive ? <OwnDocumentViewer slot={d.id} title={d.name} onClose={() => setViewing(false)} onReplace={disabled ? undefined : () => { setViewing(false); input.current?.click(); }} /> : null}
+      {viewing && meta ? <DocumentPreviewDialog fileKey={fileKey} title={d.name} ownerName={ownerName} label={d.name} canReplace={!disabled} onClose={() => setViewing(false)} /> : null}
     </>
   );
 }

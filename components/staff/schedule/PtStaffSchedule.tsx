@@ -60,7 +60,7 @@ function ShiftRow({ s, today, title }: { s: Shift; today: string; title: string 
 
 export function PtStaffSchedule() {
   const today = todayISO();
-  const range = useMemo(() => ({ from: addDays(monday(today), -28), to: addDays(today, 90) }), [today]);
+  const range = useMemo(() => ({ from: addDays(monday(today), -91), to: addDays(today, 90) }), [today]);
   const { data, status, retry } = useSchedule(range);
   const shifts = useMemo(() => [...(data ?? [])].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime)), [data]);
   const [week, setWeek] = useState(() => monday(today));

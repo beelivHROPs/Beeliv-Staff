@@ -93,7 +93,11 @@ const PILL_ROW = "flex h-10.5 items-center gap-2.5 rounded-[9px] px-2.5 text-sm 
 function StaffShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const phone = useIsPhone();
-  const ptPage = phone === true && (PT_STAFF_PAGE.test(pathname) || !STAFF_ROUTE.test(pathname));
+  const ptRoute = PT_STAFF_PAGE.test(pathname) || !STAFF_ROUTE.test(pathname);
+  const ptPage = phone === true && ptRoute;
+  // Before the phone check settles (first load), a phone-frame route hides the old top bar and padding on phone
+  // widths by CSS, so the page's own header never shows twice (lead 2026-12-26).
+  const settling = phone === null && ptRoute;
   const { data: profile } = useStaffProfile();
   const { data: notes } = useNotifications();
   const { data: counts } = useNavCounts();
@@ -121,9 +125,13 @@ function StaffShellInner({ children }: { children: React.ReactNode }) {
 
         <div className="relative min-w-0">
           <DesktopTopbar unread={unread} items={bellItems} onOpenNote={openNote} profile={profile} />
-          {ptPage ? null : <MobileTopbar unread={unread} title={title} profile={profile} pathname={pathname} />}
+          {ptPage ? null : settling ? (
+            <div className="contents max-[767px]:hidden">
+              <MobileTopbar unread={unread} title={title} profile={profile} pathname={pathname} />
+            </div>
+          ) : <MobileTopbar unread={unread} title={title} profile={profile} pathname={pathname} />}
 
-          <main id="applicant-view" tabIndex={-1} className={ptPage ? "relative" : "relative mx-auto max-w-[1176px] px-[18px] pt-1.5 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[72px] min-[1361px]:pb-20"}>
+          <main id="applicant-view" tabIndex={-1} className={ptPage ? "relative" : settling ? "relative min-[768px]:mx-auto min-[768px]:max-w-[1176px] min-[768px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[72px] min-[1361px]:pb-20" : "relative mx-auto max-w-[1176px] px-[18px] pt-1.5 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-2.5 min-[768px]:pb-[72px] min-[1361px]:pb-20"}>
             <PtBellHrefContext.Provider value={STAFF_NOTIFICATIONS_HREF}>
               <PtUnreadContext.Provider value={unread}>
                 {noStaff ? <NoStaffAccess /> : (<><PilotNotice />{children}<FormPrompt /></>)}

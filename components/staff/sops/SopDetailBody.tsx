@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, ChevronLeft, FileText } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
@@ -13,6 +14,7 @@ import { toEntries, type LearningEntry } from "./learning";
 import { ReaderSkeleton, SopFullReader } from "./SopFullReader";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { PhoneOr, PtStaffSopSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PtBackTop, PtChip, PtIcon, useHidePtNav, useIsPhone } from "@/components/talent-phone/kit";
 
 const BACK_HREF = "/staff/sops-training";
 
@@ -36,6 +38,7 @@ function Back() {
 export function SopDetailBody({ id }: { id: string }) {
   const sops = useSOPs();
   const training = useTraining();
+  const phone = useIsPhone() === true;
 
   // SOP assignments (the ids the library also uses) go straight to the reader.
   if (sops.status === "ready" && sops.data?.some((s) => s.id === id)) return <SopFullReader id={id} />;
@@ -78,6 +81,7 @@ export function SopDetailBody({ id }: { id: string }) {
     );
   }
   if (entry.kind === "sop") return <SopFullReader id={id} />;
+  if (phone) return <PtTraining entry={entry} />;
 
   const facts: [string, string][] = [
     ["Type", "Training"],
@@ -116,6 +120,10 @@ export function SopDetailBody({ id }: { id: string }) {
 const MATERIAL_ID = "training-material";
 
 function TrainingSkeleton() {
+  return <PhoneOr phone={<PtStaffSopSk />}><TrainingSkeletonDesk /></PhoneOr>;
+}
+
+function TrainingSkeletonDesk() {
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 pt-2" aria-busy="true" aria-label="Loading">
       <h1 className="sr-only">SOPs &amp; Training</h1>
@@ -190,4 +198,77 @@ function ProgressPanel({ entry }: { entry: LearningEntry }) {
 /** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
 export function SopDetailSkeleton() {
   return <PhoneOr phone={<PtStaffSopSk />}><SopDetailSkeletonDesk /></PhoneOr>;
+}
+
+/**
+ * Phone training page (Stage 3, same frame as PT_Sop): violet material box on top, topic, title, who/when line,
+ * status chip, about text, progress, and one bottom action when there is one (Start, or Mark as complete).
+ */
+function PtTraining({ entry }: { entry: LearningEntry }) {
+  const [busy, setBusy] = useState(false);
+  const done = entry.status === "completed";
+  // No training material is published yet, so an item in progress can be marked complete from here (the backend decides).
+  const action = done ? null : entry.status === "assigned" ? "start" : "complete";
+  useHidePtNav(true);
+  const chip = done ? <PtChip tone="ok">Completed</PtChip> : entry.status === "in-progress" ? <PtChip tone="in">In progress</PtChip> : <PtChip tone="mu">Assigned</PtChip>;
+
+  async function run() {
+    if (action === "complete" && !(await confirmAction({ tone: "neutral", title: `Mark "${entry.title}" as complete?`, confirmLabel: "Mark complete" }))) return;
+    setBusy(true);
+    try {
+      if (action === "start") await startTraining(entry.id);
+      else await completeTraining(entry.id);
+      toast.add({ title: action === "start" ? "Training started" : "Training completed", type: "success" });
+    } catch (e) {
+      toast.add({ title: "We couldn't save that", description: errorMessage(e), type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="pt">
+      <PtBackTop title="Training" href={BACK_HREF} />
+      <div className="pt-body" style={{ gap: 14 }}>
+        <div className="relative flex aspect-video min-h-[200px] flex-col items-center justify-center gap-3 rounded-[24px] bg-[#5a44bb] px-6 text-center text-white">
+          <span className="flex size-16 items-center justify-center rounded-full bg-white/15">{PtIcon.doc(28)}</span>
+          <span className="max-w-[240px] text-[14px] font-semibold text-white!">The training material opens here once Beeliv publishes it.</span>
+          <span className="absolute top-3.5 left-3.5 rounded-[10px] bg-white/15 px-2.5 py-1 text-[12px] font-extrabold text-white!">{entry.meta}</span>
+        </div>
+        <div>
+          <span className="text-[11.5px] font-extrabold tracking-[.08em] text-[#4f3aa8] uppercase">{entry.category}</span>
+          <h1 className="mt-1 font-(family-name:--font-phone-serif)! text-[24px] leading-tight font-semibold">{entry.title}</h1>
+          <p className="mt-1 text-[13.5px] text-[#625a64]">From Beeliv{entry.dueDate && !done ? ` · ${dueLabel(entry.dueDate)}` : ""}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {chip}
+          {entry.required && !done ? <PtChip tone="wn">Required</PtChip> : null}
+        </div>
+        {entry.description ? (
+          <section className="flex flex-col gap-1.5">
+            <h2 className="pt-h2">About this training</h2>
+            <p className="m-0 text-[15px] leading-normal text-[#3f3a48]">{entry.description}</p>
+          </section>
+        ) : null}
+        <div className="pt-card px-4 py-3.5">
+          <div className="flex items-center justify-between">
+            <b className="text-[15px]">Your progress</b>
+            <span className="text-[14px] font-bold text-[#4f3aa8] tabular-nums">{entry.progress}%</span>
+          </div>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#ece8f8]" role="progressbar" aria-label={`${entry.title} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={entry.progress}>
+            <div className="h-full rounded-full bg-[#4f3aa8]" style={{ width: `${entry.progress}%` }} />
+          </div>
+        </div>
+      </div>
+      <div className="pt-foot">
+        {action ? (
+          <button type="button" className="pt-pbtn" disabled={busy} onClick={() => void run()}>
+            {busy ? "Saving..." : action === "start" ? "Start training" : "Mark as complete"}
+          </button>
+        ) : (
+          <Link href={BACK_HREF} className="pt-pbtn">Back to SOPs &amp; training</Link>
+        )}
+      </div>
+    </div>
+  );
 }

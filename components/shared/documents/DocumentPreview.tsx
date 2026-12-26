@@ -18,6 +18,7 @@ import { useIsClient } from "@/components/applicant/motion";
 import { useIsPhone } from "@/components/talent-phone/kit";
 import { toast } from "@/components/ui/toast";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
+import { PdfPages } from "./PdfPages";
 import { useDemoFileMeta } from "@/lib/demo-files/hooks";
 import { DEMO_MAX_BYTES, KIND_LABEL, demoProblemText, downloadName, formatBytes, getObjectUrl, revokeDemoUrl, saveDemoFile, type DemoFileMeta } from "@/lib/demo-files/store";
 
@@ -243,6 +244,16 @@ export function DocumentPreviewPanel({ fileKey, canReplace, onReplaced, ownerNam
 }
 
 export function PdfView({ url, title }: { url: string; title: string }) {
+  const phone = useIsPhone() === true;
+  const [phoneFailed, setPhoneFailed] = useState(false);
+  // Phones read the PDF inside the app, page by page (PdfPages). If that can't load the file, say so plainly.
+  if (phone) {
+    return phoneFailed ? (
+      <Notice icon={FileText} title="This file can't be shown here" detail="Open or download it instead." />
+    ) : (
+      <PdfPages url={url} title={title} onFail={() => setPhoneFailed(true)} />
+    );
+  }
   // Browsers that cannot show PDFs inline get a plain link instead of a blank frame.
   const canEmbed = typeof navigator === "undefined" || (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false;
   if (!canEmbed) {
