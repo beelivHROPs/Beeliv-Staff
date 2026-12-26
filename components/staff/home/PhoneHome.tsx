@@ -17,6 +17,7 @@ import { runClock } from "./HomeHero";
 import { useRange } from "./HomeMobile";
 import { useStaffFormQueue } from "../forms/FormPrompt";
 import { PtAvatar, PtBell, PtIcon, useGreeting } from "@/components/talent-phone/kit";
+import { useOwnPhoto } from "@/lib/staff/own-photo";
 
 type IconT = typeof FileText;
 
@@ -372,12 +373,13 @@ function PhoneTiles({ home }: { home: StaffHome }) {
 export function PtStaffHome({ home }: { home: StaffHome }) {
   const greet = useGreeting();
   const p = home.profile;
+  const own = useOwnPhoto(); // the photo just chosen shows here at once, same as Profile and the header
   const name = (p.preferredName || p.firstName).trim();
   return (
     <div className="pt">
       <h1 className="sr-only">Home</h1>
       <header className="pt-top">
-        <Link href="/staff/profile" aria-label="Your profile" className="flex-none"><PtAvatar size={48} src={p.avatarUrl ?? null} /></Link>
+        <Link href="/staff/profile" aria-label="Your profile" className="flex-none"><PtAvatar size={48} src={own ?? p.avatarUrl ?? null} /></Link>
         <div className="min-w-0 flex-1">
           <span className="block text-[13.5px] text-(--pt-muted)">{greet}</span>
           <span className="pt-serif block truncate text-[25px] leading-[1.15] tracking-[-.01em]">{name || "Welcome"}</span>

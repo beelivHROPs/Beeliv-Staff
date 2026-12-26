@@ -139,6 +139,7 @@ export function PtStaffSchedule() {
                     </div>
                   </section>
                 ) : null}
+                <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a shift to see where and when you work. Tap a day above to see that day.</p>
               </>
             )}
           </>

@@ -966,6 +966,12 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
   .ap-sent-ring-2 {
     animation-delay: 980ms;
   }
+  /* Calm version (no plane): starts at once. */
+  .ap-sent-calm .ap-sent-disc { animation-delay: 60ms; }
+  .ap-sent-calm .ap-sent-core { animation-delay: 160ms; }
+  .ap-sent-calm .ap-sent-check { animation-delay: 380ms; }
+  .ap-sent-calm .ap-sent-ring { animation-delay: 420ms; }
+  .ap-sent-calm .ap-sent-ring-2 { animation-delay: 680ms; }
   .ap-sent-spark {
     opacity: 0;
     animation: ap-sent-burst 760ms var(--ap-ease);

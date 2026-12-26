@@ -145,6 +145,7 @@ export function PtSops({ items, training }: { items: SopItem[]; training: Traini
             </div>
           </section>
         ) : null}
+        {items.length > 0 || training.length > 0 ? <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap an SOP or training to open it. Use search to find one by name.</p> : null}
       </div>
     </div>
   );

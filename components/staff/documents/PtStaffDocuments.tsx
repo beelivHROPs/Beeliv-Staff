@@ -2,7 +2,7 @@
 
 /**
  * Staff Documents on phones (Stage 3): the same layout as the applicant Documents page — title and bell, a
- * "To do / On file" toggle, one card of rows (tile, name, one line, status chip), a short note and "Upload a document". Tapping a row that
+ * "To do / On file" toggle, one card of rows (tile, name, one line, status chip), and a short how-to note (no separate upload button: lead 2026-12-26, it was vague). Tapping a row that
  * Beeliv is waiting for opens the file picker; tapping a document on file opens the shared document viewer, where it
  * can also be replaced. Only names and statuses are shown here.
  */
@@ -41,7 +41,7 @@ function line(d: StaffDocument): string {
   if (d.status === "uploaded" || d.status === "under-review") return d.updatedAt ? `Sent ${timeAgo(d.updatedAt)}` : "Beeliv is checking it";
   if (d.requestNote) return d.requestNote;
   if (d.dueDate) return dueLabel(d.dueDate);
-  return d.status === "expired" ? "Upload a new copy" : "Beeliv needs this";
+  return d.status === "expired" ? "Tap to upload a new copy" : "Tap to upload";
 }
 
 function Row({ d, ownerName, busy, disabled, onFile }: { d: StaffDocument; ownerName: string; busy: boolean; disabled: boolean; onFile: (f: File) => void }) {
@@ -79,13 +79,11 @@ function Row({ d, ownerName, busy, disabled, onFile }: { d: StaffDocument; owner
 }
 
 export function PtStaffDocuments({ docs, status, retry, ownerName, busyId, onFile }: { docs: StaffDocument[]; status: string; retry: () => void; ownerName: string; busyId: string | null; onFile: (d: StaffDocument, f: File) => void }) {
-  const foot = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<"todo" | "onfile">("todo");
   const todo = docs.filter(needsAction);
   const onFileDocs = docs.filter((d) => !needsAction(d));
   const showTodo = view === "todo" && todo.length > 0;
   const shown = showTodo ? todo : onFileDocs;
-  const first = todo[0] ?? null;
   return (
     <div className="pt">
       <div className="pt-top">
@@ -120,16 +118,10 @@ export function PtStaffDocuments({ docs, status, retry, ownerName, busyId, onFil
             )}
           </>
         )}
-        <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">
-          Saved privately with Beeliv and checked for viruses. Only Beeliv HR sees your identity and bank documents. Tap a document to replace it.
-        </p>
-        {first ? (
-          <>
-            <button type="button" className="pt-gbtn self-start" disabled={busyId !== null} onClick={() => foot.current?.click()}>
-              {busyId ? "Uploading..." : "Upload a document"}
-            </button>
-            <input ref={foot} type="file" accept={ACCEPT} className="hidden" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(first, f); }} />
-          </>
+        {docs.length > 0 && status !== "loading" && status !== "error" ? (
+          <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">
+            {showTodo ? "Tap a document to upload it. A clear photo or PDF works, up to 5 MB." : "Tap a document to view it or send a new copy."} Saved privately and checked for viruses. Only Beeliv HR sees your identity and bank documents.
+          </p>
         ) : null}
       </div>
     </div>

@@ -8,6 +8,7 @@
  *  - Request sent: the tick screen with "Back to leave".
  * A request opens as its own page too. Balance comes only from the backend's leave summary.
  */
+import { SENT_COLORS, SubmittedMark } from "@/components/applicant/apply/SubmittedMark";
 import { useState } from "react";
 import { PtBell, PtIcon, useHidePtNav } from "@/components/talent-phone/kit";
 import { useStaffHome } from "@/lib/staff/hooks";
@@ -66,9 +67,7 @@ export function PtLeave({ requests, status, retry }: { requests: LeaveRequest[];
     return (
       <div className="pt">
         <div className="flex min-h-[80dvh] flex-col items-center justify-center gap-3 px-7 text-center">
-          <span className="flex size-[92px] items-center justify-center rounded-full bg-[#4f3aa8] text-white shadow-[0_0_0_10px_#e2dcf6,0_0_0_11px_rgba(214,190,130,.55)]">
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
-          </span>
+          <SubmittedMark label="Leave request sent" colors={SENT_COLORS.violet} size={140} />
           <h1 className="pt-serif mt-3.5 text-[26px] font-semibold">Request sent</h1>
           <p className="text-[15px] text-(--pt-muted)">Beeliv will reply soon. You will get a notification either way.</p>
         </div>
@@ -132,6 +131,7 @@ export function PtLeave({ requests, status, retry }: { requests: LeaveRequest[];
                 </div>
               )}
             </section>
+            <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a request to see its details. Beeliv replies to every request, and you get a notification either way.</p>
           </>
         )}
       </div>
