@@ -16,22 +16,39 @@ const SPARKS: { dx: number; dy: number; color: string; shape: "dot" | "diamond";
   { dx: 14, dy: 52, color: "#8a0aa3", shape: "dot", delay: 100 },
 ];
 
-/** `plane={false}` + a label gives the same celebration without the "sent" plane (e.g. "Welcome to the team"). */
-export function SubmittedMark({ label = "Application sent", plane = true }: { label?: string; plane?: boolean } = {}) {
+/** Each app's own success colours: Talent green (default), applicant plum, staff violet, Client wine. */
+export const SENT_COLORS = {
+  green: { core: "#16a34a", disc: "#dcfce7", ring: "#22c55e" },
+  wine: { core: "#6f294f", disc: "#f3e2eb", ring: "#a2577f" },
+  plum: { core: "#5b087b", disc: "#efdff6", ring: "#8a0aa3" },
+  violet: { core: "#4f3aa8", disc: "#e2dcf6", ring: "#7b67c9" },
+} as const;
+
+/**
+ * Lead 2026-12-26: the default is the calm version (option 2): disc pops in, check draws, two soft rings ripple.
+ * `plane` and `sparks` bring back the fuller "sent" celebration.
+ */
+export function SubmittedMark({
+  label = "Application sent",
+  plane = false,
+  sparks = false,
+  colors = SENT_COLORS.green,
+  size = 132,
+}: { label?: string; plane?: boolean; sparks?: boolean; colors?: { core: string; disc: string; ring: string }; size?: number } = {}) {
   return (
-    <span className="ap-sent relative block size-[132px]" role="img" aria-label={label}>
+    <span className={`ap-sent relative block ${plane ? "" : "ap-sent-calm"}`} style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg viewBox="0 0 132 132" className="size-full overflow-visible" aria-hidden="true">
         {/* ripples */}
-        <circle className="ap-sent-ring" cx="66" cy="66" r="38" fill="none" stroke="#22c55e" strokeWidth="2" />
-        <circle className="ap-sent-ring ap-sent-ring-2" cx="66" cy="66" r="38" fill="none" stroke="#22c55e" strokeWidth="1.5" />
+        <circle className="ap-sent-ring" cx="66" cy="66" r="38" fill="none" stroke={colors.ring} strokeWidth="2" />
+        <circle className="ap-sent-ring ap-sent-ring-2" cx="66" cy="66" r="38" fill="none" stroke={colors.ring} strokeWidth="1.5" />
 
         {/* disc + core */}
-        <circle className="ap-sent-disc" cx="66" cy="66" r="42" fill="#dcfce7" />
-        <circle className="ap-sent-core" cx="66" cy="66" r="29" fill="#16a34a" />
+        <circle className="ap-sent-disc" cx="66" cy="66" r="42" fill={colors.disc} />
+        <circle className="ap-sent-core" cx="66" cy="66" r="29" fill={colors.core} />
         <path className="ap-sent-check" d="M53 67l9 9 18-20" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
 
         {/* sparkles */}
-        {SPARKS.map((s, i) => (
+        {sparks ? SPARKS.map((s, i) => (
           <g key={i} className="ap-sent-spark" style={{ ["--dx" as string]: `${s.dx}px`, ["--dy" as string]: `${s.dy}px`, animationDelay: `${780 + s.delay}ms` }}>
             {s.shape === "dot" ? (
               <circle cx="66" cy="66" r="3.2" fill={s.color} />
@@ -39,7 +56,7 @@ export function SubmittedMark({ label = "Application sent", plane = true }: { la
               <path d="M66 60.5l2 5.5-2 5.5-2-5.5z M60.5 66l5.5-2 5.5 2-5.5 2z" fill={s.color} />
             )}
           </g>
-        ))}
+        )) : null}
 
         {/* paper plane: flies bottom-left → top-right, then is gone */}
         {plane ? (

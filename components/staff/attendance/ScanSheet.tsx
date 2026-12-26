@@ -8,6 +8,7 @@
  * Camera: the browser's own QR reader where it exists (Android Chrome), otherwise jsQR (iPhone Safari). The camera
  * stream stays on the phone; only the 6 digits are sent. Mount <ScanHost /> once (StaffShell); call scanOutletCode().
  */
+import { SENT_COLORS, SubmittedMark } from "@/components/applicant/apply/SubmittedMark";
 import jsQR from "jsqr";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -236,11 +237,7 @@ function Done({ req }: { req: Req }) {
   const out = req.kind === "out";
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pt-16 pb-6 text-center">
-      <span className="flex size-[92px] items-center justify-center rounded-full bg-(--ap-violet) text-white shadow-[0_0_0_10px_var(--ap-tint),0_0_0_11px_rgba(214,190,130,.55)]">
-        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12l5 5 9-10" />
-        </svg>
-      </span>
+      <SubmittedMark label={out ? "Clocked out" : "Clocked in"} colors={SENT_COLORS.violet} size={140} />
       <b className="ap-serif mt-3 text-[26px] leading-tight text-(--ap-ink)">{out ? "You're clocked out" : "You're clocked in"}</b>
       <p className="text-[15px] text-(--ap-ink-2)">{out ? "Thanks for today." : `Have a great shift${req.where ? ` at ${req.where}` : ""}.`}</p>
       <span className="mt-1 inline-flex h-[30px] items-center gap-1.5 rounded-full bg-[#dcf1e4] px-3 text-[13px] font-bold text-[#1d6b3f]">

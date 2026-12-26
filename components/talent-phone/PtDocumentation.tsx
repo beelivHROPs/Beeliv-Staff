@@ -4,6 +4,7 @@
  * Phone documentation screens (design sheet PT_Documentation): progress ring card, document rows with status chips,
  * privacy note, and the centred done / not open / not found states. Desktop never renders these.
  */
+import { SENT_COLORS, SubmittedMark } from "@/components/applicant/apply/SubmittedMark";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PtBackTop, PtIcon } from "./kit";
@@ -76,7 +77,7 @@ export function PtDocState({
     <div className="pt flex min-h-dvh flex-col">
       <PtBackTop title="Documents to start" href={backHref} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-44 text-center">
-        <span className={`flex size-[92px] items-center justify-center rounded-full ${mark === "done" ? "bg-(--pt-violet) text-white shadow-[0_0_0_10px_#efdff6,0_0_0_11px_rgba(214,190,130,.55)]" : "bg-(--pt-tint) text-(--pt-plum)"}`}>{icon}</span>
+        {mark === "done" ? <SubmittedMark label={title} colors={SENT_COLORS.plum} size={140} /> : <span className="flex size-[92px] items-center justify-center rounded-full bg-(--pt-tint) text-(--pt-plum)">{icon}</span>}
         <h1 className="pt-serif m-0 mt-3.5 text-[26px] font-semibold">{title}</h1>
         <p className="m-0 text-[15px] leading-[1.45] text-(--pt-muted)">{body}</p>
         {chips ? <div className="mt-1 flex flex-wrap justify-center gap-2">{chips}</div> : null}

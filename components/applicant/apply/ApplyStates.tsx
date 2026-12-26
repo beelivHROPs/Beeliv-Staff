@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, Eye, LockKeyhole, Search } from "@/components/applicant/icons";
 import type { ApplicantJob } from "@/lib/applicant/jobs";
 import { JobThumb } from "../primitives";
-import { SubmittedMark } from "./SubmittedMark";
+import { SENT_COLORS, SubmittedMark } from "./SubmittedMark";
 import { BTN, STROKE } from "./parts";
 
 const CARD = "ap-card rounded-[20px] max-[767px]:rounded-[18px]";
@@ -16,9 +16,7 @@ function PhoneApplied({ job, applicationId }: { job: ApplicantJob; applicationId
   return (
     <div className="pt flex min-h-dvh flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-40 text-center">
-        <span className="flex size-[92px] items-center justify-center rounded-full bg-(--pt-violet) text-white shadow-[0_0_0_10px_#efdff6,0_0_0_11px_rgba(214,190,130,.55)]">
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
-        </span>
+        <SubmittedMark label="Application sent" colors={SENT_COLORS.plum} size={140} />
         <h1 className="pt-serif m-0 mt-3.5 text-[26px] font-semibold">Application sent</h1>
         <p className="m-0 text-[15px] leading-[1.45] text-(--pt-muted)">{job.company} will see it through Beeliv. We will tell you as soon as anything changes.</p>
       </div>

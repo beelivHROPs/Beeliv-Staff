@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import { PtAvatar, PtBell, PtChip, PtIcon, useGreeting } from "@/components/talent-phone/kit";
+import { useOwnPhoto } from "@/lib/staff/own-photo";
 import { addDays, displayName, dueLabel, formatClock, longDate, parseDate, todayISO } from "@/lib/staff/format";
 import type { OnboardingItem, StaffAssignment, StaffHome } from "@/lib/staff/types";
 
@@ -144,6 +145,7 @@ function Team({ a }: { a: StaffAssignment | null }) {
 export function PtOnboardingHome({ home }: { home: StaffHome }) {
   const greet = useGreeting();
   const p = home.profile;
+  const own = useOwnPhoto(); // the photo just chosen shows here at once, same as Profile and the header
   const name = (p.preferredName || p.firstName).trim();
   const items = (home.onboarding ?? []).filter((i) => i.kind !== "agreement");
   const next = items.find((i) => !i.done);
@@ -154,7 +156,7 @@ export function PtOnboardingHome({ home }: { home: StaffHome }) {
     <div className="pt">
       <h1 className="sr-only">Home</h1>
       <header className="pt-top">
-        <Link href="/staff/profile" aria-label="Your profile" className="flex-none"><PtAvatar size={48} src={p.avatarUrl ?? null} /></Link>
+        <Link href="/staff/profile" aria-label="Your profile" className="flex-none"><PtAvatar size={48} src={own ?? p.avatarUrl ?? null} /></Link>
         <div className="min-w-0 flex-1">
           <span className="block text-[13.5px] text-(--pt-muted)">{greet}</span>
           <span className="pt-serif block truncate text-[25px] leading-[1.15] tracking-[-.01em]">{name || "Welcome"}</span>

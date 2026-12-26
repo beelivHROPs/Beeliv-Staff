@@ -22,7 +22,6 @@ import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard, openProfileSection } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 import { useIsPhone, PtBackTop, PtChip, PtIcon, PtBell } from "@/components/talent-phone/kit";
-import { useSignOut } from "../StaffShell";
 import type { StaffSensitiveStatus } from "@/lib/staff/types";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { getOwnProfilePhotoState, sendLiveStaffDocument, type OwnPhotoState } from "@/lib/staff/document-transport";
@@ -144,7 +143,8 @@ function LivePhotoControl({ name, onLight = false }: { name: string; onLight?: b
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
       <div className="relative">
-        <StaffAvatar name={name} photoUrl={url} size={onLight ? 92 : 96} />
+        <StaffAvatar name={name} photoUrl={url} size={onLight ? 92 : 96} phone={onLight} />
+        {onLight ? <PhonePhotoBadge label={url ? "Change photo" : "Add photo"} disabled={busy} onClick={() => setOpen(true)} /> : (
         <button
           type="button"
           title={url ? "Change photo" : "Add photo"}
@@ -155,10 +155,23 @@ function LivePhotoControl({ name, onLight = false }: { name: string; onLight?: b
           <Camera className="size-[18px]" aria-hidden="true" />
           <span className="sr-only">{url ? "Change photo" : "Add photo"}</span>
         </button>
+        )}
         <PhotoSourceDialog open={open} onOpenChange={setOpen} onFile={(f) => void onPhoto(f)} currentPhoto={url} />
       </div>
       {state && !url ? <p className={`max-w-[200px] text-center text-[12.5px] leading-snug ${onLight ? "text-[#625a64]" : "text-white/85"}`}>{busy ? "Uploading..." : PHOTO_NOTE[state]}</p> : null}
     </div>
+  );
+}
+
+/**
+ * Phones (lead 2026-12-27): the applicant profile's photo control, not the camera button. The whole photo is the
+ * button, with a small white pen badge on its corner.
+ */
+function PhonePhotoBadge({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="absolute inset-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60">
+      <span className="absolute right-0.5 bottom-0.5 grid size-8 place-items-center rounded-full bg-white text-(--pt-violet,#4f3aa8) shadow-[0_2px_6px_rgba(31,26,32,.18)]" aria-hidden="true">{PtIcon.pen(16)}</span>
+    </button>
   );
 }
 
@@ -201,7 +214,8 @@ function PrototypePhotoControl({ name, avatarUrl, onLight = false }: { name: str
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
       <div className="relative">
-        <StaffAvatar name={name} photoUrl={photo ?? avatarUrl} size={onLight ? 92 : 96} />
+        <StaffAvatar name={name} photoUrl={photo ?? avatarUrl} size={onLight ? 92 : 96} phone={onLight} />
+        {onLight ? <PhonePhotoBadge label={photo ?? avatarUrl ? "Change photo" : "Add photo"} onClick={() => setOpen(true)} /> : (
         <button
           type="button"
           title="Change photo"
@@ -211,6 +225,7 @@ function PrototypePhotoControl({ name, avatarUrl, onLight = false }: { name: str
           <Camera className="size-[18px]" aria-hidden="true" />
           <span className="sr-only">Change photo</span>
         </button>
+        )}
         <PhotoSourceDialog open={open} onOpenChange={setOpen} onFile={(f) => void onPhoto(f)} currentPhoto={photo ?? avatarUrl ?? null} />
       </div>
       {photo ? (
@@ -504,7 +519,37 @@ const PT_TITLE: Record<PtSection, string> = {
   access: "Physical challenge",
   account: "Account",
 };
-const TODO_TARGET: Record<string, PtSection> = { identity: "nin", banking: "bank", personal: "personal", accessibility: "access" };
+const ico = (d: ReactNode) => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+);
+const ROW_ICON: Record<PtSection, ReactNode> = {
+  contact: ico(<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />),
+  personal: PtIcon.user(19),
+  assignment: PtIcon.bag(19),
+  employment: PtIcon.cal(19),
+  education: PtIcon.award(19),
+  kin: ico(<><circle cx="9" cy="8" r="3" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 4.5a3 3 0 0 1 0 6M18 14.8c1.6.8 2.7 2.6 3 5.2" /></>),
+  nin: ico(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="11" r="2" /><path d="M6 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M15 10h3M15 13.5h3" /></>),
+  bank: ico(<><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h3" /></>),
+  access: ico(<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />),
+  account: PtIcon.user(19),
+};
+
+/** Completion ring, same as the applicant Profile (#efdff6 track, violet arc). */
+function PtRing({ percent }: { percent: number }) {
+  const r = 24;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid size-[60px] flex-none place-items-center" aria-hidden="true">
+      <svg width="60" height="60" viewBox="0 0 60 60" className="absolute inset-0 -rotate-90">
+        <circle cx="30" cy="30" r={r} fill="none" stroke="#e2dcf6" strokeWidth="6" />
+        <circle cx="30" cy="30" r={r} fill="none" stroke="#4f3aa8" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(c * percent) / 100} ${c}`} />
+      </svg>
+      <b className="relative text-[14px] text-(--pt-ink)">{percent}%</b>
+    </span>
+  );
+}
+const TODO_TARGET: Record<string, PtSection> = { identity: "nin", banking: "bank", personal: "personal", accessibility: "access", "next-of-kin": "kin" };
 
 function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, sensitiveLoad }: {
   profile: StaffProfile;
@@ -516,26 +561,40 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
   sensitiveLoad: ReturnType<typeof useSensitiveStatus>;
 }) {
   const [open, setOpen] = useState<PtSection | null>(null);
-  const [details, setDetails] = useState(false);
-  const signOut = useSignOut();
-  const added = (st?: string) => (st && st !== "empty" ? <PtChip tone="ok">Added</PtChip> : <PtChip tone="wn">Add</PtChip>);
-  const rows: { id: PtSection; sub: string; chip?: ReactNode }[] = [
+  // Onboarding links (/staff/profile#identity, #banking, #personal, #next-of-kin) open that form straight away.
+  useEffect(() => {
+    const go = () => {
+      const target = TODO_TARGET[window.location.hash.slice(1)];
+      if (target) setOpen(target);
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, []);
+  // Lead 2026-12-26: the same structure as the applicant Profile (PT_AProfile): a completion ring, then one card of
+  // rows with an icon tile, name, grey line and an Add chip only where something is still missing.
+  const has = (st?: string) => (st ? st !== "empty" : undefined);
+  const personalMissing = !!todo && todo.left.some((t) => t.id === "personal");
+  const rows: { id: PtSection; sub: string; done?: boolean }[] = [
     { id: "contact", sub: [profile.preferredName, profile.phone ? formatPhone(profile.phone) : null].filter(Boolean).join(" · ") || "Preferred name and phone" },
-    { id: "personal", sub: "Birthday, address, state of origin", chip: todo && todo.left.some((t) => t.id === "personal") ? <PtChip tone="wn">Add</PtChip> : undefined },
+    { id: "personal", sub: "Birthday, address, state of origin", done: todo ? !personalMissing : undefined },
     { id: "assignment", sub: role || "Your role and outlet" },
     { id: "employment", sub: "Current and previous jobs" },
     { id: "education", sub: "Schools and qualifications" },
-    { id: "kin", sub: sensitive?.nextOfKin.maskedName ?? "Who we call in an emergency", chip: added(sensitive?.nextOfKin.state) },
-    { id: "nin", sub: sensitive?.nin.masked ?? "Encrypted · only Beeliv HR sees it", chip: added(sensitive?.nin.state) },
-    { id: "bank", sub: sensitive?.bank.maskedAccount ?? "So you get paid on time", chip: added(sensitive?.bank.state) },
-    { id: "access", sub: "Private · only Beeliv HR", chip: added(sensitive?.accessibility.state) },
+    { id: "kin", sub: sensitive?.nextOfKin.maskedName ?? "Who we call in an emergency", done: has(sensitive?.nextOfKin.state) },
+    { id: "nin", sub: sensitive?.nin.masked ?? "Encrypted · only Beeliv HR sees it", done: has(sensitive?.nin.state) },
+    { id: "bank", sub: sensitive?.bank.maskedAccount ?? "So you get paid on time", done: has(sensitive?.bank.state) },
+    { id: "access", sub: "Private · only Beeliv HR", done: has(sensitive?.accessibility.state) },
   ];
+  const tracked = rows.filter((r) => r.done !== undefined);
+  const missing = tracked.filter((r) => !r.done);
+  const percent = tracked.length ? Math.round(((tracked.length - missing.length) / tracked.length) * 100) : 100;
 
   if (open) {
     return (
       <div className="pt">
         <div className="pt-top">
-          <button type="button" className="pt-rb" aria-label="Back" onClick={() => { setOpen(null); setDetails(true); }}>{PtIcon.back(18)}</button>
+          <button type="button" className="pt-rb" aria-label="Back" onClick={() => setOpen(null)}>{PtIcon.back(18)}</button>
           <div className="pt-tt">{PT_TITLE[open]}</div>
           <PtBell />
         </div>
@@ -554,29 +613,6 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
     );
   }
 
-  const toAdd = todo?.left.length ?? 0;
-  if (details) {
-    return (
-      <div className="pt">
-        <div className="pt-top">
-          <button type="button" className="pt-rb" aria-label="Back" onClick={() => setDetails(false)}>{PtIcon.back(18)}</button>
-          <div className="pt-tt">Your details</div>
-          <PtBell />
-        </div>
-        <div className="pt-body" style={{ gap: 14 }}>
-          <div className="pt-card overflow-hidden">
-            {rows.map((r) => (
-              <button key={r.id} type="button" className="pt-row w-full text-left" onClick={() => { setDetails(false); setOpen(r.id); }} aria-label={PT_TITLE[r.id]}>
-                <span className="min-w-0 flex-1"><span className="pt-nm">{PT_TITLE[r.id]}</span><span className="pt-sub truncate">{r.sub}</span></span>
-                {r.chip ?? <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="pt">
       <PtBackTop title="Profile" href="/staff/more" />
@@ -586,7 +622,7 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
           <PhotoControl name={fullName} avatarUrl={profile.avatarUrl} onLight />
           <h1 className="mt-2 font-(family-name:--font-phone-serif)! text-[25px] leading-tight font-semibold">{fullName}</h1>
           {role ? <span className="text-[14px] text-[#625a64]">{role}</span> : null}
-          <span className="mt-1.5"><PtChip tone="in">{profile.staffId}</PtChip></span>
+          {profile.staffId ? <span className="mt-1.5"><PtChip tone="in">{profile.staffId}</PtChip></span> : null}
         </div>
 
 
@@ -597,18 +633,39 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
         </div>
 
 
+        {/* Lead 2026-12-27: the profile lists what to add (personal, next of kin, NIN, bank...). Settings and Sign out
+            live in More. Each row opens its form; onboarding links open the right one directly. */}
+        {/* Completion: the ring and the next thing to add; tapping opens it. */}
+        {sensitive ? (
+          missing.length ? (
+            <button type="button" onClick={() => setOpen(missing[0].id)} className="pt-card flex w-full items-center gap-3.5 border-0 p-3.5 text-left text-(--pt-ink)">
+              <PtRing percent={percent} />
+              <span className="min-w-0 flex-1">
+                <b className="block text-[16px]">Profile {percent}% complete</b>
+                <span className="block text-[13.5px] leading-snug text-(--pt-muted)">Add your {PT_TITLE[missing[0].id].toLowerCase()}{missing.length > 1 ? ` and ${missing.length - 1} more` : ""}</span>
+              </span>
+            </button>
+          ) : (
+            <div className="pt-card flex items-center gap-3.5 p-3.5">
+              <PtRing percent={100} />
+              <span className="min-w-0 flex-1">
+                <b className="block text-[16px]">Your profile is complete</b>
+                <span className="block text-[13.5px] leading-snug text-(--pt-muted)">Beeliv HR has everything it needs.</span>
+              </span>
+            </div>
+          )
+        ) : null}
+
         <div className="pt-card overflow-hidden">
-          <Link href="/staff/settings" className="pt-row">
-            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#efecf1] text-[#4a434c]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg></span>
-            <span className="min-w-0 flex-1"><span className="pt-nm">Settings</span><span className="pt-sub">Alerts, appearance, password</span></span>
-            <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
-          </Link>
-          <button type="button" className="pt-row w-full text-left" onClick={() => void signOut()}>
-            <span className="flex size-10 flex-none items-center justify-center rounded-[13px] bg-[#ffe1e5] text-[#8a0f1e]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15" /><path d="M4 20h16" /><circle cx="14" cy="12" r=".8" /></svg></span>
-            <span className="min-w-0 flex-1"><span className="pt-nm">Sign out</span></span>
-            <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>
-          </button>
+          {rows.map((r) => (
+            <button key={r.id} type="button" className="pt-row w-full border-x-0 border-b-0 bg-transparent text-left" onClick={() => setOpen(r.id)} aria-label={`${PT_TITLE[r.id]}${r.done === false ? ": not added yet" : ""}`}>
+              <span className="pt-ic">{ROW_ICON[r.id]}</span>
+              <span className="min-w-0 flex-1"><span className="pt-nm">{PT_TITLE[r.id]}</span><span className="pt-sub truncate">{r.sub}</span></span>
+              {r.done === false ? <PtChip tone="wn">Add</PtChip> : <span className="text-[#a39ba6]">{PtIcon.chev(16)}</span>}
+            </button>
+          ))}
         </div>
+        <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a section to add or change it. Only Beeliv HR sees your NIN and bank details.</p>
       </div>
 
     </div>
