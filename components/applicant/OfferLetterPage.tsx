@@ -5,6 +5,7 @@
  * the offer was sent. Localhost preview: the sample offer as a letter. "?print=1" opens the print dialog
  * (Download = Save as PDF).
  */
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -60,6 +61,7 @@ export function OfferLetterPage({ applicationId }: { applicationId: string }) {
     </Link>
   );
   if (shown.status === "loading") return <div className="ap-shimmer h-[520px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading your letter" />;
+  if (shown.status === "error") return <>{back}<ErrorArtState title="We couldn't load your letter" text="Check your connection and try again." onRetry={() => window.location.reload()} /></>;
   if (shown.status !== "ready") {
     return (
       <>
@@ -67,8 +69,8 @@ export function OfferLetterPage({ applicationId }: { applicationId: string }) {
         <div className="ap-card rounded-[20px] p-6 min-[768px]:p-8">
           <EmptyState
             icon={FileText}
-            title={shown.status === "error" ? "We could not load your letter" : "No offer letter yet"}
-            description={shown.status === "error" ? "Check your connection and try again." : "Your offer letter appears here once Beeliv sends you an offer."}
+            title="No offer letter yet"
+            description="Your offer letter appears here once Beeliv sends you an offer."
           />
         </div>
       </>

@@ -7,12 +7,13 @@
  * and only one summary exists today, so there is one ring (more types need the backend to send them).
  * The form and a request's detail open in the sheet owned by LeaveBody.
  */
-import { ChevronRight, CircleAlert, Plus, Sun } from "@/components/applicant/icons";
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
+import { ChevronRight, Plus, Sun } from "@/components/applicant/icons";
 import { useStaffHome } from "@/lib/staff/hooks";
 import { dayMonth } from "@/lib/staff/format";
 import type { LeaveRequest } from "@/lib/staff/types";
 import { useState } from "react";
-import { ActionPill, Disc, PASTEL, Ring, Sk, StateCard } from "../kit";
+import { Disc, PASTEL, Ring, Sk, StateCard } from "../kit";
 import { daysWord, leaveDays } from "@/lib/shared/leave-types";
 import { LeaveStatusChip, rangeLabel } from "./leave-meta";
 
@@ -29,16 +30,7 @@ export function LeaveDesktop({ requests, status, retry, onOpen, onRequest }: { r
     return (
       <div className="mx-auto w-full max-w-[760px] pt-2">
         <h1 className="sr-only">Leave</h1>
-        <StateCard
-          icon={CircleAlert}
-          title="We couldn't load your leave"
-          text="Check your connection and try again. Nothing on your account has changed."
-          action={
-            <ActionPill variant="purple" compact className="w-full" onClick={retry}>
-              Try again
-            </ActionPill>
-          }
-        />
+        <ErrorArtState title="We couldn't load your leave" text="Check your connection and try again. Nothing on your account has changed." onRetry={retry} />
       </div>
     );
   }

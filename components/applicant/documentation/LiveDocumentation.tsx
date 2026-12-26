@@ -11,7 +11,6 @@ import { ArrowRight, Check, FileText } from "@/components/applicant/icons";
 import { BTN, CHIP, STROKE } from "@/components/applicant/apply/parts";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { useFlagInvalid } from "@/components/applicant/form-feedback";
-import { EmptyState } from "@/components/applicant/primitives";
 import { toast } from "@/components/ui/toast";
 import { signatureMatches } from "@/lib/applicant/documentation";
 import { readDocumentation, submitLiveDocumentation, type LiveDocState, type LiveDocumentation as Doc } from "@/lib/applicant/documentation-live";
@@ -22,6 +21,7 @@ import { FOCUS } from "./controls";
 import { BackCrumb, DOC_CARD, DocumentationNotFound, DocumentationNotOpen, DocumentationSkeleton, DocumentationSubmitted } from "./states";
 import { TermsStep } from "./TermsStep";
 import { PtBackTop, PtIcon, useIsPhone } from "@/components/talent-phone/kit";
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
 import { PtPrivacyNote, PtProgressCard } from "@/components/talent-phone/PtDocumentation";
 
 /** Phone chips (design sheet PT_Documentation): Approved / Received / Checking / To upload. */
@@ -61,11 +61,7 @@ export function LiveDocumentation({ applicationId }: { applicationId: string }) 
 
   if (data === "loading") return <DocumentationSkeleton />;
   if (data === "error") {
-    return (
-      <div className={`${DOC_CARD} p-6`}>
-        <EmptyState icon={FileText} title="We couldn't load your documentation" description="Check your connection and try again. Nothing was changed." action={<button type="button" onClick={() => { setData("loading"); load(); }} className="ap-btn ap-btn-s ap-btn-sm mt-1.5">Try again</button>} />
-      </div>
-    );
+    return <ErrorArtState title="We couldn't load your documentation" text="Check your connection and try again. Nothing was changed." onRetry={() => { setData("loading"); load(); }} />;
   }
   if (!data) return <DocumentationNotFound />;
   const role = app?.role ?? "chosen", company = app?.company ?? "Beeliv";

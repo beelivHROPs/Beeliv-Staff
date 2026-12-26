@@ -21,7 +21,7 @@ import { StaffAvatar } from "../StaffAvatar";
 import { withStaffPreloader } from "../StaffPreloader";
 import { AccessibilityCard, BankCard, EducationCard, EmploymentCard, NextOfKinCard, NinCard, PersonalDetailsCard, openProfileSection } from "./DetailsSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
-import { useIsPhone, PtAvatar, PtBackTop, PtChip, PtIcon, PtBell } from "@/components/talent-phone/kit";
+import { useIsPhone, PtBackTop, PtChip, PtIcon, PtBell } from "@/components/talent-phone/kit";
 import { useSignOut } from "../StaffShell";
 import type { StaffSensitiveStatus } from "@/lib/staff/types";
 import { errorMessage } from "@/lib/shared/error-messages";
@@ -77,8 +77,8 @@ const GRID = "grid grid-cols-2 gap-x-5 gap-y-4 max-[640px]:grid-cols-1";
  * device only; who else can see it (HR/Ops, the assigned outlet) is an RBAC
  * decision for the backend - see docs/architecture/rbac.md (TBD).
  */
-function PhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
-  return staffMode() === "mock" ? <PrototypePhotoControl name={name} avatarUrl={avatarUrl} /> : <LivePhotoControl name={name} />;
+function PhotoControl({ name, avatarUrl, onLight = false }: { name: string; avatarUrl?: string | null; onLight?: boolean }) {
+  return staffMode() === "mock" ? <PrototypePhotoControl name={name} avatarUrl={avatarUrl} onLight={onLight} /> : <LivePhotoControl name={name} onLight={onLight} />;
 }
 
 const PHOTO_NOTE: Record<OwnPhotoState, string> = {
@@ -93,7 +93,7 @@ const PHOTO_NOTE: Record<OwnPhotoState, string> = {
  * LIVE profile photo = a DP (lead 2026-11-28: like WhatsApp; no approval). Shows at once everywhere (lib/staff/own-photo.ts)
  * while it uploads and passes the automatic virus scan in the background. A new photo replaces the old one.
  */
-function LivePhotoControl({ name }: { name: string }) {
+function LivePhotoControl({ name, onLight = false }: { name: string; onLight?: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<OwnPhotoState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -144,7 +144,7 @@ function LivePhotoControl({ name }: { name: string }) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
       <div className="relative">
-        <StaffAvatar name={name} photoUrl={url} size={96} />
+        <StaffAvatar name={name} photoUrl={url} size={onLight ? 92 : 96} />
         <button
           type="button"
           title={url ? "Change photo" : "Add photo"}
@@ -157,12 +157,12 @@ function LivePhotoControl({ name }: { name: string }) {
         </button>
         <PhotoSourceDialog open={open} onOpenChange={setOpen} onFile={(f) => void onPhoto(f)} currentPhoto={url} />
       </div>
-      {state && !url ? <p className="max-w-[200px] text-center text-[12.5px] leading-snug text-white/85">{busy ? "Uploading..." : PHOTO_NOTE[state]}</p> : null}
+      {state && !url ? <p className={`max-w-[200px] text-center text-[12.5px] leading-snug ${onLight ? "text-[#625a64]" : "text-white/85"}`}>{busy ? "Uploading..." : PHOTO_NOTE[state]}</p> : null}
     </div>
   );
 }
 
-function PrototypePhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+function PrototypePhotoControl({ name, avatarUrl, onLight = false }: { name: string; avatarUrl?: string | null; onLight?: boolean }) {
   const [open, setOpen] = useState(false);
   // The photo from the application journey is the one shown (shared store); only "Change photo" is offered here.
   const { photo } = useAvatarState();
@@ -201,7 +201,7 @@ function PrototypePhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: 
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
       <div className="relative">
-        <StaffAvatar name={name} photoUrl={photo ?? avatarUrl} size={96} />
+        <StaffAvatar name={name} photoUrl={photo ?? avatarUrl} size={onLight ? 92 : 96} />
         <button
           type="button"
           title="Change photo"
@@ -214,7 +214,7 @@ function PrototypePhotoControl({ name, avatarUrl }: { name: string; avatarUrl?: 
         <PhotoSourceDialog open={open} onOpenChange={setOpen} onFile={(f) => void onPhoto(f)} currentPhoto={photo ?? avatarUrl ?? null} />
       </div>
       {photo ? (
-        <button type="button" onClick={() => void removePhoto()} className="inline-flex min-h-11 items-center rounded-full px-3 text-[14px] font-semibold text-white/90 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none">
+        <button type="button" onClick={() => void removePhoto()} className={`inline-flex min-h-11 items-center rounded-full px-3 text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none ${onLight ? "text-[#625a64] focus-visible:ring-[#4f3aa8]" : "text-white/90 focus-visible:ring-white"}`}>
           Remove photo
         </button>
       ) : null}
@@ -582,7 +582,8 @@ function PtStaffProfile({ profile, fullName, role, todo, sensitive, personal, se
       <PtBackTop title="Profile" href="/staff/more" />
       <div className="pt-body" style={{ gap: 14 }}>
         <div className="flex flex-col items-center gap-1 text-center">
-          <PtAvatar size={92} src={profile.avatarUrl ?? undefined} />
+          {/* Photo upload (lead 2026-12-27: "add it back"): the round camera button on the photo. */}
+          <PhotoControl name={fullName} avatarUrl={profile.avatarUrl} onLight />
           <h1 className="mt-2 font-(family-name:--font-phone-serif)! text-[25px] leading-tight font-semibold">{fullName}</h1>
           {role ? <span className="text-[14px] text-[#625a64]">{role}</span> : null}
           <span className="mt-1.5"><PtChip tone="in">{profile.staffId}</PtChip></span>

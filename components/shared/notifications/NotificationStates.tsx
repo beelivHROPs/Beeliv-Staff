@@ -5,9 +5,10 @@
  * Shared by every app; colours are the app's own tokens.
  */
 import type { ReactNode } from "react";
-import { Bell, CircleAlert, LockKeyhole } from "@/components/applicant/icons";
+import { Bell } from "@/components/applicant/icons";
 import { GlassIcon } from "@/components/shared/icons";
 import { NOTIF_TONE, type NotifTone } from "./meta";
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
 
 const SOFT_SHADOW = "shadow-[0_1px_2px_rgba(41,32,82,.05),0_14px_28px_-14px_rgba(41,32,82,.22)]";
 
@@ -48,21 +49,9 @@ export function NotificationEmpty({ unreadView = false, text, onShowAll, glass =
 }
 
 export function NotificationError({ onRetry, restricted = false }: { onRetry?: () => void; restricted?: boolean }) {
-  return (
-    <StateBox
-      tone={restricted ? "lavender" : "rose"}
-      icon={restricted ? <LockKeyhole className="size-6 text-(--ap-violet)" aria-hidden="true" /> : <CircleAlert className="size-6 text-(--ap-rose)" aria-hidden="true" />}
-      title={restricted ? "Notifications are not available for your role" : "We couldn't load your notifications"}
-      text={restricted ? undefined : "Check your connection and try again. Nothing on your account has changed."}
-      action={
-        !restricted && onRetry ? (
-          <button type="button" onClick={onRetry} className={BTN}>
-            Try again
-          </button>
-        ) : undefined
-      }
-    />
-  );
+  return restricted
+    ? <ErrorArtState cause="access" action="home" title="Notifications are not available for your role" text="If you think you should, contact Beeliv." />
+    : <ErrorArtState title="We couldn't load your notifications" text="Check your connection and try again. Nothing on your account has changed." onRetry={onRetry} />;
 }
 
 /** Whole-page loading shape for route-level loading.tsx: heading shimmer (wide screens) plus the list skeleton, in the same 720px column. */

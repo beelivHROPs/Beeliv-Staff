@@ -7,6 +7,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
 import { PtBackTop } from "./kit";
 
 const MEDAL = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5" /><path d="M9 13.5L8 21l4-2 4 2-1-7.5" /></svg>;
@@ -25,10 +26,12 @@ export function PtOfferLetter({ applicationId, state, children }: { applicationI
           <div className="ap-shimmer h-[420px] rounded-[20px]" role="status" aria-busy="true" aria-label="Loading your letter" />
         ) : state === "ready" ? (
           <div className="pt-letter">{children}</div>
+        ) : state === "error" ? (
+          <ErrorArtState title="We couldn't load your letter" text="Check your connection and try again." onRetry={() => window.location.reload()} />
         ) : (
           <div className="pt-card px-5 py-8 text-center">
-            <b className="pt-serif block text-[20px]">{state === "error" ? "Couldn't load your letter" : "No offer letter yet"}</b>
-            <span className="mt-1 block text-[14px] text-[#625a64]">{state === "error" ? "Check your connection and try again." : "It shows here once Beeliv sends your offer."}</span>
+            <b className="pt-serif block text-[20px]">No offer letter yet</b>
+            <span className="mt-1 block text-[14px] text-[#625a64]">It shows here once Beeliv sends your offer.</span>
           </div>
         )}
       </div>

@@ -6,8 +6,9 @@
  * a status word. Only file names and statuses are shown, never file contents or sensitive values.
  * Who may see which document is a backend/RLS decision.
  */
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
 import { useRef, useState } from "react";
-import { CircleAlert, Download, Eye, FileText, Files, Upload } from "@/components/applicant/icons";
+import { Download, Eye, FileText, Files, Upload } from "@/components/applicant/icons";
 import { DocumentPreviewDialog } from "@/components/shared/documents/DocumentPreview";
 import { staffFileKey } from "@/lib/demo-files/keys";
 import { useDemoFileMeta } from "@/lib/demo-files/hooks";
@@ -135,16 +136,7 @@ export function DocumentsPhone({ docs, status, retry, ownerName, busyId, onFile 
   if (status === "error") {
     return (
       <div className="pt-2">
-        <StateCard
-          icon={CircleAlert}
-          title="We couldn't load your documents"
-          text="Check your connection and try again. Nothing on your account has changed."
-          action={
-            <ActionPill variant="purple" compact className="w-full" onClick={retry}>
-              Try again
-            </ActionPill>
-          }
-        />
+        <ErrorArtState title="We couldn't load your documents" text="Check your connection and try again. Nothing on your account has changed." onRetry={retry} />
       </div>
     );
   }
