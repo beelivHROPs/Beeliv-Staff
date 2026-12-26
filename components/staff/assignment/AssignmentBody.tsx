@@ -45,7 +45,7 @@ export function AssignmentBody() {
   if (phone) {
     if (current.status === "loading") return <PtStaffListSk title="My assignment" />;
     if (current.status === "error") return <div className="pt"><PtBackTop title="My assignment" href="/staff/more" /><div className="pt-body"><ErrorPanel title="We couldn't load your assignment" retry={current.retry} /></div></div>;
-    return <PtAssignment a={current.status === "ready" ? current.data ?? null : null} history={history.status === "ready" ? history.data ?? [] : []} />;
+    return <PtAssignment a={current.status === "ready" ? current.data ?? null : null} />;
   }
 
   return (

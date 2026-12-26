@@ -32,7 +32,7 @@ import { PtStaffSopSk } from "@/components/talent-phone/PtStaffSkeletons";
 const LIST = "/staff/sops-training";
 
 /** Assigned first (soonest due), then the rest by topic. Computed once so the order does not jump while reading. */
-function readingOrder(items: SopItem[]): string[] {
+export function readingOrder(items: SopItem[]): string[] {
   const open = items.filter(isOpenItem).sort(byDue);
   const done = items.filter((s) => !isOpenItem(s)).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
   return [...open, ...done].map((s) => s.id);

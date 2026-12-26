@@ -90,7 +90,7 @@ export function PtSops({ items, training }: { items: SopItem[]; training: Traini
                 const t = TOPIC_TINT[i % TOPIC_TINT.length];
                 const on = topic === name;
                 return (
-                  <button key={name} type="button" aria-pressed={on} onClick={() => setTopic(on ? null : name)} className="flex w-[132px] flex-none flex-col gap-[18px] rounded-[22px] p-3.5 text-left" style={{ background: t.bg, scrollSnapAlign: "start", boxShadow: on ? `inset 0 0 0 2px ${t.fg}` : undefined }}>
+                  <button key={name} type="button" data-pt-tile="" aria-pressed={on} onClick={() => setTopic(on ? null : name)} className="flex w-[132px] flex-none flex-col gap-[18px] rounded-[22px] p-3.5 text-left" style={{ background: t.bg, scrollSnapAlign: "start", boxShadow: on ? `inset 0 0 0 2px ${t.fg}` : undefined }}>
                     <span className="flex size-9 items-center justify-center rounded-xl bg-white" style={{ color: t.fg }}>{PtIcon.doc(18)}</span>
                     <span>
                       <b className="block truncate text-[15.5px]">{name}</b>
@@ -160,9 +160,9 @@ function ContinueCard({ item, resumed, read, total }: { item: SopItem; resumed: 
       <span className="relative flex items-start gap-3">
         <span className="min-w-0 flex-1">
           <span className="text-[11.5px] font-extrabold tracking-[.08em] text-[#e9d7a6] uppercase">{resumed ? "Continue where you left off" : "Up next"}</span>
-          <span className="mt-2 block"><b className="text-[34px] leading-none text-white!">{read}</b><span className="text-[14px] opacity-75"> of {total} read</span></span>
+          <span className="mt-2 block"><b className="text-[34px] leading-none text-white!">{read}</b><span className="text-[14px] text-white/80!"> of {total} read</span></span>
           <b className="mt-2.5 block text-[19px] leading-snug text-white!">{item.title}</b>
-          <span className="mt-0.5 block text-[13.5px] opacity-70">
+          <span className="mt-0.5 block text-[13.5px] text-white/80!">
             {item.category}
             {item.needsSignOff && !item.signedOff ? " · needs your sign-off" : ""}
             {item.dueDate ? ` · ${dueLabel(item.dueDate)}` : ""}

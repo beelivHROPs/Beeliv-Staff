@@ -322,7 +322,7 @@ export function TakeFlow(p: TakeFlowProps) {
           ) : null}
           {q ? (
             <button type="button" className={`pt-pbtn flex-1 ${answered ? "" : "opacity-50"}`} aria-disabled={!answered || undefined} onClick={next}>
-              {fromReview ? "Save answer" : index === total - 1 ? "Check answers" : "Next question"}
+              {fromReview ? "Save answer" : index === total - 1 ? "Check answers" : p.takerType === "staff" ? "Next" : "Next question"}
             </button>
           ) : (
             <button type="button" className="pt-pbtn flex-1 disabled:opacity-50" disabled={missing.length > 0 || isSending} onClick={sendNow}>

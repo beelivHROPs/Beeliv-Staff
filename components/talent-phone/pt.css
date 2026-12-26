@@ -352,7 +352,8 @@ div.pt-drow { cursor: default; }
 }
 
 /* Focused flows hide the bottom bar (useHidePtNav). */
-html[data-pt-no-nav] .pt-nav { display: none !important; }
+/* Lead 2026-12-26: never a bottom nav where a bottom button bar (pt-foot) is on screen, in every app. */
+html[data-pt-no-nav] .pt-nav, html:has(.pt-foot) .pt-nav { display: none !important; }
 @media (max-width: 767px) {
   html[data-pt-no-nav] .pt .pt-body { padding-bottom: 110px; }
 }
@@ -370,3 +371,66 @@ html[data-pt-no-nav] .pt-nav { display: none !important; }
 .pt-staff-sheet dl > div > dt { width: 42%; font-size: 14px; color: var(--pt-muted); }
 .pt-staff-sheet dl > div > dd { flex: 1; min-width: 0; text-align: right; font-size: 14.5px; font-weight: 700; color: var(--pt-ink); overflow-wrap: anywhere; }
 .pt-staff-sheet section[aria-labelledby] form, .pt-staff-sheet section[aria-labelledby] > div:not(:first-child):not(:has(> p)) { padding: 4px 14px 16px; }
+
+/* ==================================================================
+   Staff dark mode on phones (lead 2026-12-26: "build darkmode"). Follows the Staff dark switch
+   (<html data-staff-theme="dark">) and the desktop dark layers: page #17132a < card #221d3a < raised #2c2649,
+   hairlines #41396a, text near-white, muted text >= 7:1. Phones only (every pt-/pv- class is phone-only), so
+   desktop is untouched. Violet fills that carry white text stay violet; light tints become deep violet tints.
+   ================================================================== */
+html[data-staff-theme="dark"] .pt,
+html[data-staff-theme="dark"] .staff-theme .pt {
+  --pt-bg: #17132a; --pt-ink: #f8f6ff; --pt-ink-2: #dcd6f0; --pt-muted: #b9b2d3; --pt-soft: #a59fc0; --pt-line: #332c55;
+  --pt-violet: #b9acff; --pt-plum: #6a54d8; --pt-tint: #2f2858; --pt-lav: #2a2450; --pt-lav2: #2a2450; --pt-sand: #3a3020; --pt-gold: #e9d7a6;
+  --pt-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 26px -14px rgba(0, 0, 0, 0.6);
+  --pt-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+html[data-staff-theme="dark"].staff-app { --pt-violet: #b9acff; --pt-plum: #6a54d8; --pt-tint: #2f2858; }
+html[data-staff-theme="dark"] .pt :is(.pt-card, .pt-rb, [data-pt="card"]),
+html[data-staff-theme="dark"] .pt .pt-seg button[aria-pressed="true"] { background: #221d3a !important; color: var(--pt-ink); }
+html[data-staff-theme="dark"] .pt .pt-seg { background: #2c2649; }
+html[data-staff-theme="dark"] .pt .pt-seg button[aria-pressed="true"] { color: #f8f6ff; }
+html[data-staff-theme="dark"] .pt .pt-gbtn { background: #221d3a; border-color: #41396a; color: #f8f6ff; }
+html[data-staff-theme="dark"] .pt .pt-pbtn { background: #6a54d8; box-shadow: none; }
+html[data-staff-theme="dark"] .pt .pt-link { color: #b9acff !important; }
+html[data-staff-theme="dark"] .pt-foot { background: rgba(23, 19, 42, 0.92); border-top-color: #332c55; }
+html[data-staff-theme="dark"] .pt-nav { background: rgba(34, 29, 58, 0.94); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 34px -16px rgba(0, 0, 0, 0.7); }
+html[data-staff-theme="dark"] .pt-ni { color: #b9b2d3 !important; }
+html[data-staff-theme="dark"] .pt-ni.on { color: #f8f6ff !important; }
+html[data-staff-theme="dark"] .pt-ni.on::before { background: #3a3170; }
+html[data-staff-theme="dark"] .pt-ctr { background: #6a54d8; box-shadow: 0 0 0 5px rgba(34, 29, 58, 0.94), 0 12px 24px -8px #000; }
+html[data-staff-theme="dark"] .pt-ni > .pt-count { box-shadow: 0 0 0 2px #221d3a; }
+/* Status chips: deep fills, light text. */
+html[data-staff-theme="dark"] .pt-chip.ok { color: #9ff0bf; background: #123d27; }
+html[data-staff-theme="dark"] .pt-chip.wn { color: #ffe08a; background: #4a3708; }
+html[data-staff-theme="dark"] .pt-chip.ro { color: #ffb3bd; background: #4d1420; }
+html[data-staff-theme="dark"] .pt-chip.in { color: #d4ccff; background: #342c66; }
+html[data-staff-theme="dark"] .pt-chip.mu { color: #d6d1e4; background: #332e48; }
+/* Hard-coded light text/fill values used inside phone pages. */
+html[data-staff-theme="dark"] .pt :is([class*="text-[#1f1a20]"], [class*="text-[#0f0b18]"], [class*="text-(--ap-ink)"]) { color: #f8f6ff !important; }
+html[data-staff-theme="dark"] .pt :is([class*="text-[#3f3a48]"], [class*="text-[#4a434c]"], [class*="text-(--ap-ink-2)"]) { color: #dcd6f0 !important; }
+html[data-staff-theme="dark"] .pt :is([class*="text-[#625a64]"], [class*="text-[#7a727c]"], [class*="text-[#5f5968]"], [class*="text-(--ap-muted)"]) { color: #b9b2d3 !important; }
+html[data-staff-theme="dark"] .pt [class*="text-[#4f3aa8]"]:not([class*="bg-white"]) { color: #b9acff !important; }
+html[data-staff-theme="dark"] .pt :is([class*="bg-[#ece8f8]"], [class*="bg-[#efecf1]"], [class*="bg-[#f1eefa]"], [class*="bg-[#e2dcf6]"]) { background-color: #2c2649 !important; }
+/* Pastel topic tiles keep their colour, so their text stays dark for readability. */
+html[data-staff-theme="dark"] .pt [data-pt-tile], html[data-staff-theme="dark"] .pt [data-pt-tile] :is(b, span) { color: #1f1a20 !important; }
+html[data-staff-theme="dark"] .pt [class*="bg-[#dcf1e4]"], html[data-staff-theme="dark"] .pt [class*="bg-[#dcf5e4]"] { background-color: #123d27 !important; color: #9ff0bf !important; }
+html[data-staff-theme="dark"] .pt [class*="bg-[#f5ecd8]"], html[data-staff-theme="dark"] .pt [class*="bg-[#fde7dc]"], html[data-staff-theme="dark"] .pt [class*="bg-[#fdf1ea]"] { background-color: #3a2a1a !important; }
+html[data-staff-theme="dark"] .pt [class*="bg-[#ffe1e5]"] { background-color: #4d1420 !important; }
+html[data-staff-theme="dark"] .pt [class*="text-[#8a3b12]"] { color: #ffc9a8 !important; }
+html[data-staff-theme="dark"] .pt [class*="text-[#7a5d1e]"] { color: #e9d7a6 !important; }
+html[data-staff-theme="dark"] .pt svg circle[stroke="#e2dcf6"] { stroke: #2c2649; }
+html[data-staff-theme="dark"] .pt svg text[fill="#1f1a20"] { fill: #f8f6ff; }
+/* Document viewer and the staff profile sheets. */
+html[data-staff-theme="dark"] .pv-phone { background: #17132a; color: #f8f6ff; --pv-muted: #b9b2d3; }
+html[data-staff-theme="dark"] .pv-phone :is(.pv-card, .pv-rb, .pv-ib) { background: #221d3a; color: #f8f6ff; box-shadow: none; }
+html[data-staff-theme="dark"] .pv-phone .pv-ib { color: #b9acff; }
+html[data-staff-theme="dark"] .pv-phone .pv-gbtn { background: #221d3a; border-color: #41396a; color: #f8f6ff; }
+html[data-staff-theme="dark"] .pv-phone .pv-pbtn { background: #6a54d8; }
+html[data-staff-theme="dark"] .pt-staff-sheet section[aria-labelledby] { background: #221d3a !important; }
+/* White pills and icon chips on violet cards/tiles stay white in dark mode. staff.css repaints `bg-white!` dark in
+   @layer components with !important; only an earlier layer's !important beats that, so this sits in base. */
+@layer base {
+  html[data-staff-theme="dark"] .pt :is([class*="#5a44bb"], [class*="bg-[#4f3aa8]"], [class*="bg-(--pt-violet)"], [data-pt-tile]) :is([class~="bg-white"], [class~="bg-white!"]) { background-color: #ffffff !important; }
+}

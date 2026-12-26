@@ -59,7 +59,7 @@ export function FormsListBody() {
 
   if (phone) {
     if (!isClient || !ready || !profile) return <PtStaffListSk title="Forms" rows={2} />;
-    return <PtForms forms={forms} status={(id) => (sent.includes(id) ? "submitted" : statusOf(drafts[id]))} />;
+    return <PtForms forms={forms} status={(id) => (sent.includes(id) ? "submitted" : statusOf(drafts[id]))} doneAt={(id) => drafts[id]?.submittedAt ?? null} />;
   }
 
   return (
@@ -113,7 +113,7 @@ export function FormsListBody() {
 }
 
 /** Phone list (artifact PT_Forms): one card, to-do rows first, sent rows after. */
-function PtForms({ forms, status }: { forms: ParticipantForm[]; status: (id: string) => TakerStatus }) {
+function PtForms({ forms, status, doneAt }: { forms: ParticipantForm[]; status: (id: string) => TakerStatus; doneAt: (id: string) => string | null }) {
   const sorted = [...forms].sort((a, b) => Number(status(a.id) === "submitted") - Number(status(b.id) === "submitted"));
   return (
     <div className="pt">
@@ -137,7 +137,7 @@ function PtForms({ forms, status }: { forms: ParticipantForm[]; status: (id: str
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="pt-nm">{f.title}</span>
-                    <span className="pt-sub">{f.clientName ? `${f.clientName} · ` : ""}{plural(f.questions.length, "question")} · about {plural(estimateMinutes(f), "min")}</span>
+                    <span className="pt-sub">{done ? (doneAt(f.id) ? `Done ${new Date(doneAt(f.id) as string).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Sent") : `About ${plural(estimateMinutes(f), "min")}`}</span>
                   </span>
                   {done ? <PtChip tone="ok">Sent</PtChip> : s === "in-progress" ? <PtChip tone="in">In progress</PtChip> : <PtChip tone="wn">To do</PtChip>}
                 </Link>

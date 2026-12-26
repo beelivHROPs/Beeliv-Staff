@@ -7,12 +7,14 @@
  * stays on screen and the buttons swap for "Get a new link".
  */
 import { useCallback, useEffect, useState } from "react";
-import { CircleAlert, Clock3, Download, ExternalLink, ShieldCheck } from "@/components/applicant/icons";
+import { CircleAlert, Clock3, Download, ExternalLink, RefreshCw, ShieldCheck } from "@/components/applicant/icons";
 import { ImageView, Notice, PdfView, PreviewDialogShell } from "@/components/shared/documents/DocumentPreview";
 import { formatBytes } from "@/lib/demo-files/store";
 import { openOwnStaffDocument } from "@/lib/staff/document-transport";
 import type { OpenGrant } from "@/lib/server/staff-documentation/types";
 import { explainCaught } from "@/lib/shared/error-messages";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { confirmAction } from "@/components/applicant/ConfirmDialog";
 
 const BTN = "ap-btn ap-btn-s ap-btn-sm";
 const KIND: Record<string, { label: string; ext: string }> = {
@@ -23,9 +25,10 @@ const KIND: Record<string, { label: string; ext: string }> = {
 
 type State = { phase: "loading" } | { phase: "ready"; grant: OpenGrant; expired: boolean } | { phase: "failed"; message: string; checking: boolean };
 
-export function OwnDocumentViewer({ slot, title, onClose }: { slot: string; title: string; onClose: () => void }) {
+export function OwnDocumentViewer({ slot, title, onClose, onReplace }: { slot: string; title: string; onClose: () => void; onReplace?: () => void }) {
   const [state, setState] = useState<State>({ phase: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const phone = useIsPhone() === true;
 
   useEffect(() => {
     let live = true;
@@ -56,6 +59,62 @@ export function OwnDocumentViewer({ slot, title, onClose }: { slot: string; titl
   const kind = state.phase === "ready" ? KIND[state.grant.mediaType] : undefined;
   const fileName = `${title}.${kind?.ext ?? "pdf"}`;
   const downloadUrl = state.phase === "ready" ? `${state.grant.url}&download=${encodeURIComponent(fileName)}` : "";
+
+  const stage =
+    state.phase === "loading" ? (
+      <div role="status" aria-label="Loading the document" className="ap-shimmer m-4 h-[calc(100%-2rem)] min-h-[240px] rounded-xl" />
+    ) : state.phase === "failed" ? (
+      <Notice
+        icon={state.checking ? ShieldCheck : CircleAlert}
+        title={state.checking ? "Your file is being checked" : "We couldn't open this document"}
+        detail={state.checking ? "Every upload goes through a quick safety check first. Try again in a minute." : state.message}
+        action={<button type="button" onClick={again} className={phone ? "pv-pbtn px-6" : "ap-btn ap-btn-p ap-btn-sm"}>Try again</button>}
+      />
+    ) : state.grant.mediaType === "application/pdf" ? (
+      <PdfView url={state.grant.url} title={title} />
+    ) : (
+      <ImageView url={state.grant.url} alt={title} />
+    );
+
+  // Stage 3 phones: the approved applicant viewer layout (one meta line, file on one card, Open + Download at the bottom, each asks first).
+  if (phone) {
+    const url = state.phase === "ready" ? state.grant.url : null;
+    return (
+      <PreviewDialogShell title={title} onClose={onClose}>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <p className="m-0 text-center text-[13px] text-(--pv-muted)">
+            {state.phase === "ready" && kind ? `${kind.label} · ${formatBytes(state.grant.sizeBytes)}` : state.phase === "loading" ? "Opening securely..." : "Your file"}
+          </p>
+          <div className="pv-card min-h-0 flex-1 overflow-auto">{stage}</div>
+          {state.phase === "ready" && state.expired ? (
+            <button type="button" className="pv-pbtn w-full" onClick={again}>Get a new link</button>
+          ) : url ? (
+            <div className="flex items-center gap-2.5">
+              <button type="button" aria-label="Open in a new tab" className="pv-ib" onClick={async () => {
+                if (await confirmAction({ tone: "neutral", icon: ExternalLink, title: "Open in a new tab?", description: "The file opens outside Beeliv.", confirmLabel: "Open" })) window.open(url, "_blank", "noopener,noreferrer");
+              }}>
+                <ExternalLink className="size-5" aria-hidden="true" />
+              </button>
+              <button type="button" className="pv-pbtn flex-1" onClick={async () => {
+                if (!(await confirmAction({ tone: "neutral", icon: Download, title: "Download this file?", description: "It saves to this phone.", confirmLabel: "Download" }))) return;
+                const a = document.createElement("a");
+                a.href = downloadUrl;
+                a.rel = "noopener noreferrer";
+                a.click();
+              }}>Download</button>
+              {onReplace ? (
+                <button type="button" aria-label="Replace file" className="pv-ib" onClick={async () => {
+                  if (await confirmAction({ tone: "caution", icon: RefreshCw, title: "Replace this file?", description: "Beeliv checks the new one first.", confirmLabel: "Choose file" })) onReplace();
+                }}>
+                  <RefreshCw className="size-5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </PreviewDialogShell>
+    );
+  }
 
   return (
     <PreviewDialogShell title={title} onClose={onClose}>

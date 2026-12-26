@@ -134,7 +134,6 @@ export function SettingsBody() {
         <PtBackTop title="Settings" href="/staff/more" />
         <div className="pt-body" style={{ gap: 14 }}>
           <section className="flex flex-col gap-2">
-            <h2 className="pt-h2">Notifications</h2>
             <div className="pt-card overflow-hidden">
               {PREFS.map((x) => (isRequired(STAFF_KIND[x.key]) ? always(x.title, x.detail) : sw(x.title, x.detail, prefs[x.key] !== false, () => setPref(x.key, prefs[x.key] === false))))}
               {always("Security and agreements", "Account security alerts and agreements to accept")}
@@ -142,11 +141,9 @@ export function SettingsBody() {
             <p className="px-1 text-[13px] leading-relaxed text-[#8a8494]">Your choices are kept on this device for now.</p>
           </section>
           <section className="flex flex-col gap-2">
-            <h2 className="pt-h2">Display</h2>
             <div className="pt-card overflow-hidden">{sw("Dark mode", "Easier on the eyes at night. Saved on this device.", dark, () => setStaffDark(!dark))}</div>
           </section>
           <section className="flex flex-col gap-2">
-            <h2 className="pt-h2">Account</h2>
             <div className="pt-card overflow-hidden">
               <div className="pt-row">
                 <span className="pt-ic">{PtIcon.user(20)}</span>

@@ -4,7 +4,7 @@
  * Attendance on phones (below 768px), design sheet PT_ClockIn only: back bar and title, the shift line, the time now
  * in large serif, the date, ONE round scan button, and one line under it. No other sections (lead 2026-12-25: "only
  * add designs that are absent"). States the sheet does not draw (no shift, done, needs a look) keep the same layout
- * with a quiet round tile in place of the button. History lives in More. The backend still decides the state.
+ * with a quiet round tile in place of the button. History is the round button top right (and in More). The backend still decides the state.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -106,7 +106,16 @@ export function AttendancePhone() {
 
   return (
     <div className="pt">
-      <PtBackTop title={title} href="/staff" right={<span className="w-10 flex-none" aria-hidden="true" />} />
+      <PtBackTop
+        title={title}
+        href="/staff"
+        right={
+          // Lead 2026-12-26: past days live one tap away (PT_AttHistory, This month / Last month filter).
+          <Link href="/staff/attendance/history" aria-label="Attendance history" className="pt-rb">
+            <History className="size-5" aria-hidden="true" />
+          </Link>
+        }
+      />
       <div className="pt-body" style={{ gap: 14 }}>
         <h1 className="sr-only">{title}</h1>
         <section aria-label={title} className="flex min-h-[calc(100dvh-230px)] flex-1 flex-col items-center justify-center gap-3.5 text-center">
