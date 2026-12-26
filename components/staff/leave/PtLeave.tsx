@@ -9,7 +9,7 @@
  * A request opens as its own page too. Balance comes only from the backend's leave summary.
  */
 import { useState } from "react";
-import { PtBell, PtIcon } from "@/components/talent-phone/kit";
+import { PtBell, PtIcon, useHidePtNav } from "@/components/talent-phone/kit";
 import { useStaffHome } from "@/lib/staff/hooks";
 import type { LeaveRequest, LeaveStatus } from "@/lib/staff/types";
 import { daysWord, leaveDays } from "@/lib/shared/leave-types";
@@ -49,6 +49,7 @@ function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
 
 export function PtLeave({ requests, status, retry }: { requests: LeaveRequest[]; status: string; retry: () => void }) {
   const [view, setView] = useState<"list" | "new" | "sent" | string>("list");
+  useHidePtNav(view === "new" || view === "sent");
   const today = todayISO();
 
   if (view === "new") {

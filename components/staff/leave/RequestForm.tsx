@@ -155,7 +155,9 @@ export function RequestForm({ onDone, bare = true, phone = false }: { onDone: ()
           <textarea id={`${P}-reason`} rows={3} maxLength={500} className="ap-input" placeholder="e.g. Family event" value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
         {attachment}
-        <button type="submit" disabled={busy} className="mt-1">{busy ? "Sending..." : "Send request"}</button>
+        <div className="pt-foot">
+          <button type="submit" disabled={busy}>{busy ? "Sending..." : "Send request"}</button>
+        </div>
       </form>
     );
   }

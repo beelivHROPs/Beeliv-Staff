@@ -25,6 +25,9 @@ import { ErrorPanel } from "../ErrorPanel";
 import { ActionPill, Dot, Sk, StateCard } from "../kit";
 import { SANDBOX_OPEN, SANDBOX_TRUSTED, embedFor, type Embed } from "./embed";
 import { KIND_ICON, recordOpen, signOff } from "./SopParts";
+import { PtSop } from "./PtSop";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtStaffSopSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 const LIST = "/staff/sops-training";
 
@@ -67,7 +70,8 @@ function CloseButton({ onClose }: { onClose?: () => void }) {
 
 export function SopFullReader({ id }: { id: string }) {
   const lib = useSopLibrary();
-  if (lib.status === "loading") return <ReaderSkeleton />;
+  const phone = useIsPhone();
+  if (lib.status === "loading") return phone ? <PtStaffSopSk /> : <ReaderSkeleton />;
   if (lib.status === "error") {
     return (
       <Frame label="Reader">
@@ -92,6 +96,8 @@ export function SopFullReader({ id }: { id: string }) {
       </Frame>
     );
   }
+  // Phones: the artifact page (PT_Sop) inside the app frame; desktop keeps the full-screen reader.
+  if (phone) return <PtSop items={items} item={items.find((s) => s.id === id)!} />;
   return <Reader items={items} startId={id} />;
 }
 

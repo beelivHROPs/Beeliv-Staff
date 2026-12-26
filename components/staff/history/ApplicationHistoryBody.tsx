@@ -13,6 +13,11 @@ import { formatDate } from "@/lib/applicant/time";
 import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import { History } from "../icons";
 import { Dot, PANEL, StateCard } from "../kit";
+import { PtBackTop, PtChip, PtIcon, useIsPhone, type PtTone } from "@/components/talent-phone/kit";
+import { PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
+
+const PT_TONE: Record<string, PtTone> = { ok: "ok", info: "in", warn: "wn", mute: "mu", rose: "ro" };
+const TITLE = "Application history";
 
 /**
  * Application history, inside the Staff account. The same person applied to
@@ -49,6 +54,9 @@ function LiveHistory() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the profile only fills the unused form fields
   }, [attempt]);
+  const phone = useIsPhone();
+  if ((!result || result.key !== attempt) && phone) return <PtStaffListSk title={TITLE} rows={2} />;
+  if (result && result.key === attempt && !result.items && phone && !result.soon) return <div className="pt"><PtBackTop title={TITLE} href="/staff/more" /><div className="pt-body"><ErrorPanel title="We couldn't load your application history" retry={() => setAttempt((a) => a + 1)} /></div></div>;
   if (!result || result.key !== attempt) return <div className="ap-shimmer h-[320px] rounded-2xl" role="status" aria-label="Loading your application history" />;
   if (result.items) return <HistoryView applications={result.items} />;
   return result.soon ? <ComingSoonScreen title="Application history" /> : <ErrorPanel title="We couldn't load your application history" retry={() => setAttempt((a) => a + 1)} />;
@@ -58,6 +66,47 @@ function HistoryView({ applications }: { applications: Application[] }) {
   const submitted = applications
     .filter((a) => a.lifecycle !== "draft" && a.submittedAt)
     .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
+  const phone = useIsPhone();
+
+  if (phone) {
+    return (
+      <div className="pt">
+        <PtBackTop title={TITLE} href="/staff/more" />
+        <div className="pt-body" style={{ gap: 14 }}>
+          <p className="px-1 text-[14px] leading-relaxed text-[#6f6878]">Applications you made to Beeliv before joining the team. A record only.</p>
+          {submitted.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-6 pt-12 pb-20 text-center">
+              <span className="flex size-[72px] items-center justify-center rounded-[22px] bg-[#e6e0f6] text-[#4f3aa8]">{PtIcon.bag(32)}</span>
+              <b className="text-[18px] text-[#1c1228]">No applications on record</b>
+              <span className="text-[15px] text-[#625a64]">Applications you made before joining Beeliv show here.</span>
+            </div>
+          ) : (
+            submitted.map((a) => {
+              const st = describeApplicationStatus(a);
+              const reached = APPLICATION_STAGES.map((name, i) => ({ name, at: a.stageDates[i] })).filter((x) => x.at);
+              const tone = PT_TONE[TONE[st.tone as keyof typeof TONE] ?? "info"] ?? "in";
+              return (
+                <article key={a.id} className="pt-card overflow-hidden">
+                  <div className="flex items-start gap-3 p-4">
+                    <span className="flex size-11 flex-none items-center justify-center rounded-[14px] bg-[#f5ecd8] text-[#7a5d1e]">{PtIcon.bag(20)}</span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-[16px] leading-snug text-[#1c1228]">{a.role}</b>
+                      <span className="pt-sub block">{a.company} · {a.location}</span>
+                      <span className="pt-sub block">Applied {formatDate(a.submittedAt as string)}</span>
+                      <span className="mt-2 block"><PtChip tone={tone}>{st.label}</PtChip></span>
+                    </span>
+                  </div>
+                  {reached.map((x) => (
+                    <div key={x.name} className="pt-kv"><span>{x.name}</span><b>{formatDate(x.at as string)}</b></div>
+                  ))}
+                </article>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full pt-1 pb-2">

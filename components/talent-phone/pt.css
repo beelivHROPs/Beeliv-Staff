@@ -350,3 +350,23 @@ div.pt-drow { cursor: default; }
   html:not([data-staff-theme="dark"]) .applicant-shell.staff-theme { --ap-bg: #ffffff; background: #ffffff; }
   html:not([data-staff-theme="dark"]).staff-app body { background: #ffffff; }
 }
+
+/* Focused flows hide the bottom bar (useHidePtNav). */
+html[data-pt-no-nav] .pt-nav { display: none !important; }
+@media (max-width: 767px) {
+  html[data-pt-no-nav] .pt .pt-body { padding-bottom: 110px; }
+}
+
+/* Staff profile section pages (in-frame, PT_AProfileEdit / applicant PtProfile standard): the shared cards become pt cards
+   with pt-kv rows; the card title repeats the page title so it is hidden; Add/Edit is the quiet outline pill (no icon). */
+.pt-staff-sheet section[aria-labelledby] { border: 0; border-radius: 20px; box-shadow: var(--pt-shadow); padding: 0; overflow: hidden; }
+.pt-staff-sheet section[aria-labelledby] > div:first-child:has(> h2) { justify-content: flex-end; margin: 0; padding: 12px 14px 4px; }
+.pt-staff-sheet section[aria-labelledby] > div:first-child > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pt-staff-sheet section[aria-labelledby] > div:first-child svg { display: none; }
+.pt-staff-sheet section[aria-labelledby] > div:first-child :is(a, button) { height: 36px; min-height: 36px; gap: 0; padding: 0 16px; border-radius: 18px; border: 1px solid #e6e0ea; background: #fff; color: var(--pt-ink) !important; font-size: 13.5px; font-weight: 700; box-shadow: none; }
+.pt-staff-sheet section[aria-labelledby] > p, .pt-staff-sheet section[aria-labelledby] > div:not(:first-child) > p { padding: 0 14px; margin-bottom: 14px; font-size: 14.5px; line-height: 1.5; color: #625a64; }
+.pt-staff-sheet section[aria-labelledby] > dl, .pt-staff-sheet section[aria-labelledby] dl { margin: 0; }
+.pt-staff-sheet dl > div { padding: 13px 14px !important; align-items: flex-start !important; border-color: var(--pt-line) !important; }
+.pt-staff-sheet dl > div > dt { width: 42%; font-size: 14px; color: var(--pt-muted); }
+.pt-staff-sheet dl > div > dd { flex: 1; min-width: 0; text-align: right; font-size: 14.5px; font-weight: 700; color: var(--pt-ink); overflow-wrap: anywhere; }
+.pt-staff-sheet section[aria-labelledby] form, .pt-staff-sheet section[aria-labelledby] > div:not(:first-child):not(:has(> p)) { padding: 4px 14px 16px; }

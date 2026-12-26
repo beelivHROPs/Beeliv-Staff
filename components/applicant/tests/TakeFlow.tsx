@@ -24,7 +24,7 @@ import { staffMode } from "@/lib/staff/mode";
 import { describeAnswer, estimateMinutes, formatClock, isAnswered, missingQuestions, useDraft } from "./taker";
 import "./take.css";
 import { TakerQuestion } from "./TakerQuestion";
-import { PtBell, useIsPhone } from "@/components/talent-phone/kit";
+import { PtBell, useHidePtNav, useIsPhone } from "@/components/talent-phone/kit";
 
 export interface TakeFlowProps {
   formId: string;
@@ -85,7 +85,8 @@ const BAR =
 export function TakeFlow(p: TakeFlowProps) {
   const act = p.renderAction ?? ((a: TakeAction) => <ApplicantAction {...a} />);
   // Stage 3: applicant phones use sheet PT_Test (Staff forms keep their own design until PT_Form is built).
-  const ptPhone = useIsPhone() === true && p.takerType === "applicant";
+  const ptPhone = useIsPhone() === true;
+  useHidePtNav(ptPhone && p.takerType === "staff");
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const router = useRouter();
   const isClient = useIsClient();
@@ -274,7 +275,7 @@ export function TakeFlow(p: TakeFlowProps) {
           <div className="flex justify-between text-[13.5px] font-bold text-[#625a64]">
             <span>{onReview ? "Check your answers" : `Question ${index + 1} of ${total}`}</span>
             {remaining !== null ? (
-              <span className={`inline-flex items-center gap-1 ${warn ? "text-[#b45309]" : "text-[#5b087b]"}`} role="timer">
+              <span className={`inline-flex items-center gap-1 ${warn ? "text-[#b45309]" : "text-(--ap-violet)"}`} role="timer">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>
                 {formatClock(remaining)} left
               </span>
@@ -283,7 +284,7 @@ export function TakeFlow(p: TakeFlowProps) {
             )}
           </div>
           <div className="h-1.5 rounded-[3px] bg-[#ece6ee]" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={onReview ? total : index + 1} aria-label="Progress">
-            <div className="h-1.5 rounded-[3px] bg-[#5b087b] transition-[width] duration-200" style={{ width: `${((onReview ? total : index + 1) / Math.max(total, 1)) * 100}%` }} />
+            <div className="h-1.5 rounded-[3px] bg-(--ap-violet) transition-[width] duration-200" style={{ width: `${((onReview ? total : index + 1) / Math.max(total, 1)) * 100}%` }} />
           </div>
           {q ? (
             <section className="pt-take take-step" data-dir={dir} key={q.id} aria-label={`Question ${index + 1} of ${total}`}>
@@ -307,7 +308,7 @@ export function TakeFlow(p: TakeFlowProps) {
                       <span className="pt-nm">{i + 1}. {qq.prompt}</span>
                       <span className={`pt-sub ${ok ? "" : "font-bold text-[#c8102e]!"}`}>{ok ? describeAnswer(qq, answers, draft.otherText) : "Not answered yet"}</span>
                     </span>
-                    <span className="text-[13.5px] font-bold text-[#35044a]">Change</span>
+                    <span className="text-[13.5px] font-bold text-(--ap-violet)">Change</span>
                   </button>
                 );
               })}

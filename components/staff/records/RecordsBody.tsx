@@ -15,6 +15,9 @@ import { ActionPill, Dot, Facts, PANEL, StateCard, confirmAction } from "../kit"
 import { withStaffPreloader } from "../StaffPreloader";
 import { RecordsSkeleton } from "./RecordsSkeleton";
 import { CompletedForms } from "../forms/FormPrompt";
+import { PtBackTop, useIsPhone } from "@/components/talent-phone/kit";
+import { PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PtRecords } from "./PtRecords";
 
 /**
  * Warnings & Records (brief section 12). Deliberately neutral: plain labels,
@@ -33,8 +36,11 @@ function StatusWord({ r }: { r: StaffRecord }) {
 export function RecordsBody() {
   const { data, status, retry } = useStaffRecords();
   const [openId, setOpenId] = useState<string | null>(null);
+  const phone = useIsPhone();
 
-  if (status === "loading") return <RecordsSkeleton />;
+  if (status === "loading") return phone ? <PtStaffListSk title="Warnings & records" rows={2} /> : <RecordsSkeleton />;
+  if (phone && status === "error") return <div className="pt"><PtBackTop title="Warnings & records" href="/staff/more" /><div className="pt-body"><ErrorPanel title="We couldn't load your records" retry={retry} /></div></div>;
+  if (phone) return <PtRecords records={[...(data ?? [])].sort((a, b) => b.date.localeCompare(a.date))} />;
   if (status === "error")
     return (
       <div className="mx-auto w-full max-w-[760px] pt-1">

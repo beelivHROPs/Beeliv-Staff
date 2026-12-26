@@ -21,5 +21,5 @@ function HelpSkeletonDesk() {
 
 /** Phones: the shimmer on the new phone page's frame; desktop keeps the one above. */
 export function HelpSkeleton() {
-  return <PhoneOr phone={<PtStaffListSk title="Help" />}><HelpSkeletonDesk /></PhoneOr>;
+  return <PhoneOr phone={<PtStaffListSk title="Help &amp; support" />}><HelpSkeletonDesk /></PhoneOr>;
 }

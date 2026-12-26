@@ -18,6 +18,8 @@ import { CONTACT_INFO } from "@/lib/public-site/contact-content";
 import { useCurrentAssignment } from "@/lib/staff/hooks";
 import type { Contact } from "@/lib/staff/types";
 import { ActionPill, HERO_SURFACE, HeroDeco, Panel } from "../kit";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtHelp } from "@/components/talent-phone/PtHelp";
 
 export type Faq = { q: string; a: React.ReactNode; keywords: string };
 
@@ -65,6 +67,7 @@ export const FAQS: Faq[] = [
 ];
 
 export function HelpBody() {
+  const phone = useIsPhone();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(FAQS[0].q);
   const { data: assignment } = useCurrentAssignment();
@@ -75,6 +78,7 @@ export function HelpBody() {
     return q ? FAQS.filter((f) => `${f.q} ${f.keywords}`.toLowerCase().includes(q)) : FAQS;
   }, [query]);
 
+  if (phone) return <PtHelp faqs={FAQS} home="/staff/more" team="Beeliv HR team" tint="#efeafb" />;
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-2 pb-2">
       <h1 className="sr-only">Help &amp; support</h1>

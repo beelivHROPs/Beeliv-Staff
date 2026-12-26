@@ -15,6 +15,9 @@ import type { StaffPayslip } from "@/lib/staff/types";
 import { ErrorPanel } from "../ErrorPanel";
 import { StateCard } from "../kit";
 import { naira } from "./PayslipsBody";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
+import { PtPayslip } from "./PtPayslips";
 
 const CAP = "text-[11px] font-bold tracking-[.16em] text-(--ap-muted) uppercase";
 const DASH = "border-t border-dashed border-(--ap-ink)/20";
@@ -101,6 +104,16 @@ function Sheet({ p }: { p: StaffPayslip }) {
 export function PayslipView({ id }: { id: string }) {
   const { data, status, retry } = usePayslips();
   const p = (data ?? []).find((x) => x.id === id) ?? null;
+  const phone = useIsPhone();
+  if (phone && status === "loading") return <PtStaffListSk title="Payslip" href="/staff/payslips" rows={3} />;
+  if (phone && p) {
+    return (
+      <>
+        <div className="print:hidden"><PtPayslip p={p} /></div>
+        {typeof document !== "undefined" && createPortal(<div className="payslip-print-root mx-auto max-w-[460px]"><Sheet p={p} /></div>, document.body)}
+      </>
+    );
+  }
   const back = (
     <Link href="/staff/payslips" className="inline-flex items-center gap-1 text-[14px] font-bold text-(--ap-violet) print:hidden">
       <ChevronLeft className="size-4" aria-hidden="true" /> Payslips

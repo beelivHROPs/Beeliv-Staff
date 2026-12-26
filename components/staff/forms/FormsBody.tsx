@@ -21,6 +21,8 @@ import { SAMPLE_DEPARTMENTS } from "@/lib/forms/participant-store";
 import type { AnswerValue } from "@/lib/forms/types";
 import type { ParticipantForm } from "@/lib/forms/participant-store";
 import { ActionPill, Dot, PANEL, Sk, StateCard } from "../kit";
+import { PtBackTop, PtChip, PtIcon, useHidePtNav, useIsPhone } from "@/components/talent-phone/kit";
+import { PtStaffListSk } from "@/components/talent-phone/PtStaffSkeletons";
 
 /** Mock list of departments, the same sample list Admin uses (the real list comes from Beeliv, not yet supplied). */
 const DEPARTMENTS = SAMPLE_DEPARTMENTS;
@@ -53,6 +55,12 @@ export function FormsListBody() {
   const isClient = useIsClient();
   const { forms, ready, sent } = useStaffForms();
   const drafts = useDraftsFor(profile?.id ?? "", forms.map((f) => f.id));
+  const phone = useIsPhone();
+
+  if (phone) {
+    if (!isClient || !ready || !profile) return <PtStaffListSk title="Forms" rows={2} />;
+    return <PtForms forms={forms} status={(id) => (sent.includes(id) ? "submitted" : statusOf(drafts[id]))} />;
+  }
 
   return (
     <div className="flex w-full flex-col gap-5 pt-2 pb-2">
@@ -100,6 +108,63 @@ export function FormsListBody() {
         </ul>
         </>
       )}
+    </div>
+  );
+}
+
+/** Phone list (artifact PT_Forms): one card, to-do rows first, sent rows after. */
+function PtForms({ forms, status }: { forms: ParticipantForm[]; status: (id: string) => TakerStatus }) {
+  const sorted = [...forms].sort((a, b) => Number(status(a.id) === "submitted") - Number(status(b.id) === "submitted"));
+  return (
+    <div className="pt">
+      <PtBackTop title="Forms" href="/staff/more" />
+      <div className="pt-body" style={{ gap: 14 }}>
+        {forms.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-6 pt-16 pb-20 text-center">
+            <span className="flex size-[72px] items-center justify-center rounded-[22px] bg-[#f5ecd8] text-[#7a5d1e]">{PtIcon.pen(32)}</span>
+            <b className="text-[18px] text-[#1c1228]">No forms right now</b>
+            <span className="text-[15px] text-[#625a64]">When Beeliv or your outlet asks you to fill in a form, it shows here.</span>
+          </div>
+        ) : (
+          <div className="pt-card overflow-hidden">
+            {sorted.map((f) => {
+              const s = status(f.id);
+              const done = s === "submitted";
+              return (
+                <Link key={f.id} href={done ? `/staff/forms/${f.id}/done` : `/staff/forms/${f.id}`} className="pt-row">
+                  <span className={`flex size-10 flex-none items-center justify-center rounded-[13px] ${done ? "bg-[#dcf1e4] text-[#1d6b3f]" : "bg-[#f5ecd8] text-[#7a5d1e]"}`}>
+                    {done ? <Check className="size-5" aria-hidden="true" /> : PtIcon.pen(20)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="pt-nm">{f.title}</span>
+                    <span className="pt-sub">{f.clientName ? `${f.clientName} · ` : ""}{plural(f.questions.length, "question")} · about {plural(estimateMinutes(f), "min")}</span>
+                  </span>
+                  {done ? <PtChip tone="ok">Sent</PtChip> : s === "in-progress" ? <PtChip tone="in">In progress</PtChip> : <PtChip tone="wn">To do</PtChip>}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Phone sent screen (artifact PT_FormDone): violet check disc, one line, Back to forms. */
+function PtFormDone() {
+  useHidePtNav(true);
+  return (
+    <div className="pt">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 text-center">
+        <span className="flex size-[92px] items-center justify-center rounded-full bg-(--ap-violet) text-white shadow-[0_0_0_10px_#e2dcf6,0_0_0_11px_rgba(214,190,130,.55)]">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+        </span>
+        <b className="pt-serif mt-3.5 text-[26px] font-semibold text-[#1c1228]">Form sent</b>
+        <span className="text-[15px] text-[#625a64]">Thanks. Beeliv HR will check it and tell you if anything is missing.</span>
+      </div>
+      <div className="pt-foot">
+        <Link href="/staff/forms" className="pt-pbtn flex w-full items-center justify-center text-white!">Back to forms</Link>
+      </div>
     </div>
   );
 }
@@ -225,7 +290,9 @@ export function FormDoneBody({ id }: { id: string }) {
   const isClient = useIsClient();
   const { draft } = useDraft(profile?.id ?? "", id);
   const lp = useParticipantForms("staff", staffMode() === "live");
+  const phone = useIsPhone();
   if (!isClient || !profile || !lp.ready) return <TakeSkeleton />;
+  if (phone && (draft.submittedAt || lp.sent.includes(id))) return <PtFormDone />;
 
   if (!draft.submittedAt && !lp.sent.includes(id)) {
     return (
