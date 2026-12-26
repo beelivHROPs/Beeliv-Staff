@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { NOT_FOUND_SVG } from "./not-found-art";
+import { ERROR_ART } from "./error-art";
 import { useMarkNotFound } from "./not-found-flag";
 import { errorReference } from "@/lib/ui/error-reference";
 import { PUBLIC_CONTACT_MAILTO } from "@/lib/public-site/contact-address";
@@ -46,9 +47,8 @@ export function AreaError({
       style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}
       role={isError ? "alert" : undefined}
     >
-      {isError ? null : (
-        <div className="mb-4 w-full max-w-[260px]" dangerouslySetInnerHTML={{ __html: NOT_FOUND_SVG }} />
-      )}
+      {/* Same illustrated look for both (lead 2026-12-27): the 404 art, or the "couldn't load" art for an error. */}
+      <div className="mb-4 w-full max-w-[260px]" dangerouslySetInnerHTML={{ __html: isError ? ERROR_ART.crash : NOT_FOUND_SVG }} />
       <h1
         ref={headingRef}
         tabIndex={-1}

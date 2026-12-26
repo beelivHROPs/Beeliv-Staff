@@ -6,7 +6,8 @@
  * The balance only comes from the backend's leave summary: nothing is calculated or assumed.
  * The request form and a request's detail open in the sheet owned by LeaveBody.
  */
-import { ChevronRight, CircleAlert, Plus, Sun } from "@/components/applicant/icons";
+import { ErrorArtState } from "@/components/shared/ErrorArtState";
+import { ChevronRight, Plus, Sun } from "@/components/applicant/icons";
 import { useStaffHome } from "@/lib/staff/hooks";
 import type { LeaveRequest, LeaveStatus } from "@/lib/staff/types";
 import { ActionPill, Disc, LIFT, PASTEL, Ring, Sk, StateCard } from "../kit";
@@ -80,16 +81,7 @@ export function LeavePhone({ requests, status, retry, onOpen, onRequest }: { req
     return (
       <div className="mx-auto w-full max-w-[760px] pt-2">
         <h1 className="sr-only">Leave</h1>
-        <StateCard
-          icon={CircleAlert}
-          title="We couldn't load your leave"
-          text="Check your connection and try again. Nothing on your account has changed."
-          action={
-            <ActionPill variant="purple" compact className="w-full" onClick={retry}>
-              Try again
-            </ActionPill>
-          }
-        />
+        <ErrorArtState title="We couldn't load your leave" text="Check your connection and try again. Nothing on your account has changed." onRetry={retry} />
       </div>
     );
   }
