@@ -1,5 +1,5 @@
 /**
- * "Download your data" as a readable page (lead 2026-12-23: the raw code file was not for people). A single HTML file
+ * "Download your data" as a readable page (lead 2026-12-26: clearer structure, not a letter) (lead 2026-12-23: the raw code file was not for people). A single HTML file
  * in plain words: headings, label and value rows, dates written out, Yes/No for switches, no internal ids. It opens in
  * any browser and can be printed or saved as a PDF. Built only from what the person already sees in their account.
  */
@@ -48,7 +48,8 @@ function value(v: unknown): string {
     // Skills: { Bar: ["Cocktails"], ... } -> "Bar: Cocktails"
     if (Object.values(o).every((x) => Array.isArray(x) && x.every((y) => typeof y === "string")))
       return Object.entries(o).filter(([, x]) => (x as string[]).length).map(([k, x]) => `<b>${esc(k)}:</b> ${esc((x as string[]).join(", "))}`).join("<br>");
-    return `<div class="sub">${rows(o)}</div>`;
+    // A small group (emergency contact) reads as one line: "Ademola · Friends · +234 ...".
+    return Object.entries(o).filter(([k, x]) => !SKIP.has(k) && !empty(x)).map(([, x]) => value(x)).join(" · ");
   }
   return "";
 }
@@ -75,34 +76,48 @@ export function buildDataPage(d: ExportInput): string {
   const today = fmtDate(new Date().toISOString().slice(0, 10));
   const list = (items: Record<string, unknown>[], head: (x: Record<string, unknown>) => string) =>
     items.map((x) => `<div class="item"><h3>${esc(head(x))}</h3>${rows(x)}</div>`).join("");
+  const name = (d.name || "").trim();
+  // The real Beeliv mark (same file the offer letter prints). Absolute, because the page is opened as a saved file.
+  const logo = `${typeof window === "undefined" ? "https://talent.beeliv.co" : window.location.origin}/beeliv-logo-mark-hd.png`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Your Beeliv data · ${esc(today)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Lora:wght@500;600&display=swap">
 <style>
-body{margin:0;background:#faf6ee;color:#1f1a20;font:16px/1.5 Karla,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:720px;margin:0 auto;padding:28px 18px 48px}
-.brand{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7a5d1e}
-h1{font:600 32px/1.15 Lora,Georgia,serif;margin:6px 0 6px}
-.lede{color:#625a64;margin:0 0 22px}
-h2{font:600 21px/1.2 Lora,Georgia,serif;margin:26px 0 10px}
-.card{background:#fff;border-radius:20px;padding:4px 18px;box-shadow:0 1px 2px rgba(28,18,40,.05),0 12px 26px -14px rgba(28,18,40,.2)}
-.row{display:flex;gap:14px;padding:11px 0;border-top:1px solid #f3f0f5}
+/* Lead 2026-12-26: clearer hierarchy in Beeliv's design: a header, Lora headings, Karla body, one card per section,
+   label ABOVE value on phones so nothing is squeezed (side by side only on wide screens). */
+body{margin:0;background:#f4f1f6;color:#1f1a20;font:15px/1.55 Karla,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 14px 40px}
+.sheet{background:#fff;border-radius:24px;padding:26px 22px 28px;box-shadow:0 1px 2px rgba(28,18,40,.05),0 16px 34px -18px rgba(28,18,40,.25)}
+.head{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid #eee9f1}
+.mark{width:54px;height:59px;object-fit:contain;flex:none}
+.org b{display:block;font:600 18px/1.2 Lora,Georgia,serif}
+.org span{display:block;font-size:12.5px;color:#625a64}
+.date{margin:18px 0 0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a727c}
+h1{font:600 26px/1.2 Lora,Georgia,serif;margin:6px 0 16px}
+p{margin:0 0 12px;color:#3d3540}
+h2{font:600 18px/1.25 Lora,Georgia,serif;margin:28px 0 10px}
+.card{border:1px solid #eee9f1;border-radius:18px;padding:2px 16px}
+.row{padding:12px 0;border-top:1px solid #f3f0f5}
 .card>.row:first-child,.item>.row:first-of-type{border-top:0}
-.row>span{flex:none;width:38%;color:#625a64;font-size:15px}
-.row>div{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
-.sub{font-weight:500}.sub .row{padding:4px 0;border:0}.sub .row>span{width:45%}
+.row>span{display:block;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#7a727c;margin-bottom:2px}
+.row>div{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.sub{font-weight:500;margin-top:6px}.sub .row{padding:4px 0;border:0}
 .item{padding:12px 0;border-top:1px solid #f3f0f5}.item:first-child{border-top:0}
-h3{margin:0 0 4px;font-size:17px}
-footer{margin-top:28px;color:#625a64;font-size:14px}
-@media print{body{background:#fff}.card{box-shadow:none;border:1px solid #eee}}
-</style></head><body><main>
-<div class="brand">Beeliv Hospitality</div>
+h3{margin:0 0 2px;font-size:16px;font-weight:700}
+footer{margin:18px 6px 0;color:#7a727c;font-size:13px;text-align:center}
+@media (min-width:600px){.sheet{padding:36px 40px}.row{display:flex;gap:16px}.row>span{flex:none;width:36%;font-size:14px;font-weight:500;letter-spacing:0;margin:2px 0 0}.row>div{flex:1;min-width:0}}
+@media print{body{background:#fff}.sheet{box-shadow:none;padding:0}footer{display:none}}
+</style></head><body><main><article class="sheet">
+<div class="head"><img class="mark" src="${esc(logo)}" alt="Beeliv Hospitality" width="54" height="59"><span class="org"><b>Beeliv Hospitality</b><span>Your account data</span></span></div>
+<p class="date">${esc(today)}</p>
 <h1>Your Beeliv data</h1>
-<p class="lede">Prepared for ${esc(d.name || "you")} on ${esc(today)}. Your uploaded files are listed by name; you can download them from Documents in the app.</p>
+<p>Prepared for ${esc(name || "you")}. Your uploaded files are listed by name; open them from Documents in the app.</p>
 ${section("Your details", rows(d.profile))}
 ${section("Your settings", rows(d.settings))}
 ${section("Your applications", list(d.applications, (a) => [a.role, a.company].filter(Boolean).join(" at ") || "Application"))}
 ${section("Your documents", list(d.documents, (x) => String(x.name ?? x.category ?? "Document")))}
 ${section("Your interviews", list(d.interviews, (x) => String(x.title ?? x.role ?? "Interview")))}
-<footer>To print or save this as a PDF, use your browser's Print or Share option. Questions about your data: hello@beeliv.co</footer>
+</article>
+<footer>To save this as a PDF, use your browser's Print or Share option. Questions about your data: hello@beeliv.co</footer>
 </main></body></html>`;
 }
