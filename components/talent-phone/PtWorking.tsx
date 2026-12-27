@@ -8,6 +8,7 @@
  * Desktop keeps the full preloader screen.
  */
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 
 /** True below the phone breakpoint, read at call time (the preloaders are started from click handlers). */
 export function isPhoneNow(): boolean {
@@ -21,7 +22,17 @@ export const HANDOFF_MS = 160;
  * Same size, spot and font as the phone toast (components/ui/toast.tsx), so when the work ends the toast appears in
  * its place: the pill fades out while the toast fades in on the same spot (a switch, not two messages).
  */
-export function PtWorking({ text, tone = "#5b087b" }: { text: string; tone?: string }) {
+/** A later line for long work: shown once the work has run for `after` ms (e.g. a document check that retries). */
+export type PtWorkingLine = { after: number; text: string };
+
+const NONE: PtWorkingLine[] = [];
+
+export function PtWorking({ text: first, tone = "#5b087b", later = NONE }: { text: string; tone?: string; later?: PtWorkingLine[] }) {
+  const [text, setText] = useState(first);
+  useEffect(() => {
+    const timers = later.map((l) => window.setTimeout(() => setText(l.text), l.after));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [later]);
   return (
     <div className="fixed inset-0 z-[139]" role="status" aria-live="polite" aria-label={text}>
       <motion.div

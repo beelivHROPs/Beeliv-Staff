@@ -23,7 +23,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { newsreader } from "./fonts";
-import { HANDOFF_MS, PtWorking, isPhoneNow } from "@/components/talent-phone/PtWorking";
+import { HANDOFF_MS, PtWorking, isPhoneNow, type PtWorkingLine } from "@/components/talent-phone/PtWorking";
 
 export type PreloadKind =
   | "signup"
@@ -80,6 +80,18 @@ const MIN_MS: Record<PreloadKind, number> = {
 };
 
 type Req = { id: number; kind: PreloadKind; vars: Vars; phone?: boolean };
+
+/**
+ * Phones: later lines for work that can take a while, so the pill never looks stuck. Sending an application can wait
+ * up to ~90s while a document finishes its check (ApplyBody retries), so it says what is happening.
+ */
+const PHONE_LATER: Partial<Record<PreloadKind, PtWorkingLine[]>> = {
+  "submit-application": [
+    { after: 5000, text: "Checking your documents" },
+    { after: 30000, text: "Still checking, this can take a minute" },
+  ],
+  "submit-documentation": [{ after: 8000, text: "Still securing your documents" }],
+};
 let current: Req | null = null;
 let seq = 0;
 const listeners = new Set<() => void>();
@@ -141,7 +153,7 @@ export function PreloaderHost() {
 }
 
 function Overlay({ req }: { req: Req }) {
-  if (req.phone) return <PtWorking text={phrases(req.kind, req.vars)[0]} />;
+  if (req.phone) return <PtWorking text={phrases(req.kind, req.vars)[0]} later={PHONE_LATER[req.kind]} />;
   return <PreloaderScreen kind={req.kind} vars={req.vars} />;
 }
 
