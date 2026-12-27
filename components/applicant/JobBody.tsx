@@ -5,19 +5,19 @@ import { useMemo, useSyncExternalStore } from "react";
 import { BriefcaseBusiness, Bookmark, Check, ChevronLeft, Share, ShieldCheck } from "@/components/applicant/icons";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { useApplicantStore } from "@/lib/applicant/service";
-import { useSavedJobs } from "@/lib/applicant/saved";
 import { screeningQuestionsFor } from "@/lib/applicant/screening";
 import { experienceLabel, formatLongDate, salaryLabel } from "@/lib/public-site/job-details";
 import { BackHeader } from "@/components/shared/mobile/BackHeader";
 import { StickyActionBar } from "@/components/shared/mobile/StickyActionBar";
 import { JobStickySummary } from "@/components/shared/jobs/JobStickySummary";
 import { JobCover } from "./primitives";
-import { shareJob, toggleSaveWithToast } from "./jobs/SaveJobButton";
+import { shareJob } from "./jobs/SaveJobButton";
 import { LIST_SEARCH_KEY } from "./jobs/filters";
 import { JobDetailSections } from "./jobs/JobDetailSections";
 import { AxFacts } from "./ax";
 import { useIsPhone } from "@/components/talent-phone/kit";
 import { PtJob } from "@/components/talent-phone/PtJob";
+import { usePtPublic, usePtSaved } from "@/components/talent-phone/public-mode";
 
 const noopSubscribe = () => () => {};
 function readListSearch(): string {
@@ -36,20 +36,23 @@ function readListSearch(): string {
  * Content, apply/draft/closed logic and the screening list are unchanged (requirements §2.15 order).
  */
 export function JobBody({ job }: { job: Job }) {
+  // Public mode (talent.beeliv.co/jobs, nobody signed in): guest Save, Apply = sign-up, no applicant data.
+  const pub = usePtPublic();
   const store = useApplicantStore();
-  const saved = useSavedJobs().includes(job.id);
-  const submitted = store.applications.find((a) => a.vacancyId === job.id && a.lifecycle !== "draft");
-  const draft = store.applications.find((a) => a.vacancyId === job.id && a.lifecycle === "draft");
+  const { ids: savedIds, toggle: toggleSaveWithToast } = usePtSaved();
+  const saved = savedIds.includes(job.id);
+  const submitted = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle !== "draft");
+  const draft = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle === "draft");
   const closed = Boolean(job.closed);
   const questions = useMemo(() => (job.liveVacancy ? [] : screeningQuestionsFor(job)), [job]);
   const shownStatus: Job["status"] = closed && job.status === "Published" ? "Closed" : job.status;
 
   // "All jobs" returns to the list exactly as it was left (search, filters, Saved tab).
   const listSearch = useSyncExternalStore(noopSubscribe, readListSearch, () => "");
-  const backHref = `/applicant/jobs${listSearch}`;
+  const backHref = pub ? "/jobs" : `/applicant/jobs${listSearch}`;
   const phone = useIsPhone();
 
-  const applyHref = `/applicant/apply?job=${job.id}`;
+  const applyHref = pub ? `/signup?job=${job.id}` : `/applicant/apply?job=${job.id}`;
   const ctaLabel = submitted ? "You applied · View progress" : closed ? "Applications closed" : draft ? "Continue application" : "Apply now";
   const ctaHref = submitted ? `/applicant/applications/${submitted.id}` : closed ? undefined : applyHref;
   const ctaIcon = submitted ? <Check className="size-5" strokeWidth={2} aria-hidden="true" /> : closed ? undefined : <BriefcaseBusiness className="size-5" strokeWidth={2} aria-hidden="true" />;
@@ -77,7 +80,7 @@ export function JobBody({ job }: { job: Job }) {
       <span className="ax-chip">Position filled</span>
     ) : shownStatus === "Closed" ? (
       <span className="ax-chip">Closed to new applicants</span>
-    ) : job.match === "Strong match" ? (
+    ) : !pub && job.match === "Strong match" ? (
       <span className="ax-chip ax-chip-olive">Strong match</span>
     ) : null;
 

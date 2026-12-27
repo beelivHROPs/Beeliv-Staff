@@ -11,10 +11,10 @@ import Link from "next/link";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { useApplicantStore } from "@/lib/applicant/service";
-import { useSavedJobs } from "@/lib/applicant/saved";
+import { usePtPublic, usePtSaved } from "./public-mode";
 import { screeningQuestionsFor } from "@/lib/applicant/screening";
 import { conditionRows, formatLongDate, salaryLabel, salaryRangeLabel } from "@/lib/public-site/job-details";
-import { shareJob, toggleSaveWithToast } from "@/components/applicant/jobs/SaveJobButton";
+import { shareJob } from "@/components/applicant/jobs/SaveJobButton";
 import { LIST_SEARCH_KEY } from "@/components/applicant/jobs/filters";
 import { useProfileDocuments } from "@/lib/applicant/doc-summary";
 import { PtIcon } from "./kit";
@@ -47,19 +47,22 @@ function Dots({ items }: { items: string[] }) {
 }
 
 export function PtJob({ job }: { job: Job }) {
+  const pub = usePtPublic(); // public site: nobody is signed in, so nothing of the applicant's is read
   const store = useApplicantStore();
-  const saved = useSavedJobs().includes(job.id);
+  const { ids: savedIds, toggle } = usePtSaved();
+  const saved = savedIds.includes(job.id);
   const listSearch = useSyncExternalStore(noop, readList, () => "");
-  const submitted = store.applications.find((a) => a.vacancyId === job.id && a.lifecycle !== "draft");
-  const draft = store.applications.find((a) => a.vacancyId === job.id && a.lifecycle === "draft");
+  const submitted = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle !== "draft");
+  const draft = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle === "draft");
   const closed = Boolean(job.closed);
   const questions = useMemo(() => (job.liveVacancy ? [] : screeningQuestionsFor(job)), [job]);
   const mine = useProfileDocuments(store.documents);
-  const has = (name: string) => mine.some((d) => d.status !== "action-required" && d.name.toLowerCase().includes(name.toLowerCase().replace(/\s*\(.*\)$/, "")));
+  const has = (name: string) => !pub && mine.some((d) => d.status !== "action-required" && d.name.toLowerCase().includes(name.toLowerCase().replace(/\s*\(.*\)$/, "")));
   const status: Job["status"] = closed && job.status === "Published" ? "Closed" : job.status;
 
   const cta = submitted ? "View application" : closed ? "Closed" : draft ? "Continue" : "Apply now";
-  const href = submitted ? `/applicant/applications/${submitted.id}` : closed ? undefined : `/applicant/apply?job=${job.id}`;
+  const href = submitted ? `/applicant/applications/${submitted.id}` : closed ? undefined : pub ? `/signup?job=${job.id}` : `/applicant/apply?job=${job.id}`;
+  const match = !pub && job.match === "Strong match" && !closed; // a match needs a profile
 
   const tiles: [string, string][] = ([
     // Only what the admin set: an unpublished salary, missing date or zero openings leaves no tile.
@@ -89,19 +92,19 @@ export function PtJob({ job }: { job: Job }) {
           <div className="flex h-[250px] items-center justify-center bg-[#f6eefa] text-(--pt-violet)" aria-hidden="true">{PtIcon.bag(44)}</div>
         )}
         <div className="absolute inset-x-4 top-[calc(14px+env(safe-area-inset-top,0px))] flex justify-between">
-          <Link href={`/applicant/jobs${listSearch}`} className={round} aria-label="Back to all jobs">{PtIcon.back()}</Link>
+          <Link href={`${pub ? "/jobs" : "/applicant/jobs"}${listSearch}`} className={round} aria-label="Back to all jobs">{PtIcon.back()}</Link>
           <span className="flex gap-2">
             <button type="button" className={round} aria-label={`Share ${job.role}`} onClick={() => void shareJob(job.role, job.company)}>{SHARE}</button>
-            <button type="button" className={`${round} ${saved ? "text-(--pt-violet)! [&_path]:fill-current" : ""}`} aria-pressed={saved} aria-label={saved ? `Remove ${job.role} from saved jobs` : `Save ${job.role}`} onClick={() => toggleSaveWithToast(job.id)}>{PtIcon.save(19)}</button>
+            <button type="button" className={`${round} ${saved ? "text-(--pt-violet)! [&_path]:fill-current" : ""}`} aria-pressed={saved} aria-label={saved ? `Remove ${job.role} from saved jobs` : `Save ${job.role}`} onClick={() => toggle(job.id)}>{PtIcon.save(19)}</button>
           </span>
         </div>
       </div>
 
       <div className="pt-body relative z-[1] -mt-[26px] rounded-t-[26px] bg-(--pt-bg) pt-5" style={{ gap: 14, paddingBottom: 130 }}>
-        {submitted || (job.match === "Strong match" && !closed) || status !== "Published" ? (
+        {submitted || match || status !== "Published" ? (
           <div className="flex flex-wrap gap-1.5">
             {submitted ? <span className={`${TAG} ${TAGS.green}`}>Applied</span> : null}
-            {job.match === "Strong match" && !closed && !submitted ? <span className={`${TAG} ${TAGS.green}`}>● Strong match</span> : null}
+            {match && !submitted ? <span className={`${TAG} ${TAGS.green}`}>● Strong match</span> : null}
             {status === "Closing soon" ? <span className={`${TAG} ${TAGS.orange}`}>Closing soon</span> : null}
             {status === "Filled" ? <span className={`${TAG} ${TAGS.grey}`}>Position filled</span> : null}
             {status === "Closed" ? <span className={`${TAG} ${TAGS.grey}`}>Closed</span> : null}
