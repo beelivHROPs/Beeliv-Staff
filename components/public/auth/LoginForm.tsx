@@ -19,6 +19,7 @@ import { RateLimitNotice } from "@/components/shared/states/RateLimitNotice";
 import { ServiceError } from "@/components/shared/states/ServiceError";
 import { SessionExpiredDialog } from "@/components/shared/states/SessionExpiredDialog";
 import { PreloaderScreen } from "@/components/applicant/Preloader";
+import { isPhoneNow } from "@/components/talent-phone/PtWorking";
 import { AuthBody, AuthFrame } from "./AuthFrame";
 import { ErrorSummary } from "./ErrorSummary";
 import { CheckIcon, LockIcon, MailIcon } from "./AuthIcons";
@@ -202,7 +203,8 @@ export function LoginForm({
     const res = await signIn({ email: email.trim(), password, remember, portal, next: inviteReturn ? null : next });
     if (res.ok) {
       // The welcome screen only after a SUCCESSFUL sign-in, worded for where the person is going (Staff Hub vs applicant).
-      if (isTalent) { setArrivingKind(destinationFor(res).startsWith("/staff") ? "login-staff" : jobId ? "login-job" : "login"); setArriving(true); }
+      // Phones (Stage 3): no welcome screen; the button stays on "Signing in" and the app opens on its own page skeleton.
+      if (isTalent && !isPhoneNow()) { setArrivingKind(destinationFor(res).startsWith("/staff") ? "login-staff" : jobId ? "login-job" : "login"); setArriving(true); }
       // Welcome sound: Admin and Client portals only (no-op for talent / staff).
       playWelcome(portal);
       // Stay pending while the next page opens.
