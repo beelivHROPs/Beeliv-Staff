@@ -9,7 +9,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { useApplicantStore } from "@/lib/applicant/service";
-import { useSavedJobs } from "@/lib/applicant/saved";
+import Link from "next/link";
+import { usePtPublic, usePtSaved } from "./public-mode";
+import { JOBS_ALERT_CARD } from "@/lib/public-site/jobs-content";
 import { PtAlertSheet, PtFiltersSheet } from "./PtSheets";
 import { useJobAlert } from "@/components/applicant/jobs/alert-store";
 import { EMPTY_FILTERS, LIST_SEARCH_KEY, activeFilterCount, alertCriteria, applyFilters, filtersToSearch, type JobFilters } from "@/components/applicant/jobs/filters";
@@ -21,7 +23,8 @@ const FILTER = <svg width="19" height="19" viewBox="0 0 24 24" fill="none" strok
 
 export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; initialFilters: JobFilters; initialSaved: boolean }) {
   const store = useApplicantStore();
-  const savedIds = useSavedJobs();
+  const pub = usePtPublic();
+  const savedIds = usePtSaved().ids;
   const alert = useJobAlert();
   const [filters, setFilters] = useState<JobFilters>(initialFilters);
   const [query, setQuery] = useState(initialFilters.q);
@@ -41,18 +44,20 @@ export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; in
   const list = useMemo(() => (savedView ? all.filter((j) => savedIds.includes(j.id)) : all), [all, savedView, savedIds]);
   const openCount = jobs.filter((j) => !j.closed).length;
   const nf = activeFilterCount(filters);
-  const applied = (j: Job) => store.applications.some((a) => a.vacancyId === j.id && a.lifecycle !== "draft");
+  const applied = (j: Job) => !pub && store.applications.some((a) => a.vacancyId === j.id && a.lifecycle !== "draft");
   const ctx = { criteria: alertCriteria(filters), matchCount: all.length, newThisWeek: all.filter((j) => j.daysAgo < 7).length };
 
   return (
-    <div className="pt">
-      <header className="pt-top">
+    // Public site: sits inside the page (hero above, "Why Beeliv" below), so no full-screen height or app background.
+    <div className={pub ? "pt min-h-0! bg-transparent! [&>.pt-body]:pb-10!" : "pt"}>
+      {/* Public site: the page's own header and title sit above, so no app title bar or bell here. */}
+      {pub ? null : <header className="pt-top">
         <div className="min-w-0 flex-1">
           <h1 className="pt-h1">Find jobs</h1>
           <span className="mt-[3px] block text-[13.5px] text-(--pt-muted)">{openCount === 1 ? "1 open role" : `${openCount} open roles`}</span>
         </div>
         <PtBell />
-      </header>
+      </header>}
       <div className="pt-body" style={{ gap: 14 }}>
         <div className="flex items-center gap-2.5">
           <form role="search" className="min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); setFilters((f) => ({ ...f, q: query.trim() })); (document.activeElement as HTMLElement | null)?.blur(); }}>
@@ -80,7 +85,19 @@ export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; in
           <button type="button" aria-pressed={savedView} onClick={() => setSavedView(true)}>Saved {savedIds.length ? savedIds.length : ""}</button>
         </div>
 
-        {!savedView ? (
+        {!savedView && pub ? (
+          // Signed-out visitors have no email on file: the alert box points at sign-up, like the desktop page.
+          <div className="pt-alert">
+            <span className="min-w-0 flex-1">
+              <span className="pt-alert-cap">Job alerts</span>
+              <b className="mt-1 block text-[16px]">Get new roles first</b>
+              <span className="mt-0.5 mb-2.5 block text-[13px] text-(--pt-muted)">{JOBS_ALERT_CARD.body}</span>
+              <Link href={JOBS_ALERT_CARD.cta.href} className="pt-gbtn">Create profile</Link>
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/applicant/job-alert-illustration.webp" alt="" aria-hidden="true" className="w-[92px] flex-none" />
+          </div>
+        ) : !savedView ? (
           <div className="pt-alert">
             <span className="min-w-0 flex-1">
               <span className="pt-alert-cap">{alert.on ? "Alert on" : "Job alert"}</span>
@@ -110,7 +127,7 @@ export function PtJobs({ jobs, initialFilters, initialSaved }: { jobs: Job[]; in
       </div>
 
       <PtFiltersSheet open={sheet} onClose={() => setSheet(false)} filters={filters} setFilters={setFilters} onReset={() => setFilters((f) => ({ ...EMPTY_FILTERS, q: f.q, sort: f.sort }))} resultCount={list.length} />
-      <PtAlertSheet open={alertOpen} onClose={() => setAlertOpen(false)} criteria={ctx.criteria} matchCount={ctx.matchCount} />
+      {pub ? null : <PtAlertSheet open={alertOpen} onClose={() => setAlertOpen(false)} criteria={ctx.criteria} matchCount={ctx.matchCount} />}
     </div>
   );
 }

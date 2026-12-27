@@ -14,7 +14,6 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { computeProfileCompleteness, useApplicantNames, useApplicantStore, useIsLiveApplicant } from "@/lib/applicant/service";
 import { useAvatarState } from "@/lib/applicant/avatar";
-import { useSavedJobs } from "@/lib/applicant/saved";
 import { formatDueLabel } from "@/lib/applicant/time";
 import { useInterviewRequests } from "@/lib/bridge/interview-requests";
 import { interviewView } from "@/lib/applicant/interview-state";
@@ -22,8 +21,8 @@ import { setupDone, SETUP_TOTAL, STAFF_HUB_HOST, STAFF_HUB_URL, useStaffHubSetup
 import { applicationStatus, isTerminal } from "@/components/applicant/applications/shared";
 import { AppRow } from "./PtApplications";
 import { interviewSentence, nextStepLine } from "@/components/applicant/applications/next-step";
-import { toggleSaveWithToast } from "@/components/applicant/jobs/SaveJobButton";
 import { PtAvatar, PtBell, PtChip, PtIcon, PtSectionHead, useGreeting } from "./kit";
+import { jobHref, usePtPublic, usePtSaved } from "./public-mode";
 
 export type Step = { eyebrow: string; title: string; sub: ReactNode; cta: string; href: string; icon: ReactNode; external?: boolean; progress?: { done: number; total: number; label?: string } };
 
@@ -150,8 +149,10 @@ export function NextStepCard({ step }: { step: Step }) {
 
 /** One role card (sheet PT_Jobs / Home). `full` = full width in the Find jobs list; otherwise the Home carousel size. */
 export function RoleCard({ job, applied, full = false }: { job: Job; applied: boolean; full?: boolean }) {
-  const saved = useSavedJobs().includes(job.id);
-  const href = `/applicant/jobs/${job.id}`;
+  const pub = usePtPublic();
+  const { ids, toggle } = usePtSaved();
+  const saved = ids.includes(job.id);
+  const href = jobHref(pub, job.id);
   return (
     <div className={`pt-card relative flex flex-col gap-3 p-3.5 ${full ? "w-full" : "w-[86%] flex-none snap-start"}`}>
       <span className="flex items-start gap-3.5">
@@ -167,7 +168,7 @@ export function RoleCard({ job, applied, full = false }: { job: Job; applied: bo
           <span className="truncate text-[13.5px] font-semibold text-(--pt-ink)">{job.company}</span>
           <span className="flex items-center gap-1 text-[13px] font-semibold text-(--pt-ink-2)"><span className="text-(--pt-violet)">{PtIcon.pin()}</span><span className="truncate">{job.location}</span></span>
         </span>
-        <button type="button" onClick={() => toggleSaveWithToast(job.id)} aria-pressed={saved} aria-label={saved ? `Remove ${job.role} from saved jobs` : `Save ${job.role}`} className={`relative z-[1] -mt-2 -mr-2 flex size-10 flex-none items-center justify-center ${saved ? "text-(--pt-violet) [&_path]:fill-current" : "text-[#9a929c]"}`}>
+        <button type="button" onClick={() => toggle(job.id)} aria-pressed={saved} aria-label={saved ? `Remove ${job.role} from saved jobs` : `Save ${job.role}`} className={`relative z-[1] -mt-2 -mr-2 flex size-10 flex-none items-center justify-center ${saved ? "text-(--pt-violet) [&_path]:fill-current" : "text-[#9a929c]"}`}>
           {PtIcon.save()}
         </button>
       </span>

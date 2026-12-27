@@ -20,6 +20,8 @@ import { Reveal, SoftLink, TextLink } from "./kit";
 import { ShareSheetHost } from "@/components/shared/ShareSheet";
 import { jobShareText } from "@/lib/share/share-urls";
 import { Chip, Eyebrow, T, stagger } from "./primitives";
+import { PtJob } from "@/components/talent-phone/PtJob";
+import { PtPublic } from "@/components/talent-phone/public-mode";
 
 /**
  * Job detail (public). Used by app/(public)/jobs/[id]/page.tsx (real job + related jobs) and its loading.tsx
@@ -71,6 +73,15 @@ export function JobDetailBody({ job, related }: { job: ApplicantJob; related: Ap
     );
 
   return (
+    <>
+    {/* Phones (lead 2026-12-27): the approved PT_Job screen, in public mode (Apply = sign-up, guest Save). */}
+    <div className="min-[768px]:hidden">
+      <PtPublic>
+        <PtJob job={job} />
+      </PtPublic>
+    </div>
+    {/* Desktop and tablet: unchanged (display: contents adds no box). */}
+    <div className="contents max-[767px]:hidden">
     <MenuProvider>
       <PageHeader activeHref={ROUTES.jobs} />
 
@@ -197,5 +208,7 @@ export function JobDetailBody({ job, related }: { job: ApplicantJob; related: Ap
         <StickyActionBar label={ctaLabel} icon={ctaIcon} href={open ? applyHref : undefined} disabled={!open} />
       </div>
     </MenuProvider>
+    </div>
+    </>
   );
 }

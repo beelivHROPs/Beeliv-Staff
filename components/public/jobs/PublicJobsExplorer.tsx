@@ -14,6 +14,8 @@ import { JobsExplorer, type AlertSlots } from "@/components/shared/jobs/JobsExpl
 import type { JobFilters } from "@/components/applicant/jobs/filters";
 import type { ApplicantJob } from "@/lib/applicant/jobs";
 import { useGuestSavedJobs } from "@/lib/jobs/guest-saved";
+import { PtJobs } from "@/components/talent-phone/PtJobs";
+import { PtPublic } from "@/components/talent-phone/public-mode";
 import { JOBS_ALERT_CARD } from "@/lib/public-site/jobs-content";
 import { PublicJobCard } from "./PublicJobCard";
 
@@ -45,7 +47,14 @@ const ALERT: AlertSlots = {
 export function PublicJobsExplorer({ jobs, initialFilters, initialSaved }: { jobs: ApplicantJob[]; initialFilters: JobFilters; initialSaved: boolean }) {
   const savedIds = useGuestSavedJobs();
   return (
-    <section className="mx-auto max-w-[calc(1440*var(--u))] px-[18px] pt-3 pb-16 max-[380px]:px-3.5 wf-d:px-[calc(96*var(--u))] wf-d:pb-[calc(110*var(--u))]">
+    <>
+    {/* Phones (lead 2026-12-27): the approved PT_Jobs list, in public mode. Desktop below is unchanged. */}
+    <div className="min-[768px]:hidden">
+      <PtPublic>
+        <PtJobs jobs={jobs} initialFilters={initialFilters} initialSaved={initialSaved} />
+      </PtPublic>
+    </div>
+    <section className="max-[767px]:hidden mx-auto max-w-[calc(1440*var(--u))] px-[18px] pt-3 pb-16 max-[380px]:px-3.5 wf-d:px-[calc(96*var(--u))] wf-d:pb-[calc(110*var(--u))]">
       <JobsExplorer
         className="jc-public"
         jobs={jobs}
@@ -56,5 +65,6 @@ export function PublicJobsExplorer({ jobs, initialFilters, initialSaved }: { job
         alert={ALERT}
       />
     </section>
+    </>
   );
 }
