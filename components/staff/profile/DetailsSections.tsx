@@ -34,6 +34,7 @@ import { ErrorPanel } from "../ErrorPanel";
 import { ActionPill, Dot, Facts, Panel, Segmented, Sk } from "../kit";
 import { withStaffPreloader } from "../StaffPreloader";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { staffMode } from "@/lib/staff/mode";
 
 /* ---------- shared bits ---------- */
 
@@ -153,7 +154,9 @@ function PersonalDetailsBody({ d }: { d: StaffPersonalDetails }) {
 
 function PersonalDetailsForm({ d, onDone }: { d: StaffPersonalDetails; onDone: () => void }) {
   // Same person as the application: anything already given there is offered as a starting point to confirm.
-  const facts = profileFacts(useApplicantStore().profile);
+  // Preview only: in live mode the Applicant store holds sample data, so nothing is borrowed (fields start empty).
+  const store = useApplicantStore();
+  const facts = profileFacts(staffMode() === "live" ? { ...store.profile, gender: "", dateOfBirth: "", nationality: "", state: "", lga: "", address: "" } : store.profile);
   const [v, setV] = useState({
     sex: d.sex || (facts.sex as StaffPersonalDetails["sex"]),
     relationshipStatus: d.relationshipStatus,
@@ -326,8 +329,9 @@ function JobBlock({ which, title, entry, editing, onEdit, onDone }: { which: "cu
 
 function JobForm({ which, initial, onDone }: { which: "current" | "previous"; initial: StaffEmployer | null; onDone: () => void }) {
   // Starting point from the application's job history when nothing is saved here yet.
+  // Preview only, as above: live mode never seeds from the Applicant store's sample job history.
   const talent = useApplicantStore().profile;
-  const seed = initial ?? seedFromProfile(which, talent);
+  const seed = initial ?? (staffMode() === "live" ? { ...EMPTY_EMPLOYER } : seedFromProfile(which, talent));
   const [v, setV] = useState<StaffEmployer>(seed);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
