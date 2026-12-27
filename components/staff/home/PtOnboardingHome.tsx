@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { PtAvatar, PtBell, PtChip, PtIcon, useGreeting } from "@/components/talent-phone/kit";
 import { useOwnPhoto } from "@/lib/staff/own-photo";
-import { addDays, displayName, dueLabel, formatClock, longDate, parseDate, todayISO } from "@/lib/staff/format";
+import { addDays, dueLabel, formatClock, longDate, parseDate, todayISO } from "@/lib/staff/format";
 import type { OnboardingItem, StaffAssignment, StaffHome } from "@/lib/staff/types";
 
 const ACTION = { agreement: "Review", profile: "Add details", document: "Upload" } as const;
@@ -18,13 +18,14 @@ const LINE = { agreement: "Read it, then accept to confirm.", profile: "Beeliv n
 const daysTo = (d: string) => Math.round((parseDate(d).getTime() - parseDate(todayISO()).getTime()) / 86_400_000);
 const TICK = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;
 
-function Hero({ home, a, next }: { home: StaffHome; a: StaffAssignment | null; next: OnboardingItem | undefined }) {
+function Hero({ a, next }: { a: StaffAssignment | null; next: OnboardingItem | undefined }) {
   const days = a ? daysTo(a.startDate) : null;
   const time = a?.firstDay?.time;
   const facts = a
     ? [
         { k: "Role", v: a.role },
-        { k: "Outlet", v: a.outlet.name },
+        // Outlet only when it says something new (many clients have one outlet with the same name).
+        ...(a.outlet.name.trim().toLowerCase() !== a.client.name.trim().toLowerCase() ? [{ k: "Outlet", v: a.outlet.name }] : []),
         { k: days !== null && days > 0 ? "Starts in" : "Starts", v: days === null ? "" : days > 1 ? `${days} days` : days === 1 ? "Tomorrow" : days === 0 ? "Today" : longDate(a.startDate) },
       ]
     : [];
@@ -33,7 +34,17 @@ function Hero({ home, a, next }: { home: StaffHome; a: StaffAssignment | null; n
       <span aria-hidden="true" className="pointer-events-none absolute -top-[70px] -right-[60px] size-[220px] rounded-full border-[1.5px] border-white/14" />
       <span aria-hidden="true" className="pointer-events-none absolute -top-6 -right-4 size-[130px] rounded-full border-[1.5px] border-white/12" />
       <span className="relative text-[12.5px] font-bold tracking-[.06em] text-[#e9d7a6] uppercase">Welcome aboard</span>
-      <p className="pt-serif relative mt-2 text-[27px] leading-[1.12] tracking-[-.015em]">Welcome to {a ? a.client.name : "Beeliv"}, {displayName(home.profile)}</p>
+      {/* The greeting above already has the name: the headline names the workplace, in gold, on its own line. */}
+      <p className="pt-serif relative mt-2 text-[27px] leading-[1.12] tracking-[-.015em]">
+        {a ? (
+          <>
+            <span className="block text-[18px] leading-snug tracking-normal text-white/85">You&rsquo;re joining</span>
+            <span className="mt-0.5 block break-words text-[#e9d7a6]">{a.client.name}</span>
+          </>
+        ) : (
+          "Welcome to Beeliv"
+        )}
+      </p>
       <p className="relative mt-1.5 text-[14px] text-white/75">
         {a ? `Your first day is ${longDate(a.startDate)}${time ? ` at ${formatClock(time)}` : ""}.` : "Beeliv will share your start date and outlet as soon as they are confirmed."}
       </p>
@@ -164,7 +175,7 @@ export function PtOnboardingHome({ home }: { home: StaffHome }) {
         <PtBell />
       </header>
       <div className="pt-body" style={{ gap: 18 }}>
-        <Hero home={home} a={a} next={next} />
+        <Hero a={a} next={next} />
         {items.length && next ? <Steps items={items} nextId={next.id} urgentId={urgent?.id} /> : null}
         <FirstDay a={a} />
         <Team a={a} />
