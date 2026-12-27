@@ -8,10 +8,11 @@ import { staffMode } from "@/lib/staff/mode";
 import { fileProblem } from "./file-rules";
 import { useStaffDocuments, useStaffProfile } from "@/lib/staff/hooks";
 import { replaceStaffDocument, uploadStaffDocument } from "@/lib/staff/service";
+import { inOnboardingFlow, useOnboardingAdvance } from "@/lib/staff/onboarding-flow";
 import type { StaffDocument } from "@/lib/staff/types";
 import { ClipboardList as ClipboardCheck } from "../icons";
 import { ActionPill, Disc, PASTEL } from "../kit";
-import { DocumentsPhone, DocumentsPhoneSkeleton } from "./DocumentsPhone";
+import { DocumentsPhone, DocumentsPhoneSkeleton, needsAction } from "./DocumentsPhone";
 import { PtStaffDocuments } from "./PtStaffDocuments";
 import { useIsPhone } from "@/components/talent-phone/kit";
 import { errorMessage } from "@/lib/shared/error-messages";
@@ -34,6 +35,7 @@ export function DocumentsBody() {
   const profile = useStaffProfile().data;
   const ownerName = profile ? `${profile.preferredName ?? profile.firstName} ${profile.lastName}` : "";
   const phone = useIsPhone();
+  const advance = useOnboardingAdvance();
 
   if (status === "loading" && phone !== true) return <DocumentsSkeleton />;
 
@@ -47,6 +49,12 @@ export function DocumentsBody() {
       // Replace when a file already exists, otherwise a first upload.
       await ((doc.hasCurrentFile ?? Boolean(doc.fileName)) ? replaceStaffDocument(doc.id, file) : uploadStaffDocument(doc.id, file));
       toast.add({ title: "Sent to Beeliv for checking", type: "success" });
+      // Guided onboarding: stay while this page still has a document to send; after the last one, move on.
+      if (inOnboardingFlow()) {
+        const nextDoc = (data ?? []).find((x) => x.id !== doc.id && needsAction(x));
+        if (nextDoc) document.getElementById(`staff-doc-${nextDoc.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        else advance(doc.id === "doc-photo" && staffMode() === "mock" ? "ob-photo" : `ob-doc-${doc.id}`);
+      }
     } catch (e) {
       toast.add({ title: "Upload not confirmed", description: errorMessage(e, "Refresh to check its status."), type: "error" });
     } finally {

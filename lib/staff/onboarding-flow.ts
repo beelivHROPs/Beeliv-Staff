@@ -45,12 +45,12 @@ export function stepAfter(items: OnboardingItem[] | null | undefined, afterId: s
 }
 
 /** Call after a step is SAVED (never on cancel): in guided mode, move on to the next step via Home. */
-export function useOnboardingAdvance(stepId: string): () => void {
+export function useOnboardingAdvance(stepId = ""): (savedStepId?: string) => void {
   const router = useRouter();
-  return useCallback(() => {
+  return useCallback((savedStepId?: string) => {
     if (!inOnboardingFlow()) return;
     try {
-      window.sessionStorage.setItem(KEY, stepId);
+      window.sessionStorage.setItem(KEY, savedStepId ?? stepId);
     } catch {
       return; // no storage: stay put, nothing breaks
     }
