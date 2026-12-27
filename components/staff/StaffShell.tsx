@@ -338,7 +338,7 @@ function Sidebar({ pathname, counts, profile }: { pathname: string; counts: Reco
         </div>
         <div className="relative h-[124px] [@media(max-height:900px)_and_(min-width:1101px)]:h-[104px]" aria-hidden="true">
           <span className="absolute bottom-[-56px] left-1/2 z-[1] size-[190px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_50%_42%,rgba(201,164,92,.5),rgba(201,164,92,.16)_45%,rgba(105,84,200,0)_70%)]" />
-          <Image src={STAFF_ART.promoCutout} alt="" width={1100} height={733} sizes="200px" className="ap-rise absolute bottom-2 left-1/2 z-[2] h-auto w-[90%] max-w-none -translate-x-1/2 drop-shadow-[0_14px_16px_rgba(0,0,0,.38)] [@media(max-height:900px)_and_(min-width:1101px)]:w-[80%]" />
+          <Image src={STAFF_ART.promoCutout} alt="" width={1100} height={733} sizes="200px" loading="eager" className="ap-rise absolute bottom-2 left-1/2 z-[2] h-auto w-[90%] max-w-none -translate-x-1/2 drop-shadow-[0_14px_16px_rgba(0,0,0,.38)] [@media(max-height:900px)_and_(min-width:1101px)]:w-[80%]" />
         </div>
       </div>
 
