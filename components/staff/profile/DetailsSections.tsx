@@ -35,6 +35,7 @@ import { ActionPill, Dot, Facts, Panel, Segmented, Sk } from "../kit";
 import { withStaffPreloader } from "../StaffPreloader";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { staffMode } from "@/lib/staff/mode";
+import { useOnboardingAdvance } from "@/lib/staff/onboarding-flow";
 
 /* ---------- shared bits ---------- */
 
@@ -153,6 +154,7 @@ function PersonalDetailsBody({ d }: { d: StaffPersonalDetails }) {
 }
 
 function PersonalDetailsForm({ d, onDone }: { d: StaffPersonalDetails; onDone: () => void }) {
+  const advance = useOnboardingAdvance("ob-personal"); // guided onboarding: saved => next step
   // Same person as the application: anything already given there is offered as a starting point to confirm.
   // Preview only: in live mode the Applicant store holds sample data, so nothing is borrowed (fields start empty).
   const store = useApplicantStore();
@@ -182,6 +184,7 @@ function PersonalDetailsForm({ d, onDone }: { d: StaffPersonalDetails; onDone: (
       });
       toast.add({ title: "Personal details saved", type: "success" });
       onDone();
+      advance();
     } catch (e) {
       saveFailed(e);
       setBusy(false);
@@ -505,6 +508,7 @@ export function NextOfKinCard({ load }: { load: Loadable<StaffSensitiveStatus> }
 }
 
 function NextOfKinForm({ state, onDone }: { state: SensitiveState; onDone: () => void }) {
+  const advance = useOnboardingAdvance("ob-kin"); // guided onboarding: saved => next step
   const [v, setV] = useState({ name: "", phone: "", address: "", relationship: "" });
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
@@ -527,7 +531,10 @@ function NextOfKinForm({ state, onDone }: { state: SensitiveState; onDone: () =>
       () => saveNextOfKin({ name: v.name.trim(), phone: v.phone, address: v.address.trim(), relationship: v.relationship.trim() }),
       state,
       "Next of kin",
-      onDone,
+      () => {
+        onDone();
+        advance();
+      },
       (shown?: boolean) => {
         if (!shown) saveFailed();
         setBusy(false);
@@ -574,6 +581,7 @@ export function NinCard({ load }: { load: Loadable<StaffSensitiveStatus> }) {
 }
 
 function NinForm({ state, onDone }: { state: SensitiveState; onDone: () => void }) {
+  const advance = useOnboardingAdvance("ob-nin"); // guided onboarding: saved => next step
   const [nin, setNin] = useState("");
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
@@ -594,7 +602,10 @@ function NinForm({ state, onDone }: { state: SensitiveState; onDone: () => void 
       () => saveNin({ nin }),
       state,
       "NIN",
-      onDone,
+      () => {
+        onDone();
+        advance();
+      },
       (shown?: boolean) => {
         if (!shown) saveFailed();
         setBusy(false);
@@ -643,6 +654,7 @@ export function BankCard({ load }: { load: Loadable<StaffSensitiveStatus> }) {
 }
 
 function BankForm({ state, onDone }: { state: SensitiveState; onDone: () => void }) {
+  const advance = useOnboardingAdvance("ob-bank"); // guided onboarding: saved => next step
   const [v, setV] = useState({ accountName: "", accountNumber: "", bankName: "" });
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
@@ -665,7 +677,10 @@ function BankForm({ state, onDone }: { state: SensitiveState; onDone: () => void
       () => saveBankDetails({ accountName: v.accountName.trim(), accountNumber: v.accountNumber, bankName: v.bankName }),
       state,
       "Bank details",
-      onDone,
+      () => {
+        onDone();
+        advance();
+      },
       (shown?: boolean) => {
         if (!shown) saveFailed();
         setBusy(false);

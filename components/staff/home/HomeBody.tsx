@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useStaffHome, useStaffProfile } from "@/lib/staff/hooks";
+import { clearContinueAfter, flowHref, readContinueAfter, stepAfter } from "@/lib/staff/onboarding-flow";
+import { useRouter } from "next/navigation";
 import type { StaffHome } from "@/lib/staff/types";
 import { runClock } from "./HomeHero";
 import { HomeMobile } from "./HomeMobile";
@@ -40,10 +42,20 @@ export function HomeBody() {
   const { data: home, status, retry } = useStaffHome();
   const phone = useIsPhone();
   useScanLink(home);
+  // Guided onboarding: a step was just saved. With fresh data, go straight to the next unfinished step after it; when
+  // nothing is left after it, stay on Home. The skeleton shows meanwhile, so Home does not flash.
+  const router = useRouter();
+  const [after] = useState(readContinueAfter); // read once; Home renders a skeleton until data loads, so no hydration difference
+  useEffect(clearContinueAfter, []);
+  const nextStep = after && home?.profile.accountStatus === "onboarding" ? stepAfter(home.onboarding, after) : undefined;
+  useEffect(() => {
+    if (status === "ready" && nextStep?.href) router.replace(flowHref(nextStep.href));
+  }, [status, nextStep, router]);
+  const holding = status === "ready" && !!nextStep?.href;
   // The shell already loaded the profile, so new staff see a skeleton that matches their own screen.
   const onboarding = useStaffProfile().data?.accountStatus === "onboarding";
-  if (status === "loading" && phone) return onboarding ? <PtStaffOnboardingSk /> : <PtStaffHomeSk />;
-  if (status === "loading")
+  if ((status === "loading" || holding) && phone) return onboarding ? <PtStaffOnboardingSk /> : <PtStaffHomeSk />;
+  if (status === "loading" || holding)
     return onboarding ? (
       <OnboardingSkeleton />
     ) : (

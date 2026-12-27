@@ -6,6 +6,7 @@
  * Presentation only. Ticks come only from the server's home snapshot (done flags). Agreements are
  * accepted in account setup, never here, and the card is hidden once every item is done.
  */
+import { flowHref } from "@/lib/staff/onboarding-flow";
 import type { ReactNode } from "react";
 import { Calendar, Check, CircleAlert, Clock3, FileText, LifeBuoy, MapPin, Upload, UserRound } from "@/components/applicant/icons";
 import { addDays, dueLabel, displayName, formatClock, longDate, parseDate, todayISO } from "@/lib/staff/format";
@@ -94,7 +95,7 @@ function Hero({ home, assignment, next }: { home: StaffHome; assignment: StaffAs
         <p className="mt-2 text-[16px] text-white/88">Beeliv will share your start date and outlet as soon as they are confirmed.</p>
       )}
       {next ? (
-        <ActionPill icon={Check} href={next.href ?? "/staff"} className="mt-5">
+        <ActionPill icon={Check} href={next.href ? flowHref(next.href) : "/staff"} className="mt-5">
           Continue onboarding
         </ActionPill>
       ) : null}
