@@ -121,6 +121,11 @@ export function liveApplicationsOn(): boolean {
   return live?.applicationsOn === true;
 }
 
+/** True once a real (live) applicant session has booted; preview/sample mode is false. */
+export function isLiveApplicantSession(): boolean {
+  return live !== null;
+}
+
 function upsert(app: Application) {
   const exists = state.applications.some((a) => a.id === app.id);
   setState({ ...state, applications: exists ? state.applications.map((a) => (a.id === app.id ? app : a)) : [app, ...state.applications] });
