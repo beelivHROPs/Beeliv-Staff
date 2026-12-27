@@ -23,6 +23,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { newsreader } from "./fonts";
+import { HANDOFF_MS, PtWorking, isPhoneNow } from "@/components/talent-phone/PtWorking";
 
 export type PreloadKind =
   | "signup"
@@ -78,7 +79,7 @@ const MIN_MS: Record<PreloadKind, number> = {
   "login-staff": 2000,
 };
 
-type Req = { id: number; kind: PreloadKind; vars: Vars };
+type Req = { id: number; kind: PreloadKind; vars: Vars; phone?: boolean };
 let current: Req | null = null;
 let seq = 0;
 const listeners = new Set<() => void>();
@@ -94,9 +95,25 @@ function reducedMotion(): boolean {
  * stays up for max(work, minimum) — never longer.
  */
 export async function withPreloader<T>(kind: PreloadKind, vars: Vars, work: () => Promise<T> | T): Promise<T> {
+  const phone = isPhoneNow();
+  // Phones (Stage 3): opening the app after sign-in shows the page's own skeleton, so the entry words are skipped.
+  if (phone && vars.startAt) return await work();
   const id = ++seq;
-  current = { id, kind, vars };
+  current = { id, kind, vars, phone };
   emit();
+  if (phone) {
+    // Phones: the small top pill while the work runs; it holds a moment so the page's toast takes its place.
+    try {
+      return await work();
+    } finally {
+      setTimeout(() => {
+        if (current?.id === id) {
+          current = null;
+          emit();
+        }
+      }, HANDOFF_MS);
+    }
+  }
   const remaining = vars.startAt ? Math.max(1, phrases(kind, vars).length - vars.startAt) : 0;
   const min = reducedMotion() ? 300 : remaining ? remaining * PHRASE_MS + 200 : MIN_MS[kind];
   try {
@@ -124,6 +141,7 @@ export function PreloaderHost() {
 }
 
 function Overlay({ req }: { req: Req }) {
+  if (req.phone) return <PtWorking text={phrases(req.kind, req.vars)[0]} />;
   return <PreloaderScreen kind={req.kind} vars={req.vars} />;
 }
 

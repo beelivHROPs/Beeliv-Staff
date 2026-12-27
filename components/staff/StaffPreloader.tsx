@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { newsreader } from "@/components/applicant/fonts";
+import { HANDOFF_MS, PtWorking, isPhoneNow } from "@/components/talent-phone/PtWorking";
 
 export type StaffPreloadKind = "check-in" | "check-out" | "accept-agreement" | "save";
 
@@ -23,7 +24,7 @@ const PHRASES: Record<StaffPreloadKind, string[]> = {
 const MIN_MS: Record<StaffPreloadKind, number> = { "check-in": 900, "check-out": 900, "accept-agreement": 800, save: 700 };
 const PHRASE_MS = 800;
 
-type Req = { id: number; kind: StaffPreloadKind };
+type Req = { id: number; kind: StaffPreloadKind; phone?: boolean };
 let current: Req | null = null;
 let seq = 0;
 const listeners = new Set<() => void>();
@@ -36,17 +37,24 @@ function reducedMotion(): boolean {
 /** Runs `work` behind the overlay and resolves with its result. */
 export async function withStaffPreloader<T>(kind: StaffPreloadKind, work: () => Promise<T> | T): Promise<T> {
   const id = ++seq;
-  current = { id, kind };
+  const phone = isPhoneNow();
+  current = { id, kind, phone };
   emit();
-  const min = reducedMotion() ? 300 : MIN_MS[kind];
+  // Phones (Stage 3): the small top pill, only while the work runs (no minimum).
+  const min = phone ? 0 : reducedMotion() ? 300 : MIN_MS[kind];
   try {
     const [result] = await Promise.all([Promise.resolve().then(work), new Promise((r) => setTimeout(r, min))]);
     return result as T;
   } finally {
-    if (current?.id === id) {
-      current = null;
-      emit();
-    }
+    const done = () => {
+      if (current?.id === id) {
+        current = null;
+        emit();
+      }
+    };
+    // Phones: hold a moment so the page's toast takes the pill's place.
+    if (phone) setTimeout(done, HANDOFF_MS);
+    else done();
   }
 }
 
@@ -59,7 +67,7 @@ export function StaffPreloaderHost() {
     () => current,
     () => null,
   );
-  return <AnimatePresence>{req ? <Overlay key={req.id} kind={req.kind} /> : null}</AnimatePresence>;
+  return <AnimatePresence>{req ? (req.phone ? <PtWorking key={req.id} text={PHRASES[req.kind][0]} tone="#4f3aa8" /> : <Overlay key={req.id} kind={req.kind} />) : null}</AnimatePresence>;
 }
 
 function Overlay({ kind }: { kind: StaffPreloadKind }) {
