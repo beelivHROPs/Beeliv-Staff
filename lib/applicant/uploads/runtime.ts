@@ -1,7 +1,8 @@
 /** Preview scenario parser and the separately gated application submit decision. */
 import { isMockScenario, type MockScenario } from "./mock-transport";
 import { UPLOAD_SLOTS, type UploadSlot } from "./types";
-import { liveApplicationsOn } from "../service";
+import { liveApplicationsOn, isLiveApplicantSession } from "../service";
+import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 
 /** Parses "ok" or "cv:stall,valid-id:ok". Unknown names are ignored. */
 export function parseScenarioSwitch(raw: string | null): MockScenario | Partial<Record<UploadSlot, MockScenario>> | null {
@@ -17,10 +18,11 @@ export function parseScenarioSwitch(raw: string | null): MockScenario | Partial<
 }
 
 /**
- * Submit is open only for real applicants whose deployment has the applications backend on
- * (lib/applicant/service.ts live mode). Preview/sample mode stays closed: it never fakes a sent application.
- * The server still checks the three scan-clean documents and every other rule at submit.
+ * Submit is open for real applicants whose deployment has the applications backend on
+ * (lib/applicant/service.ts live mode); the server still checks the three scan-clean documents and every rule.
+ * Localhost preview (developer tools on, never in a production build): the sample send runs so the whole flow,
+ * including "Application sent", can be shown. A live session never takes this path.
  */
 export function applicationSubmitAvailable(): boolean {
-  return liveApplicationsOn();
+  return liveApplicationsOn() || (!isLiveApplicantSession() && SHOW_PROTOTYPE_CONTROLS);
 }
