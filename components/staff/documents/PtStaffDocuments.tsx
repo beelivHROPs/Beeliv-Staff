@@ -63,7 +63,7 @@ function Row({ d, ownerName, busy, disabled, onFile }: { d: StaffDocument; owner
 
   return (
     <>
-      <button type="button" onClick={() => void tap()} aria-label={`${d.name}: ${chip.label}`} className="pt-row w-full border-x-0 border-b-0 bg-transparent text-left" data-tone={chip.tone === "ro" ? "wn" : chip.tone}>
+      <button type="button" id={`staff-doc-${d.id}`} onClick={() => void tap()} aria-label={`${d.name}: ${chip.label}`} className="pt-row w-full border-x-0 border-b-0 bg-transparent text-left" data-tone={chip.tone === "ro" ? "wn" : chip.tone}>
         <span className="pt-ic">{urgent ? PtIcon.upload(18) : verifiedIcon(d)}</span>
         <span className="min-w-0 flex-1">
           <span className="pt-nm">{d.name}</span>
