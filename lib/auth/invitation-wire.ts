@@ -2,7 +2,7 @@
 import type { Portal } from "./types";
 import { asRecord, authFailure, type AuthWireFailure } from "./wire";
 export type InvitationKind = "client" | "staff" | "internal";
-export type InvitationPreview = { state: "unavailable" } | { state: "valid-new-account" | "valid-existing-account"; kind: InvitationKind; emailMasked: string };
+export type InvitationPreview = { state: "unavailable" } | { state: "valid-new-account" | "valid-existing-account"; kind: InvitationKind; emailMasked: string; fullName?: string; phone?: string };
 export type InvitationPreviewResult = { ok: true; preview: InvitationPreview } | AuthWireFailure;
 export type InvitationAcceptInput = { portal: Portal; token: string; password: string; email?: string; profile?: { fullName: string; phone: string }; code?: string };
 export type InvitationAcceptResult = { ok: true; status: "completed"; kind: InvitationKind; destination: string; accessState?: "pending-setup" | "pending-approval" | "active" } | { ok: true; status: "code_sent"; kind: InvitationKind; emailMasked: string } | AuthWireFailure;
@@ -18,7 +18,10 @@ export function parseInvitationPreview(value: unknown, portal: Portal): Invitati
   if (body?.ok === false) return authFailure(body);
   if (body?.state === "unavailable") return { ok: true, preview: { state: "unavailable" } };
   if ((body?.state === "valid-new-account" || body?.state === "valid-existing-account") && body.kind === kindForPortal(portal) && typeof body.emailMasked === "string" && /^[^@\s]\*{3}@[^@\s]+$/.test(body.emailMasked) && body.emailMasked.length <= 254) {
-    return { ok: true, preview: { state: body.state, kind: kindForPortal(portal), emailMasked: body.emailMasked } };
+    // Optional prefill (new accounts): the name and phone HR typed into the invitation. Anything odd is dropped, not fatal.
+    const fullName = typeof body.fullName === "string" && body.fullName.length <= 200 ? body.fullName : undefined;
+    const phone = typeof body.phone === "string" && /^\+?[0-9 ]{6,20}$/.test(body.phone) ? body.phone : undefined;
+    return { ok: true, preview: { state: body.state, kind: kindForPortal(portal), emailMasked: body.emailMasked, ...(fullName ? { fullName } : {}), ...(phone ? { phone } : {}) } };
   }
   return authFailure();
 }

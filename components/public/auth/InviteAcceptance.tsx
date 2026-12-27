@@ -180,8 +180,9 @@ function AcceptForm({
 }) {
   const existing = preview.state === "valid-existing-account";
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
+  // Prefilled from the invitation (what HR typed); the invitee can still change them.
+  const [fullName, setFullName] = useState(existing ? "" : (preview.fullName ?? ""));
+  const [phone, setPhone] = useState(existing ? "" : (preview.phone ?? ""));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -253,7 +254,7 @@ function AcceptForm({
   };
 
   // Dirty = the person has typed something.
-  const dirty = !success && (!!fullName || !!phone || !!email || !!password || !!confirm);
+  const dirty = !success && (fullName !== (existing ? "" : (preview.fullName ?? "")) || phone !== (existing ? "" : (preview.phone ?? "")) || !!email || !!password || !!confirm);
 
   /** Set synchronously, so a fast double tap or Enter + tap can never send the same code twice. */
   const inFlight = useRef(false);

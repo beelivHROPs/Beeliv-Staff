@@ -119,7 +119,17 @@ export async function previewInvitation(app: AuthApp, token: unknown): Promise<I
   await limit(app, "invite_preview", token);
   const record = await invitationRecord(app, token);
   if (!record) return { state: "unavailable" as const };
-  return { state: record.existingAccount ? "valid-existing-account" as const : "valid-new-account" as const, kind: record.kind, emailMasked: maskEmail(record.email) };
+  if (record.existingAccount) return { state: "valid-existing-account" as const, kind: record.kind, emailMasked: maskEmail(record.email) };
+  // New account: prefill the name and phone HR entered on the invitation (the person record made with it). The link
+  // only reaches the invitee's inbox; they can still change both. A lookup failure just means empty fields.
+  let prefill: { fullName?: string; phone?: string } = {};
+  try {
+    const { data } = await adminClient(app).from("auth_people").select("full_name,phone").eq("email", record.email.toLowerCase()).maybeSingle();
+    if (data) prefill = { ...(data.full_name ? { fullName: String(data.full_name) } : {}), ...(data.phone ? { phone: String(data.phone) } : {}) };
+  } catch {
+    /* no prefill */
+  }
+  return { state: "valid-new-account" as const, kind: record.kind, emailMasked: maskEmail(record.email), ...prefill };
 }
 export async function acceptInvitation(input: Record<string, unknown>): Promise<Extract<InvitationAcceptResult, { ok: true }>> {
   const app = requestedApp(input); const token = input.token;
