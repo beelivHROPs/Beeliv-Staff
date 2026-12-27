@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { PtAvatar, PtBell, PtChip, PtIcon, useGreeting } from "@/components/talent-phone/kit";
 import { useOwnPhoto } from "@/lib/staff/own-photo";
+import { flowHref } from "@/lib/staff/onboarding-flow";
 import { addDays, dueLabel, formatClock, longDate, parseDate, todayISO } from "@/lib/staff/format";
 import type { OnboardingItem, StaffAssignment, StaffHome } from "@/lib/staff/types";
 
@@ -59,7 +60,7 @@ function Hero({ a, next }: { a: StaffAssignment | null; next: OnboardingItem | u
         </dl>
       ) : null}
       {next ? (
-        <Link href={next.href ?? "/staff"} className="relative mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15.5px] font-bold text-[#4f3aa8]! active:scale-[.98]">
+        <Link href={next.href ? flowHref(next.href) : "/staff"} className="relative mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15.5px] font-bold text-[#4f3aa8]! active:scale-[.98]">
           Continue onboarding
         </Link>
       ) : null}
