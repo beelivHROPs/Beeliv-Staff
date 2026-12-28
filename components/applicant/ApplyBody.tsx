@@ -45,6 +45,7 @@ import { withPreloader } from "./Preloader";
 import { BackHeader } from "@/components/shared/mobile/BackHeader";
 import { StickyActionBar } from "@/components/shared/mobile/StickyActionBar";
 import { PtIcon, useIsPhone } from "@/components/talent-phone/kit";
+import { PtApplySk } from "@/components/talent-phone/PtSkeletons";
 import { PtStepPersonal } from "@/components/talent-phone/apply/PtStepPersonal";
 import { PtStepExperience } from "@/components/talent-phone/apply/PtStepExperience";
 import { PtStepSkills } from "@/components/talent-phone/apply/PtStepSkills";
@@ -744,7 +745,10 @@ function joinWords(words: string[]): string {
 function ApplySkeleton() {
   const bar = "ap-shimmer rounded-lg";
   return (
-    <div className="ax-root ax-apply" aria-busy="true" aria-label="Loading your application">
+    <>
+    {/* Phones: the PT_Apply frame (Stage 3); desktop below is unchanged. */}
+    <div className="min-[768px]:hidden"><PtApplySk /></div>
+    <div className="ax-root ax-apply max-[767px]:hidden" aria-busy="true" aria-label="Loading your application">
       <div className={`${bar} mb-3 h-5 w-36`} />
       <div className="grid grid-cols-1 items-start gap-5 min-[1041px]:grid-cols-[260px_minmax(0,1fr)]">
         <div className={`${CARD} hidden h-[440px] p-6 min-[1041px]:block`}>
@@ -765,5 +769,6 @@ function ApplySkeleton() {
         </div>
       </div>
     </div>
+    </>
   );
 }

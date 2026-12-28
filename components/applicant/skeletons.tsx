@@ -688,7 +688,7 @@ export function StaffAccessSkeleton() {
 
 export function ApplySkeleton() {
   return (
-    <Screen title="Application">
+    <Screen title="Application" phone={<Pt.PtApplySk />}>
       <Sk className="mb-3 h-5 w-36 rounded-md" />
       <div className="grid grid-cols-1 items-start gap-5 min-[1041px]:grid-cols-[260px_minmax(0,1fr)]">
         <div className={`${CARD} hidden min-[1041px]:block`}>
