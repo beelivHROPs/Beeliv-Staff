@@ -94,9 +94,9 @@ function Answer({ q, labelId, value, onChange, invalid }: { q: ScreeningQuestion
   }
 }
 
-/** Phone option pill (design sheet PT_ApplyScreen): 42px, selected = soft plum with a plum ring. */
+/** Phone option pill (design sheet PT_ApplyScreen): 42px, white with a thin line; selected = soft plum with a plum ring. */
 const PT_OPT =
-  "flex min-h-[42px] items-center justify-center rounded-full bg-[#f4f1f5] px-4 text-[15px] font-semibold text-(--pt-ink) aria-pressed:bg-[#f6eefa] aria-pressed:text-(--pt-violet) aria-pressed:shadow-[inset_0_0_0_1.5px_var(--pt-violet)] aria-checked:bg-[#f6eefa] aria-checked:text-(--pt-violet) aria-checked:shadow-[inset_0_0_0_1.5px_var(--pt-violet)]";
+  "flex min-h-[42px] items-center justify-center rounded-full bg-white px-4 text-[14.5px] font-bold text-(--pt-ink) shadow-[inset_0_0_0_1px_#e6e0ea] aria-pressed:bg-[#f6eefa] aria-pressed:text-(--pt-violet) aria-pressed:shadow-[inset_0_0_0_1.5px_var(--pt-violet)] aria-checked:bg-[#f6eefa] aria-checked:text-(--pt-violet) aria-checked:shadow-[inset_0_0_0_1.5px_var(--pt-violet)]";
 const TEXT_MAX = 500;
 
 function PhoneAnswer({ q, labelId, value, onChange, invalid }: { q: ScreeningQuestion; labelId: string; value: string | string[] | undefined; onChange: (v: string | string[]) => void; invalid: boolean }) {

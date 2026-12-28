@@ -338,7 +338,40 @@ export function UploadSlotField({
   const shownCopy = describeState(slot, shown);
   const refusal = state.kind === "rejected" && state.previous ? copy : null;
 
-  const Wrap = phone ? PhoneRow : Row;
+  // Phones (design sheet PT_ApplyDocs): one compact row in a card. Name, one file line, chip on the right, one short
+  // status line, and the actions as small text links (no stacked pill buttons). An uploaded file reads like a ready one.
+  if (phone) {
+    const acts = refusal ? copy!.actions : (shownCopy?.actions ?? []);
+    const line = refusal?.detail ?? (u.notice ? noticeText(slot, u.notice) : shown.kind === "checking" || shown.kind === "in-review" ? "" : shownCopy?.detail);
+    const bad = !!refusal || !!u.notice || shownCopy?.tone === "error" || shownCopy?.tone === "warn";
+    const body = (
+      <PhoneRow
+        title={title}
+        detail={fileLine(shown) || fileLine(state)}
+        ready={shownCopy?.tone === "ok"}
+        readyText={shownCopy?.chip}
+        chip={shownCopy && shownCopy.tone !== "ok" ? { text: shownCopy.chip, tone: shownCopy.tone } : undefined}
+        progress={shownCopy?.progress}
+        progressLabel={`Upload progress for ${title}`}
+      >
+        {line ? <p className={`m-0 mt-0.5 text-[13px] leading-snug ${bad ? "text-(--ap-rose)" : "text-[#7a7280]"}`}>{line}</p> : null}
+        {acts.length ? (
+          <span className="mt-1 flex flex-wrap items-center gap-x-4 text-[13.5px] font-bold text-(--pt-violet)">
+            {acts.map((a) => (
+              <button key={a.kind + a.label} type="button" onClick={() => act(a.kind)} aria-label={`${a.label}: ${title}`}>
+                {a.label}
+              </button>
+            ))}
+          </span>
+        ) : null}
+        {picker.input}
+        {liveRegion}
+      </PhoneRow>
+    );
+    return existing ? body : <div className="pt-card overflow-hidden">{body}</div>;
+  }
+
+  const Wrap = Row;
   return (
     <Wrap icon={Icon} title={title} detail={fileLine(shown) || fileLine(state)} chip={shownCopy ? { text: shownCopy.chip, tone: shownCopy.tone } : undefined} progress={shownCopy?.progress} progressLabel={`Upload progress for ${title}`}>
       {refusal ? (
@@ -378,6 +411,7 @@ function PhoneRow({
   progress,
   progressLabel,
   ready = false,
+  readyText = "Ready",
   children,
 }: {
   icon?: LucideIcon;
@@ -387,10 +421,11 @@ function PhoneRow({
   progress?: number;
   progressLabel?: string;
   ready?: boolean;
+  readyText?: string;
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 border-t border-[#f3f0f5] px-4 py-3.5 first:border-t-0">
+    <div className="flex items-start gap-3 border-t border-[#f3f0f5] px-4 py-3 first:border-t-0">
       <span className={`flex size-10 flex-none items-center justify-center rounded-[13px] ${ready ? "bg-[#dcf1e4] text-[#1d6b3f]" : "bg-[#ece6f1] text-[#3f2c55]"}`}>
         {ready ? <Check className="size-5" strokeWidth={2.2} aria-hidden="true" /> : <Upload className="size-5" strokeWidth={2} aria-hidden="true" />}
       </span>
@@ -401,7 +436,7 @@ function PhoneRow({
         {children}
       </div>
       {ready ? (
-        <span className="pt-chip ok mt-2"><i aria-hidden="true" />Ready</span>
+        <span className="pt-chip ok mt-2"><i aria-hidden="true" />{readyText}</span>
       ) : chip ? (
         <span className={`${TONE_CHIP[chip.tone]} mt-2 flex-none`}>{chip.text}</span>
       ) : null}
