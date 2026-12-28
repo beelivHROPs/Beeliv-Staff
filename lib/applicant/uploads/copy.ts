@@ -57,9 +57,11 @@ export function describeState(slot: UploadSlot, state: UploadState): StateCopy |
       return { chip: "Sent", tone: "info", detail: "Your file arrived. Handing it over for checking.", live: `Your ${label} arrived. Handing it over for checking.`, progress: 1, actions: [] };
     case "checking":
       return {
-        chip: "Checking",
-        tone: "info",
-        detail: "We're checking your file. Beeliv hasn't reviewed it yet.",
+        // The bytes are with the server and the application can be sent now: the virus check runs in the background
+        // and never holds the person up. Still never called clean, verified or reviewed.
+        chip: "Uploaded",
+        tone: "ok",
+        detail: "Uploaded. You can carry on.",
         live: `Your ${label} was sent and is being checked.`,
         actions: [{ kind: "choose-file", label: "Replace" }],
       };

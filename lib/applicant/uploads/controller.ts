@@ -49,8 +49,10 @@ export function createUploadController(deps: ControllerDeps) {
   const storage = deps.storage === undefined ? browserSessionStore() : deps.storage;
   const newId = deps.newId ?? (() => crypto.randomUUID());
   const pollMs = deps.pollMs ?? 4000;
-  // 4s x 45 = 3 minutes: the virus check usually takes about a minute, so 1 minute (15) gave up too early.
-  const maxPolls = deps.maxPolls ?? 45;
+  // Status reads share the upload rate limit, so they back off (3s, 6s, 12s, then every 20s) instead of firing every few
+  // seconds for each document; 14 reads cover about 4 minutes. Reading every 3s for three files used up the limit and
+  // blocked the next upload ("Too many uploads").
+  const maxPolls = deps.maxPolls ?? 14;
   const listeners = new Set<() => void>();
   const entries = Object.fromEntries(UPLOAD_SLOTS.map((s) => [s, { view: { state: IDLE }, file: null, token: 0, abort: null, hydrated: false, polls: 0, timer: null } satisfies Entry])) as Record<UploadSlot, Entry>;
 
@@ -139,7 +141,7 @@ export function createUploadController(deps: ControllerDeps) {
     if (e.timer) clearTimeout(e.timer);
     e.timer = null;
     if (pollMs <= 0 || e.polls >= maxPolls || !deps.getTransport().status) return;
-    e.timer = setTimeout(() => void refresh(slot), pollMs);
+    e.timer = setTimeout(() => void refresh(slot), Math.min(pollMs * 2 ** Math.min(e.polls, 2), Math.max(pollMs, 20000)));
   }
 
   async function refresh(slot: UploadSlot) {
