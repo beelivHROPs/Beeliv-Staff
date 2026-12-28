@@ -341,8 +341,10 @@ export function UploadSlotField({
   // Phones (design sheet PT_ApplyDocs): one compact row in a card. Name, one file line, chip on the right, one short
   // status line, and the actions as small text links (no stacked pill buttons). An uploaded file reads like a ready one.
   if (phone) {
-    const acts = refusal ? copy!.actions : (shownCopy?.actions ?? []);
-    const line = refusal?.detail ?? (u.notice ? noticeText(slot, u.notice) : shown.kind === "checking" || shown.kind === "in-review" ? "" : shownCopy?.detail);
+    // One action, like the ready rows' single "Replace" link: the main one only.
+    const all = refusal ? copy!.actions : (shownCopy?.actions ?? []);
+    const acts = all.filter((a) => a.primary).slice(0, 1).length ? all.filter((a) => a.primary).slice(0, 1) : all.slice(0, 1);
+    const line = refusal?.detail ?? (u.notice ? noticeText(slot, u.notice) : shown.kind === "checking" || shown.kind === "in-review" ? "" : (PHONE_SHORT[shown.kind] ?? shownCopy?.detail));
     const bad = !!refusal || !!u.notice || shownCopy?.tone === "error" || shownCopy?.tone === "warn";
     const body = (
       <PhoneRow
@@ -358,7 +360,7 @@ export function UploadSlotField({
         {acts.length ? (
           <span className="mt-1 flex flex-wrap items-center gap-x-4 text-[13.5px] font-bold text-(--pt-violet)">
             {acts.map((a) => (
-              <button key={a.kind + a.label} type="button" onClick={() => act(a.kind)} aria-label={`${a.label}: ${title}`}>
+              <button key={a.kind + a.label} type="button" className="whitespace-nowrap" onClick={() => act(a.kind)} aria-label={`${a.label}: ${title}`}>
                 {a.label}
               </button>
             ))}
@@ -425,7 +427,8 @@ function PhoneRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 border-t border-[#f3f0f5] px-4 py-3 first:border-t-0">
+    <div className="border-t border-[#f3f0f5] px-4 py-3 first:border-t-0">
+    <div className="flex items-start gap-3">
       <span className={`flex size-10 flex-none items-center justify-center rounded-[13px] ${ready ? "bg-[#dcf1e4] text-[#1d6b3f]" : "bg-[#ece6f1] text-[#3f2c55]"}`}>
         {ready ? <Check className="size-5" strokeWidth={2.2} aria-hidden="true" /> : <Upload className="size-5" strokeWidth={2} aria-hidden="true" />}
       </span>
@@ -433,7 +436,6 @@ function PhoneRow({
         <b className="block truncate text-[15px] text-(--pt-ink)">{title}</b>
         {detail ? <span className="block truncate text-[13px] text-[#7a7280]">{detail}</span> : null}
         {progress !== undefined ? <ProgressBar value={progress} label={progressLabel ?? "Upload progress"} /> : null}
-        {children}
       </div>
       {ready ? (
         <span className="pt-chip ok mt-2"><i aria-hidden="true" />{readyText}</span>
@@ -441,8 +443,18 @@ function PhoneRow({
         <span className={`${TONE_CHIP[chip.tone]} mt-2 flex-none`}>{chip.text}</span>
       ) : null}
     </div>
+      {/* Status line and actions run full width under the name, so a wide chip never squeezes them. */}
+      {children ? <div className="pl-[52px]">{children}</div> : null}
+    </div>
   );
 }
+
+/** Phones: one short line instead of the longer desktop sentences. */
+const PHONE_SHORT: Partial<Record<UploadState["kind"], string>> = {
+  "unknown-outcome": "We couldn't confirm this upload.",
+  interrupted: "The upload stopped. Try again.",
+  expired: "This upload timed out. Choose the file again.",
+};
 
 function Row({
   icon: Icon,

@@ -226,3 +226,46 @@ export function PtHelpSk() {
     </Frame>
   );
 }
+
+/** Apply steps (PT_Apply): back, step title + job line, Save; thin bar; "Step N of M"; one card of rows, two fields; Continue bar. */
+export function PtApplySk() {
+  return (
+    <div className="pt pt-apply" role="status" aria-busy="true" aria-label="Loading your application">
+      <div className="pt-top" style={{ gap: 10 }}>
+        <Link href="/applicant/jobs" className="pt-rb" aria-label="Back to jobs">{BACK}</Link>
+        <span className="flex min-w-0 flex-1 flex-col items-center">
+          <Sk className="h-4 w-32 rounded-md" />
+          <Sk className="mt-1.5 h-3 w-40 rounded-md" />
+        </span>
+        <Sk className="h-4 w-14 flex-none rounded-md" />
+      </div>
+      <div className="h-[3px] bg-[#ece6ee]" aria-hidden="true" />
+      <div className="pt-body" style={{ gap: 14, paddingTop: 14, paddingBottom: 130 }}>
+        <h1 className="sr-only">Application</h1>
+        <div className="flex justify-between">
+          <Sk className="h-3.5 w-20 rounded-md" />
+          <Sk className="h-3.5 w-24 rounded-md" />
+        </div>
+        <Sk className="h-4 w-4/5 rounded-md" />
+        <div className="pt-card px-4 py-3.5">
+          <Sk className="h-3 w-28 rounded-md" />
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="flex justify-between gap-4 border-t border-[#f3f0f5] py-3 first-of-type:mt-2">
+              <Sk className="h-3.5 w-20 rounded-md" />
+              <Sk className="h-3.5 w-28 rounded-md" />
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: 2 }, (_, i) => (
+          <div key={i}>
+            <Sk className="h-3.5 w-28 rounded-md" />
+            <Sk className="mt-2 h-12 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+      <div className="pt-foot">
+        <Sk className="h-12 w-full rounded-3xl" />
+      </div>
+    </div>
+  );
+}
