@@ -627,3 +627,12 @@ export function matchesDatePosted(daysAgo: number, value: string): boolean {
 export function isOpenStatus(status: ListingStatus): boolean {
   return status === "Published" || status === "Closing soon";
 }
+
+/**
+ * What an applicant uploads to apply. Lead 2026-12-28: the Documents step must never be blank. Every application needs a CV,
+ * passport photograph and valid ID (the database refuses to send one without them), so those three always come first, then
+ * any other document this job lists. A job saved with an empty list still shows the three.
+ */
+export const STANDARD_APPLY_DOCUMENTS = ["CV", "Passport photograph", "Valid ID"] as const;
+const isStandardDoc = (name: string) => /\bcv\b|curriculum|r[eé]sum[eé]|passport|\bid\b|identification|\bnin\b/i.test(name);
+export const applyDocuments = (atApplication: readonly string[] | undefined): string[] => [...STANDARD_APPLY_DOCUMENTS, ...(atApplication ?? []).filter((n) => !isStandardDoc(n))];

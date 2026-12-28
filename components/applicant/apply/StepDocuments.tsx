@@ -39,11 +39,14 @@ export function reusableTypeOf(name: string): DocumentTypeKey | undefined {
 
 export type JobDocs = { atApplication: string[]; afterSelection: string[] };
 
-/** Only what the admin set on this job: the reusable uploads it asks for, any other documents, and what comes later. */
+/**
+ * The three reusable uploads are always asked for (every application needs them, see applyDocuments in
+ * lib/public-site/job-details.ts), then any other document the admin set on this job, and what comes later.
+ */
 export function docsForJob(required: JobDocs | undefined) {
   const at = required?.atApplication ?? [];
   return {
-    reusable: REUSABLE_DOCS.filter((d) => at.some((n) => reusableTypeOf(n) === d.docType)),
+    reusable: REUSABLE_DOCS,
     extras: at.filter((n) => !reusableTypeOf(n)),
     later: required?.afterSelection ?? [],
   };

@@ -13,7 +13,7 @@ import type { ApplicantJob as Job } from "@/lib/applicant/jobs";
 import { useApplicantStore } from "@/lib/applicant/service";
 import { usePtPublic, usePtSaved } from "./public-mode";
 import { screeningQuestionsFor } from "@/lib/applicant/screening";
-import { conditionRows, formatLongDate, salaryLabel, salaryRangeLabel } from "@/lib/public-site/job-details";
+import { applyDocuments, conditionRows, formatLongDate, salaryLabel, salaryRangeLabel } from "@/lib/public-site/job-details";
 import { shareJob } from "@/components/applicant/jobs/SaveJobButton";
 import { LIST_SEARCH_KEY } from "@/components/applicant/jobs/filters";
 import { useProfileDocuments } from "@/lib/applicant/doc-summary";
@@ -76,7 +76,7 @@ export function PtJob({ job }: { job: Job }) {
   const conditions = conditionRows(job.conditions);
   const steps = job.recruitmentProcess ?? []; // the job's own steps only; none set = no section
   const docs = [
-    ...job.requiredDocuments.atApplication.map((d) => ({ name: d, sub: "Required to apply", now: true })),
+    ...applyDocuments(job.requiredDocuments.atApplication).map((d) => ({ name: d, sub: "Required to apply", now: true })),
     ...job.requiredDocuments.afterSelection.map((d) => ({ name: d, sub: "Only asked for once you are selected", now: false })),
   ];
 

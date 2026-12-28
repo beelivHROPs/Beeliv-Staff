@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Check, ChevronDown, FileCheck2, FileText, Sparkles } from "@/components/applicant/icons";
 import type { ApplicantJob } from "@/lib/applicant/jobs";
 import type { ScreeningQuestion } from "@/lib/applicant/screening";
-import { RECRUITMENT_PROCESS, conditionRows, type ExperienceFlag } from "@/lib/public-site/job-details";
+import { RECRUITMENT_PROCESS, applyDocuments, conditionRows, type ExperienceFlag } from "@/lib/public-site/job-details";
 import { Reveal } from "../motion";
 import { ProcessTimeline } from "@/components/shared/jobs/ProcessTimeline";
 
@@ -191,7 +191,7 @@ export function JobDetailSections({ job, questions }: { job: ApplicantJob; quest
 
       <Section title="Required documents" id="jd-docs">
         <div className="grid grid-cols-1 gap-5 min-[768px]:grid-cols-2">
-          <DocList title="Required to apply" note="Upload these with your application." items={job.requiredDocuments.atApplication} icon={FileText} />
+          <DocList title="Required to apply" note="Upload these with your application." items={applyDocuments(job.requiredDocuments.atApplication)} icon={FileText} />
           <DocList title="Required after selection" note="Only asked for once you are selected." items={job.requiredDocuments.afterSelection} icon={FileCheck2} />
         </div>
       </Section>
