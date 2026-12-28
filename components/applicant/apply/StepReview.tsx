@@ -144,10 +144,10 @@ export function StepReview({
     const docCount = [summary.reusedDocs, summary.otherDocs].filter(Boolean).join(", ").split(",").filter((s) => s.trim()).length;
     const short: { title: string; step: number; rows: [string, string][] }[] = [
       { title: "Personal details", step: 0, rows: [["Name", dash(summary.name)], ["Phone", dash(summary.phone)]] },
-      { title: "Experience", step: 1, rows: [["Experience", dash(form.yearsExperience)], ["Start", dash(form.availability)]] },
+      { title: "Experience & availability", step: 1, rows: [["Experience", dash(form.yearsExperience)], ["Start", dash(form.availability)]] },
       { title: "Skills", step: 2, rows: [["Chosen", `${allSkills.length} skill${allSkills.length === 1 ? "" : "s"}`]] },
       { title: "Documents", step: 3, rows: [["Attached", docCount ? `${docCount} file${docCount === 1 ? "" : "s"}` : "None yet"]] },
-      ...(showScreening ? [{ title: "Screening", step: 4, rows: [["Answered", `${answered} of ${questions.length}`]] as [string, string][] }] : []),
+      ...(showScreening ? [{ title: "Screening questions", step: 4, rows: [["Answered", `${answered} of ${questions.length}`]] as [string, string][] }] : []),
       ...(test?.form ? [{ title: "Test", step: 4, rows: [["Answered", `${test.answeredN} of ${test.form.questions.length}`]] as [string, string][] }] : []),
     ];
     return (
@@ -170,20 +170,7 @@ export function StepReview({
             </dl>
           </section>
         ))}
-        <div data-ap-field>
-          <label className="flex cursor-pointer items-start gap-3 px-1 text-[13.5px] leading-[1.45] text-(--pt-muted)">
-            <input
-              type="checkbox"
-              checked={ack}
-              onChange={(e) => setAck(e.target.checked)}
-              aria-invalid={showErrors && !ack ? true : undefined}
-              aria-describedby={showErrors && !ack ? "ap-ack-err" : undefined}
-              className="mt-px size-5 shrink-0 accent-(--pt-violet)"
-            />
-            <span>By submitting, you confirm these details are true. {summary.company} sees your application through Beeliv.</span>
-          </label>
-          <FieldError id="ap-ack-err">{showErrors && !ack ? "Tick the box to submit." : null}</FieldError>
-        </div>
+        <p className="m-0 px-1 text-[13px] leading-[1.45] text-[#625a64]">By submitting, you confirm these details are true. {summary.company} sees your application through Beeliv.</p>
       </div>
     );
   }

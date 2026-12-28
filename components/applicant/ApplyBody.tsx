@@ -103,7 +103,9 @@ export function ApplyBody({ job }: { job: Job }) {
   const [dir, setDir] = useState<1 | -1>(1);
   const [form, setForm] = useState<ApplyFormData | null>(null);
   const [personal, setPersonalState] = useState<PersonalProfileFields | null>(null);
-  const [ack, setAck] = useState(false);
+  const [ackBox, setAck] = useState(false);
+  // Phones (PT_ApplyReview): no tick box; the line "By submitting, you confirm..." sits above Submit, so pressing it confirms.
+  const ack = ackBox || phone === true;
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   // Set by a Submit press with something missing: fields then show what is wrong.
