@@ -17,12 +17,12 @@ function PhoneApplied({ job, applicationId }: { job: ApplicantJob; applicationId
     <div className="pt flex min-h-dvh flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-40 text-center">
         <SubmittedMark label="Application sent" colors={SENT_COLORS.plum} size={140} />
-        <h1 className="pt-serif m-0 mt-3.5 text-[26px] font-semibold">Application sent</h1>
-        <p className="m-0 text-[15px] leading-[1.45] text-(--pt-muted)">{job.company} will see it through Beeliv. We will tell you as soon as anything changes.</p>
+        <h1 className="ap-seq pt-serif m-0 mt-3.5 text-[26px] font-semibold" style={{ ["--d" as string]: "700ms" } as React.CSSProperties}>Application sent</h1>
+        <p className="ap-seq m-0 text-[15px] leading-[1.45] text-(--pt-muted)" style={{ ["--d" as string]: "780ms" } as React.CSSProperties}>{job.company} will see it through Beeliv. We will tell you as soon as anything changes.</p>
       </div>
       <div className="pt-foot stack flex flex-col gap-2.5">
-        <Link href={`/applicant/applications/${applicationId}`} className="pt-pbtn">Track my application</Link>
-        <Link href="/applicant/jobs" className="pt-gbtn">Back to jobs</Link>
+        <Link href={`/applicant/applications/${applicationId}`} className="ap-seq pt-pbtn" style={{ ["--d" as string]: "880ms" } as React.CSSProperties}>Track my application</Link>
+        <Link href="/applicant/jobs" className="ap-seq pt-gbtn" style={{ ["--d" as string]: "940ms" } as React.CSSProperties}>Back to jobs</Link>
       </div>
     </div>
   );

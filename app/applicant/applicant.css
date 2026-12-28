@@ -878,6 +878,13 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
   }
 }
 
+/* Success screens: heading, text and buttons spring up one after another once the tick lands. */
+@keyframes ap-seq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
 @keyframes ap-rise-in {
   from {
     opacity: 0;
@@ -978,7 +985,7 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
   }
   /* Content under the mark rises in once the check lands. */
   .ap-seq {
-    animation: ap-rise-in 460ms var(--ap-ease) backwards;
+    animation: ap-seq-rise 560ms cubic-bezier(0.22, 1.25, 0.36, 1) backwards;
     animation-delay: var(--d, 0ms);
   }
 }

@@ -78,13 +78,13 @@ export function PtDocState({
       <PtBackTop title="Documents to start" href={backHref} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-44 text-center">
         {mark === "done" ? <SubmittedMark label={title} colors={SENT_COLORS.plum} size={140} /> : <span className="flex size-[92px] items-center justify-center rounded-full bg-(--pt-tint) text-(--pt-plum)">{icon}</span>}
-        <h1 className="pt-serif m-0 mt-3.5 text-[26px] font-semibold">{title}</h1>
-        <p className="m-0 text-[15px] leading-[1.45] text-(--pt-muted)">{body}</p>
-        {chips ? <div className="mt-1 flex flex-wrap justify-center gap-2">{chips}</div> : null}
+        <h1 className="ap-seq pt-serif m-0 mt-3.5 text-[26px] font-semibold" style={{ ["--d" as string]: "700ms" } as React.CSSProperties}>{title}</h1>
+        <p className="ap-seq m-0 text-[15px] leading-[1.45] text-(--pt-muted)" style={{ ["--d" as string]: "780ms" } as React.CSSProperties}>{body}</p>
+        {chips ? <div className="ap-seq mt-1 flex flex-wrap justify-center gap-2" style={{ ["--d" as string]: "840ms" } as React.CSSProperties}>{chips}</div> : null}
       </div>
       <div className="pt-foot stack flex flex-col gap-2.5">
-        <Link href={primary.href} className="pt-pbtn">{primary.label}</Link>
-        {secondary ? <Link href={secondary.href} className="pt-gbtn">{secondary.label}</Link> : null}
+        <Link href={primary.href} className="ap-seq pt-pbtn" style={{ ["--d" as string]: "880ms" } as React.CSSProperties}>{primary.label}</Link>
+        {secondary ? <Link href={secondary.href} className="ap-seq pt-gbtn" style={{ ["--d" as string]: "940ms" } as React.CSSProperties}>{secondary.label}</Link> : null}
       </div>
     </div>
   );
