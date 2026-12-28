@@ -159,11 +159,11 @@ function PtFormDone() {
     <div className="pt">
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 text-center">
         <SubmittedMark label="Form sent" colors={SENT_COLORS.violet} size={140} />
-        <b className="pt-serif mt-3.5 text-[26px] font-semibold text-[#1c1228]">Form sent</b>
-        <span className="text-[15px] text-[#625a64]">Thanks. Beeliv HR will check it and tell you if anything is missing.</span>
+        <b className="ap-seq pt-serif mt-3.5 text-[26px] font-semibold text-[#1c1228]" style={{ ["--d" as string]: "700ms" } as React.CSSProperties}>Form sent</b>
+        <span className="ap-seq text-[15px] text-[#625a64]" style={{ ["--d" as string]: "780ms" } as React.CSSProperties}>Thanks. Beeliv HR will check it and tell you if anything is missing.</span>
       </div>
       <div className="pt-foot">
-        <Link href="/staff/forms" className="pt-pbtn flex w-full items-center justify-center text-white!">Back to forms</Link>
+        <Link href="/staff/forms" className="ap-seq pt-pbtn flex w-full items-center justify-center text-white!" style={{ ["--d" as string]: "880ms" } as React.CSSProperties}>Back to forms</Link>
       </div>
     </div>
   );

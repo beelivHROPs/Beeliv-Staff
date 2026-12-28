@@ -238,13 +238,13 @@ function Done({ req }: { req: Req }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pt-16 pb-6 text-center">
       <SubmittedMark label={out ? "Clocked out" : "Clocked in"} colors={SENT_COLORS.violet} size={140} />
-      <b className="ap-serif mt-3 text-[26px] leading-tight text-(--ap-ink)">{out ? "You're clocked out" : "You're clocked in"}</b>
-      <p className="text-[15px] text-(--ap-ink-2)">{out ? "Thanks for today." : `Have a great shift${req.where ? ` at ${req.where}` : ""}.`}</p>
-      <span className="mt-1 inline-flex h-[30px] items-center gap-1.5 rounded-full bg-[#dcf1e4] px-3 text-[13px] font-bold text-[#1d6b3f]">
+      <b className="ap-seq ap-serif mt-3 text-[26px] leading-tight text-(--ap-ink)" style={{ ["--d" as string]: "700ms" } as React.CSSProperties}>{out ? "You're clocked out" : "You're clocked in"}</b>
+      <p className="ap-seq text-[15px] text-(--ap-ink-2)" style={{ ["--d" as string]: "780ms" } as React.CSSProperties}>{out ? "Thanks for today." : `Have a great shift${req.where ? ` at ${req.where}` : ""}.`}</p>
+      <span style={{ ["--d" as string]: "840ms" } as React.CSSProperties} className="ap-seq mt-1 inline-flex h-[30px] items-center gap-1.5 rounded-full bg-[#dcf1e4] px-3 text-[13px] font-bold text-[#1d6b3f]">
         <ScanQr className="size-[15px]" aria-hidden="true" />
         Verified by scan
       </span>
-      <button type="button" autoFocus onClick={() => finish(null)} className="mt-auto h-12 w-full translate-y-0 rounded-full bg-(--ap-violet) text-[16px] font-bold text-white shadow-[0_10px_22px_-12px_#2c1f6e]">
+      <button type="button" autoFocus onClick={() => finish(null)} style={{ ["--d" as string]: "900ms" } as React.CSSProperties} className="ap-seq mt-auto h-12 w-full translate-y-0 rounded-full bg-(--ap-violet) text-[16px] font-bold text-white shadow-[0_10px_22px_-12px_#2c1f6e]">
         Back to home
       </button>
     </div>

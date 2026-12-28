@@ -68,11 +68,11 @@ export function PtLeave({ requests, status, retry }: { requests: LeaveRequest[];
       <div className="pt">
         <div className="flex min-h-[80dvh] flex-col items-center justify-center gap-3 px-7 text-center">
           <SubmittedMark label="Leave request sent" colors={SENT_COLORS.violet} size={140} />
-          <h1 className="pt-serif mt-3.5 text-[26px] font-semibold">Request sent</h1>
-          <p className="text-[15px] text-(--pt-muted)">Beeliv will reply soon. You will get a notification either way.</p>
+          <h1 className="ap-seq pt-serif mt-3.5 text-[26px] font-semibold" style={{ ["--d" as string]: "700ms" } as React.CSSProperties}>Request sent</h1>
+          <p className="ap-seq text-[15px] text-(--pt-muted)" style={{ ["--d" as string]: "780ms" } as React.CSSProperties}>Beeliv will reply soon. You will get a notification either way.</p>
         </div>
         <div className="pt-foot">
-          <button type="button" className="pt-pbtn w-full" onClick={() => setView("list")}>Back to leave</button>
+          <button type="button" className="ap-seq pt-pbtn w-full" style={{ ["--d" as string]: "880ms" } as React.CSSProperties} onClick={() => setView("list")}>Back to leave</button>
         </div>
       </div>
     );

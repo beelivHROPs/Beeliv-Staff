@@ -86,11 +86,11 @@ export function SopReader({ a, next }: { a: SOPAssignment; next: LearningEntry |
         {crumb}
         <section className={`${CARD} mx-auto mt-3 flex max-w-[560px] flex-col items-center text-center min-[768px]:p-10`} aria-labelledby="sop-done-h">
           <SubmittedMark label="SOP completed" plane={false} />
-          <h1 id="sop-done-h" className="ap-serif mt-3 text-[32px] leading-tight min-[768px]:text-[40px]">SOP completed</h1>
-          <p className="ap-bd mt-2 max-w-[42ch]">
+          <h1 id="sop-done-h" style={{ ["--d" as string]: "700ms" } as React.CSSProperties} className="ap-seq ap-serif mt-3 text-[32px] leading-tight min-[768px]:text-[40px]">SOP completed</h1>
+          <p className="ap-seq ap-bd mt-2 max-w-[42ch]" style={{ ["--d" as string]: "780ms" } as React.CSSProperties}>
             You completed &ldquo;{a.sop.title}&rdquo; on {dayMonth(at.slice(0, 10))} {at.slice(0, 4)}.
           </p>
-          <div className="mt-6 flex w-full flex-col gap-2.5 min-[768px]:w-auto min-[768px]:flex-row">
+          <div style={{ ["--d" as string]: "880ms" } as React.CSSProperties} className="ap-seq mt-6 flex w-full flex-col gap-2.5 min-[768px]:w-auto min-[768px]:flex-row">
             {next ? (
               <Link href={`/staff/sops-training/${next.id}`} className={`${BTN} ap-btn-p h-12`}>
                 Next SOP <ArrowRight className="size-4" aria-hidden="true" />
