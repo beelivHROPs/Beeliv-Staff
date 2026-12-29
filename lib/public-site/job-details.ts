@@ -629,10 +629,20 @@ export function isOpenStatus(status: ListingStatus): boolean {
 }
 
 /**
- * What an applicant uploads to apply. Lead 2026-12-28: the Documents step must never be blank. Every application needs a CV,
- * passport photograph and valid ID (the database refuses to send one without them), so those three always come first, then
- * any other document this job lists. A job saved with an empty list still shows the three.
+ * What an applicant uploads to apply. Lead 2026-12-29: FOLLOW THE JOB (replaces the 2026-12-28 "always CV, photo and ID").
+ * Only what this job lists is asked for; a job with no documents at application asks for none. A job with no list at all
+ * (older records) keeps the standard three. The database's submit rule follows the same list.
  */
 export const STANDARD_APPLY_DOCUMENTS = ["CV", "Passport photograph", "Valid ID"] as const;
 const isStandardDoc = (name: string) => /\bcv\b|curriculum|r[eé]sum[eé]|passport|\bid\b|identification|\bnin\b/i.test(name);
-export const applyDocuments = (atApplication: readonly string[] | undefined): string[] => [...STANDARD_APPLY_DOCUMENTS, ...(atApplication ?? []).filter((n) => !isStandardDoc(n))];
+export const applyDocuments = (atApplication: readonly string[] | undefined): string[] => {
+  if (!atApplication) return [...STANDARD_APPLY_DOCUMENTS];
+  // The job's own names for the standard three are shown in the standard wording, first; anything else after.
+  const standard = STANDARD_APPLY_DOCUMENTS.filter((s) => atApplication.some((n) => isStandardDoc(n) && standardOf(n) === s));
+  return [...standard, ...atApplication.filter((n) => !isStandardDoc(n))];
+};
+function standardOf(name: string): (typeof STANDARD_APPLY_DOCUMENTS)[number] {
+  if (/\bcv\b|curriculum|r[eé]sum[eé]/i.test(name)) return "CV";
+  if (/passport/i.test(name)) return "Passport photograph";
+  return "Valid ID";
+}

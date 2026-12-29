@@ -40,13 +40,13 @@ export function reusableTypeOf(name: string): DocumentTypeKey | undefined {
 export type JobDocs = { atApplication: string[]; afterSelection: string[] };
 
 /**
- * The three reusable uploads are always asked for (every application needs them, see applyDocuments in
- * lib/public-site/job-details.ts), then any other document the admin set on this job, and what comes later.
+ * Lead 2026-12-29, follow the job: only the reusable uploads this job lists (CV / photo / ID), then any other document it
+ * set, and what comes later. No list at all (older records) keeps the standard three (see applyDocuments).
  */
 export function docsForJob(required: JobDocs | undefined) {
   const at = required?.atApplication ?? [];
   return {
-    reusable: REUSABLE_DOCS,
+    reusable: required ? REUSABLE_DOCS.filter((d) => at.some((n) => reusableTypeOf(n) === d.docType)) : REUSABLE_DOCS,
     extras: at.filter((n) => !reusableTypeOf(n)),
     later: required?.afterSelection ?? [],
   };
@@ -304,6 +304,7 @@ export function StepDocuments({
             {extrasBlock}
           </section>
         ) : null}
+        {!existing.length && !missing.length && !extras.length ? <p className="pt-card m-0 px-4 py-3.5 text-[14.5px] text-[#3f3a48]">This role doesn&apos;t need any documents to apply.</p> : null}
         {laterNote ? (
           <p className="m-0 flex items-start gap-2.5 rounded-2xl bg-[#e0edf7] px-3.5 py-3 text-[13.5px] leading-[1.4] text-[#3f3a48]">
             <LockKeyhole className="mt-px size-4.5 flex-none text-[#1f5f8b]" strokeWidth={2} aria-hidden="true" />
@@ -333,6 +334,7 @@ export function StepDocuments({
         </>
       ) : null}
 
+      {!existing.length && !missing.length && !extras.length ? <p className="m-0 text-[15px] text-(--ap-ink-2)">This role doesn&apos;t need any documents to apply.</p> : null}
       {laterNote ? (
         <Note icon={LockKeyhole} className="mt-4">
           {laterNote}

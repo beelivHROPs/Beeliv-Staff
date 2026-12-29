@@ -32,7 +32,7 @@ import { BTN, LINK_CLS, STROKE } from "./apply/parts";
 import { StepPersonal, type PersonalProfileFields } from "./apply/StepPersonal";
 import { StepExperience } from "./apply/StepExperience";
 import { StepSkills } from "./apply/StepSkills";
-import { REUSABLE_DOCS, StepDocuments, findReusableDoc } from "./apply/StepDocuments";
+import { StepDocuments, docsForJob, findReusableDoc } from "./apply/StepDocuments";
 import { applicationSubmitAvailable } from "@/lib/applicant/uploads/runtime";
 import { useUploadSlotStates } from "@/lib/applicant/uploads/use-upload-slot";
 import type { UploadSlot } from "@/lib/applicant/uploads/types";
@@ -287,17 +287,17 @@ export function ApplyBody({ job }: { job: Job }) {
     router.push("/applicant/applications");
   }
 
-  const reusable = REUSABLE_DOCS.map((d) => ({ ...d, doc: findReusableDoc(store.documents, d.name) })).filter((d) => d.doc);
-  // BEELIV-RECRUITMENT-SPEC §5: CV, passport photograph and valid ID are
-  // "Required to apply" (only these three; everything else stays optional).
+  // Lead 2026-12-29, follow the job: only the CV / photo / ID this job lists are required (none if it lists none).
+  const NEEDED = docsForJob(job.requiredDocuments).reusable;
+  const reusable = NEEDED.map((d) => ({ ...d, doc: findReusableDoc(store.documents, d.name) })).filter((d) => d.doc);
   // A file that is on its way or already sent for checking is not "missing", but it is not accepted
   // evidence either: the final submit stays closed (see applicationSubmitAvailable) until the server can say so.
   const uploads = useUploadSlotStates();
   const sentOrBusy = (slot: UploadSlot) => ["validating", "requesting", "uploading", "finishing", "checking", "in-review"].includes(uploads[slot].kind);
-  const missingDocs = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && !sentOrBusy(d.docType as UploadSlot));
+  const missingDocs = NEEDED.filter((d) => !reusable.some((r) => r.name === d.name) && !sentOrBusy(d.docType as UploadSlot));
   // Still sending. A file that has arrived and is waiting for its virus check does NOT hold the applicant up:
   // the server accepts it and keeps the file locked until the check passes. Only an upload still on its way waits.
-  const stillChecking = REUSABLE_DOCS.filter((d) => !reusable.some((r) => r.name === d.name) && ["validating", "requesting", "uploading", "finishing"].includes(uploads[d.docType as UploadSlot].kind));
+  const stillChecking = NEEDED.filter((d) => !reusable.some((r) => r.name === d.name) && ["validating", "requesting", "uploading", "finishing"].includes(uploads[d.docType as UploadSlot].kind));
   const checking = stillChecking.length > 0;
   const [sendWhenChecked, setSendWhenChecked] = useState(false);
   const [sending, setSending] = useState(false);
