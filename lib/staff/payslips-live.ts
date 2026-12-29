@@ -16,10 +16,14 @@ export function payslipOf(raw: unknown): StaffPayslip | null {
   const status: StaffPayslip["status"] = s === "paid" ? "paid" : s === "reported" ? "reported" : "due";
   const deductions = (Array.isArray(r.deductions) ? r.deductions : []).flatMap((x) => { const d = rec(x); return d && str(d.reason) ? [{ reason: str(d.reason), amount: num(d.amount) }] : []; });
   const days = r.days === null || r.days === undefined ? null : num(r.days);
+  // Kobo breakdown from payroll_ledger_3; older replies have no kobo fields, so salary falls back to the whole amount.
+  const allowances = (Array.isArray(r.allowances) ? r.allowances : []).flatMap((x) => { const a = rec(x); return a && str(a.reason) ? [{ reason: str(a.reason), amount: num(a.amountKobo) / 100 }] : []; });
+  const amount = r.amountKobo !== undefined ? num(r.amountKobo) / 100 : num(r.amount);
+  const salary = r.salaryKobo !== undefined ? num(r.salaryKobo) / 100 : amount;
   return {
     id: str(r.id), reference: str(r.reference), label: str(r.label), periodStart: str(r.periodStart).slice(0, 10), periodEnd: str(r.periodEnd).slice(0, 10),
     clientName: str(r.clientName), outletName: str(r.outletName) || null, name: str(r.name), role: str(r.role), days,
-    amount: num(r.amount), deductions, net: num(r.net), status, paidAt: str(r.paidAt) || null,
+    amount, salary, allowances, deductions, net: r.netKobo !== undefined ? num(r.netKobo) / 100 : num(r.net), status, paidAt: str(r.paidAt) || null,
   };
 }
 

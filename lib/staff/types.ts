@@ -452,7 +452,11 @@ export interface StaffPayslip {
   name: string;
   role: string;
   days: number | null;
+  /** Total earnings (salary + allowances), naira. */
   amount: number;
+  /** Monthly salary part of `amount`, naira. */
+  salary: number;
+  allowances: { reason: string; amount: number }[];
   deductions: { reason: string; amount: number }[];
   net: number;
   status: "due" | "reported" | "paid";

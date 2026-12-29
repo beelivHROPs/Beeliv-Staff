@@ -74,7 +74,6 @@ export function PtPayslips({ list }: { list: StaffPayslip[] }) {
 export function PtPayslip({ p }: { p: StaffPayslip }) {
   useHidePtNav(true);
   const d = ded(p);
-  const rate = p.days && p.days > 0 ? Math.round((p.amount / p.days) * 100) / 100 : null;
   return (
     <div className="pt">
       <PtBackTop title="Payslip" href="/staff/payslips" />
@@ -91,9 +90,9 @@ export function PtPayslip({ p }: { p: StaffPayslip }) {
         <section className="flex flex-col gap-2">
           <h2 className="pt-h2">Earnings</h2>
           <div className="pt-card">
-            <div className="pt-kv"><span>Days worked</span><b>{p.days ?? "–"}</b></div>
-            <div className="pt-kv"><span>Day rate</span><b>{rate === null ? "–" : naira(rate)}</b></div>
-            <div className="pt-kv"><span>Pay for the period</span><b>{naira(p.amount)}</b></div>
+            <div className="pt-kv"><span>Monthly salary</span><b>{naira(p.salary)}</b></div>
+            {p.allowances.map((a, i) => <div key={i} className="pt-kv"><span>{a.reason}</span><b className="text-[#17703a]">+{naira(a.amount)}</b></div>)}
+            <div className="pt-kv"><span className="font-bold text-[#1f1a20]!">Total earnings</span><b>{naira(p.amount)}</b></div>
           </div>
         </section>
 
@@ -101,7 +100,7 @@ export function PtPayslip({ p }: { p: StaffPayslip }) {
           <h2 className="pt-h2">Deductions</h2>
           <div className="pt-card">
             {p.deductions.length === 0 ? <div className="pt-kv"><span>None this period</span><b>{naira(0)}</b></div> : p.deductions.map((x, i) => <div key={i} className="pt-kv"><span>{x.reason}</span><b className="text-[#b4232f]">−{naira(x.amount)}</b></div>)}
-            {p.deductions.length ? <div className="pt-kv"><span>Total deductions</span><b>{naira(d)}</b></div> : null}
+            {p.deductions.length ? <div className="pt-kv"><span className="font-bold text-[#1f1a20]!">Total deductions</span><b>{naira(d)}</b></div> : null}
           </div>
         </section>
 
@@ -112,6 +111,7 @@ export function PtPayslip({ p }: { p: StaffPayslip }) {
             {p.role ? <div className="pt-kv"><span>Role</span><b>{p.role}</b></div> : null}
             <div className="pt-kv"><span>Client</span><b className="text-right">{p.clientName}</b></div>
             {p.outletName ? <div className="pt-kv"><span>Outlet</span><b className="text-right">{p.outletName}</b></div> : null}
+            <div className="pt-kv"><span>Days worked</span><b className="tabular-nums">{p.days ?? "–"}</b></div>
             <div className="pt-kv"><span>Reference</span><b className="tabular-nums">{p.reference}</b></div>
             <div className="pt-kv"><span>Status</span><b>{status(p)}</b></div>
           </div>

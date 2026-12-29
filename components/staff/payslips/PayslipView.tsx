@@ -22,12 +22,12 @@ import { PtPayslip } from "./PtPayslips";
 const CAP = "text-[11px] font-bold tracking-[.16em] text-(--ap-muted) uppercase";
 const DASH = "border-t border-dashed border-(--ap-ink)/20";
 
-function Line({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Line({ label, value, strong = false, tone }: { label: string; value: string; strong?: boolean; tone?: "ok" | "bad" }) {
   return (
     <div className={`flex items-baseline gap-2 py-1.5 text-[14.5px] ${strong ? "font-bold text-(--ap-ink)" : "text-(--ap-ink-2)"}`}>
       <span className="min-w-0 break-words">{label}</span>
       <span aria-hidden="true" className="mb-1 min-w-4 flex-1 border-b border-dotted border-(--ap-ink)/20" />
-      <span className="shrink-0 tabular-nums">{value}</span>
+      <span className={`shrink-0 tabular-nums ${tone === "ok" ? "text-[#17703a]" : tone === "bad" ? "text-[#b4232f]" : ""}`}>{value}</span>
     </div>
   );
 }
@@ -40,7 +40,6 @@ const TEAR = {
 
 function Sheet({ p }: { p: StaffPayslip }) {
   const ded = Math.round((p.amount - p.net) * 100) / 100;
-  const rate = p.days && p.days > 0 ? Math.round((p.amount / p.days) * 100) / 100 : null;
   const paid = p.status === "paid";
   return (
     <div className="drop-shadow-[0_18px_30px_rgba(41,32,82,.16)] print:drop-shadow-none">
@@ -70,18 +69,19 @@ function Sheet({ p }: { p: StaffPayslip }) {
           <dt className="text-(--ap-muted)">Role</dt><dd className="m-0 text-right text-(--ap-ink-2)">{p.role || "Not set"}</dd>
           <dt className="text-(--ap-muted)">Client</dt><dd className="m-0 text-right break-words text-(--ap-ink-2)">{p.clientName}</dd>
           <dt className="text-(--ap-muted)">Outlet</dt><dd className="m-0 text-right text-(--ap-ink-2)">{p.outletName ?? "All outlets"}</dd>
+          <dt className="text-(--ap-muted)">Days worked</dt><dd className="m-0 text-right tabular-nums text-(--ap-ink-2)">{p.days === null ? "–" : p.days}</dd>
           <dt className="text-(--ap-muted)">Ref</dt><dd className="m-0 text-right tabular-nums text-(--ap-ink-2)">{p.reference}</dd>
         </dl>
 
         <div className={`${DASH} my-5`} />
 
         <p className={`${CAP} mb-1`}>Earnings</p>
-        <Line label="Days worked" value={p.days === null ? "–" : String(p.days)} />
-        <Line label="Day rate" value={rate === null ? "–" : naira(rate)} />
-        <Line label="Pay for the period" value={naira(p.amount)} strong />
+        <Line label="Monthly salary" value={naira(p.salary)} />
+        {p.allowances.map((a, i) => <Line key={i} label={a.reason} value={`+${naira(a.amount)}`} tone="ok" />)}
+        <Line label="Total earnings" value={naira(p.amount)} strong />
 
         <p className={`${CAP} mt-5 mb-1`}>Deductions</p>
-        {p.deductions.length === 0 ? <Line label="None this period" value={naira(0)} /> : p.deductions.map((d, i) => <Line key={i} label={d.reason} value={naira(d.amount)} />)}
+        {p.deductions.length === 0 ? <Line label="None this period" value={naira(0)} /> : p.deductions.map((d, i) => <Line key={i} label={d.reason} value={`−${naira(d.amount)}`} tone="bad" />)}
         <Line label="Total deductions" value={naira(ded)} strong />
 
         <div className="mt-5 border-t-2 border-(--ap-ink) pt-4">
