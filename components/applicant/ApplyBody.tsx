@@ -39,6 +39,7 @@ import type { UploadSlot } from "@/lib/applicant/uploads/types";
 import { StepScreening } from "./apply/StepScreening";
 import { StepTest, useApplyTest } from "./apply/StepTest";
 import { submitAttempt } from "@/lib/forms/participant-store";
+import { loadParticipantForms, submitParticipant } from "@/lib/forms/participant-live";
 import { StepReview, joinAnd, missingRequired } from "./apply/StepReview";
 import { ApplyBlocked, ApplySuccess } from "./apply/ApplyStates";
 import { withPreloader } from "./Preloader";
@@ -115,9 +116,9 @@ export function ApplyBody({ job }: { job: Job }) {
   const [savedAt, setSavedAt] = useState<string>(() => new Date().toISOString());
   // This vacancy's own screening questions (lib/applicant/screening.ts).
   const live = isLiveApplicant() || job.liveVacancy === true;
-  const questions = useMemo(() => (live ? [] : questionsForJob(job)), [job, live]);
+  const questions = useMemo(() => (live ? (job.screeningQuestions ?? []) : questionsForJob(job)), [job, live]);
   // The test this vacancy carries (if any): taken inside the Screening step and sent with the application.
-  const test = useApplyTest(live ? undefined : job.testFormId, `${store.profile.id}:apply-${job.id}`);
+  const test = useApplyTest(job.testFormId, `${store.profile.id}:apply-${job.id}`, live, job.id);
   // The steps this job really needs. Every job has the core steps; "Screening questions" (index 4)
   // only appears when the job carries questions or a test, so no applicant sees an empty page.
   // `step` stays an index into APPLY_STEPS; `shown` is the order the applicant walks through.
@@ -178,6 +179,8 @@ export function ApplyBody({ job }: { job: Job }) {
       setStep(existing ? 1 : 0);
       setSavedAt(draft.updatedAt);
       setInit({ kind: "ready", applicationId: draft.id });
+      // A test tied to this job only shows once the apply draft exists: fetch the forms again now.
+      if (job.liveVacancy === true) void loadParticipantForms("applicant");
       toast.add({
         title: existing ? "Resuming your saved application" : `Draft started for ${job.role}. Your profile details are already filled in.`,
       });
@@ -347,9 +350,12 @@ export function ApplyBody({ job }: { job: Job }) {
   async function sendNow() {
     if (!applicationId) return;
     // One submit: the test attempt goes first (tagged with this application), then the application itself.
-    if (test.form) {
+    // Live: the test is sent before the application exists (filed under it when the application is sent). A test this
+    // person already sent (for this or another job) counts and is not sent again.
+    if (test.form && !test.alreadySent) {
       try {
-        const sent = await submitAttempt({
+        const send = live ? (a: Parameters<typeof submitAttempt>[0]) => submitParticipant("applicant", { ...a, applicationId: undefined }) : submitAttempt;
+        const sent = await send({
           formId: test.form.id,
           formVersion: test.form.version,
           takerId: store.profile.id,

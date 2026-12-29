@@ -55,7 +55,7 @@ export function PtJob({ job }: { job: Job }) {
   const submitted = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle !== "draft");
   const draft = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle === "draft");
   const closed = Boolean(job.closed);
-  const questions = useMemo(() => (job.liveVacancy ? [] : screeningQuestionsFor(job)), [job]);
+  const questions = useMemo(() => (job.liveVacancy ? (job.screeningQuestions ?? []) : screeningQuestionsFor(job)), [job]);
   const mine = useProfileDocuments(store.documents);
   const has = (name: string) => !pub && mine.some((d) => d.status !== "action-required" && d.name.toLowerCase().includes(name.toLowerCase().replace(/\s*\(.*\)$/, "")));
   const status: Job["status"] = closed && job.status === "Published" ? "Closed" : job.status;

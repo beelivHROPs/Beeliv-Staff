@@ -74,7 +74,9 @@ export function applicantJobFromLive(v: PublishedVacancy, now = new Date()): App
     daysSinceEnd,
     postedLabel: daysAgo <= 0 ? "Posted today" : daysAgo === 1 ? "Posted yesterday" : `Posted ${daysAgo} days ago`,
     href: `/applicant/jobs/${v.slug || v.id}`,
-    testFormId: undefined,
+    // Lead 2026-12-29: the job's own questions and test, asked inside the application.
+    screeningQuestions: v.screeningQuestions.map((q) => ({ id: q.id, type: q.answerType === "yes-no" ? ("yesno" as const) : ("text" as const), title: q.text, required: q.required })),
+    testFormId: v.testFormId ?? undefined,
     liveVacancy: true,
   };
   return job as unknown as ApplicantJob; // shift may be "" (no shift stated); the screens hide an empty shift

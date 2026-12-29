@@ -38,6 +38,8 @@ export type ApplicantJob = Omit<Job, "image" | "postedDaysAgo" | "state" | "clos
   daysSinceEnd: number;
   /** A test the vacancy carries, taken as part of the application (from the vacancy's testFormId). */
   testFormId?: string;
+  /** Live jobs: the job's own screening questions (sample jobs use lib/applicant/screening.ts sets). */
+  screeningQuestions?: import("@/lib/applicant/screening").ScreeningQuestion[];
   /** A REAL published vacancy (lib/applicant/live-jobs.ts): no sample screening, test or journey enrichment. */
   liveVacancy?: boolean;
 };

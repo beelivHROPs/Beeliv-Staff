@@ -27,6 +27,8 @@ export interface ParticipantForm {
   clientName?: string;
   /** Set when HR tied this test to one job: only that job's applicants receive it. */
   jobTitle?: string;
+  /** Live: the job this test is tied to (Admin job Test step). */
+  vacancyId?: string;
   audience: "applicants" | "staff";
   timeLimitMinutes: number | null;
   attemptsAllowed: number;

@@ -10,23 +10,30 @@ import { useEffect, useState } from "react";
 import { Clock3 } from "@/components/applicant/icons";
 import { ProgressBar } from "@/components/applicant/primitives";
 import { type ParticipantForm, getForm } from "@/lib/forms/participant-store";
+import { useParticipantForms } from "@/lib/forms/participant-live";
 import { formatClock, isAnswered, useDraft } from "@/components/applicant/tests/taker";
 import { TakerQuestion } from "@/components/applicant/tests/TakerQuestion";
 
 /** Shared by ApplyBody (submit, review) and the section itself. `takerKey` = applicant + vacancy, so each application has its own attempt. */
-export function useApplyTest(testFormId: string | undefined, takerKey: string) {
-  const form: ParticipantForm | null = testFormId ? getForm(testFormId) : null;
+export function useApplyTest(testFormId: string | undefined, takerKey: string, live = false, vacancyId?: string) {
+  // Live (lead 2026-12-29): the job's published test from the server. Admin links a test to the job from the test's side
+  // (vacancyId), or the job names it (testFormId). The first one not sent yet is asked; once all are sent it counts as done.
+  const remote = useParticipantForms("applicant", live);
+  const jobTests = live ? remote.forms.filter((f) => f.kind === "test" && ((vacancyId && f.vacancyId === vacancyId) || f.id === testFormId)) : [];
+  const unsent = jobTests.find((f) => !remote.sent.includes(f.id));
+  const form: ParticipantForm | null = live ? (unsent ?? jobTests[0] ?? null) : testFormId ? getForm(testFormId) : null;
+  const alreadySent = live && jobTests.length > 0 && !unsent;
   const { draft, update } = useDraft(takerKey, form?.id ?? "none");
   const answers = draft.answers;
   const otherText = draft.otherText;
-  const missing = form ? form.questions.map((q, i) => (q.required && !isAnswered(q, answers, otherText) ? i + 1 : 0)).filter(Boolean) : [];
+  const missing = form && !alreadySent ? form.questions.map((q, i) => (q.required && !isAnswered(q, answers, otherText) ? i + 1 : 0)).filter(Boolean) : [];
   const answeredN = form ? form.questions.length - missing.length : 0;
-  return { form, draft, update, answers, otherText, missing, answeredN };
+  return { form, draft, update, answers, otherText, missing, answeredN, alreadySent };
 }
 export type ApplyTest = ReturnType<typeof useApplyTest>;
 
 export function StepTest({ test, showErrors, phone = false }: { test: ApplyTest; showErrors: boolean; phone?: boolean }) {
-  const { form, draft, update, answers, otherText, missing, answeredN } = test;
+  const { form, draft, update, answers, otherText, missing, answeredN, alreadySent } = test;
   const limit = form?.timeLimitMinutes ?? null;
   const [now, setNow] = useState(() => Date.now());
 
@@ -42,6 +49,19 @@ export function StepTest({ test, showErrors, phone = false }: { test: ApplyTest;
     return () => clearInterval(t);
   }, [deadline]);
   if (!form) return null;
+  if (alreadySent)
+    return phone ? (
+      <section className="mt-2 pt-card flex flex-col gap-1 p-4" aria-labelledby="ap-test-title">
+        <h2 id="ap-test-title" className="pt-serif m-0 text-[20px]">{form.title}</h2>
+        <p className="m-0 text-[14px] leading-snug text-(--pt-muted)">You&apos;ve already sent this test. Your answers go with this application.</p>
+      </section>
+    ) : (
+      <section className="mt-8 border-t border-(--ap-line-2) pt-6" aria-labelledby="ap-test-title">
+        <span className="ax-label">Test</span>
+        <h2 id="ap-test-title" className="ap-serif mt-1 text-[22px]">{form.title}</h2>
+        <p className="mt-1 text-[15px] leading-snug text-(--ap-muted)">You&apos;ve already sent this test. Your answers go with this application.</p>
+      </section>
+    );
 
   const remaining = deadline === null ? null : deadline - now;
   const expired = remaining !== null && remaining <= 0;

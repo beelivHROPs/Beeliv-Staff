@@ -13,7 +13,7 @@ import type {
 const REASONS: Readonly<Record<string, ApplicationErrorCode>> = {
   no_access: "forbidden", invalid_request: "invalid_request", conflict: "conflict", stale: "stale", closed: "closed",
   rate_limited: "rate_limited", documents_missing: "documents_missing", documents_unsupported: "documents_unsupported",
-  test_unavailable: "test_unavailable", screening_incomplete: "screening_incomplete", unavailable: "unavailable",
+  test_unavailable: "test_unavailable", test_missing: "test_missing", screening_incomplete: "screening_incomplete", unavailable: "unavailable",
   note_required: "note_required", invalid_transition: "invalid_transition", already_scheduled: "already_scheduled", person_unavailable: "person_unavailable",
 };
 const id = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
