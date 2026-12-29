@@ -14,6 +14,9 @@ export type VacancyForPublicProjection = {
   conditions: { workingDays: string; shiftSystem: string; hours: string; weekends: string; publicHolidays: string };
   requiredDocuments: { atApplication: string[]; afterSelection: string[] };
   recruitmentProcess: string[];
+  /** Lead 2026-12-29: the job's own screening questions and test, asked inside the application. */
+  screeningQuestions?: { id: string; text: string; required: boolean; answerType: string }[];
+  testFormId?: string | null;
   /** HR's photo choice (library or department default). Never an upload URL. */
   image?: { source: 'default' | 'library'; ref: string; alt: string } | null;
 };
@@ -57,6 +60,8 @@ export function projectPublicVacancy(vacancy: VacancyForPublicProjection, now = 
     conditions: { workingDays: vacancy.conditions.workingDays, shiftSystem: vacancy.conditions.shiftSystem, hours: vacancy.conditions.hours, weekends: vacancy.conditions.weekends, publicHolidays: vacancy.conditions.publicHolidays },
     requiredDocuments: { atApplication: [...vacancy.requiredDocuments.atApplication], afterSelection: [...vacancy.requiredDocuments.afterSelection] },
     recruitmentProcess: [...vacancy.recruitmentProcess],
+    screeningQuestions: (vacancy.screeningQuestions ?? []).map(q => ({ id: q.id, text: q.text, required: q.required === true, answerType: q.answerType === 'yes-no' ? 'yes-no' : 'text' })),
+    testFormId: vacancy.testFormId ?? null,
     image: publicPhoto(vacancy),
   };
 }

@@ -12,7 +12,7 @@ const MESSAGES: Record<ApplicationErrorCode, string> = {
   stale: "This application changed. Reload before making another change.", closed: "This job is no longer accepting applications.",
   rate_limited: "Too many requests. Please wait before trying again.", outcome_unknown: "We could not confirm this. Check your application before trying again.",
   documents_missing: "Your CV, passport photo and valid ID must be uploaded and checked first.",
-  documents_unsupported: "This job needs documents we cannot collect yet.", test_unavailable: "This job needs a test we cannot offer yet.",
+  documents_unsupported: "This job needs documents we cannot collect yet.", test_unavailable: "This job needs a test we cannot offer yet.", test_missing: "Answer the test for this job first.",
   screening_incomplete: "Answer the required screening questions.",
   note_required: "Add a short reason first.", invalid_transition: "This application has already moved on. Reload to see its current state.",
   already_scheduled: "An interview is already scheduled for this applicant. Reschedule it instead.",
@@ -20,7 +20,7 @@ const MESSAGES: Record<ApplicationErrorCode, string> = {
 };
 const STATUS: Record<ApplicationErrorCode, number> = {
   unavailable: 503, unauthenticated: 401, forbidden: 403, invalid_request: 400, conflict: 409, stale: 409, closed: 409,
-  rate_limited: 429, outcome_unknown: 503, documents_missing: 422, documents_unsupported: 422, test_unavailable: 422, screening_incomplete: 422,
+  rate_limited: 429, outcome_unknown: 503, documents_missing: 422, documents_unsupported: 422, test_unavailable: 422, test_missing: 422, screening_incomplete: 422,
   note_required: 422, invalid_transition: 409, already_scheduled: 409, person_unavailable: 409,
 };
 const HEADERS = { "Cache-Control": "private, no-store" };

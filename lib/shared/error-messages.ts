@@ -85,6 +85,7 @@ const MESSAGES: Record<string, string> = {
   documents_missing: "Your CV, passport photo and valid ID must be uploaded and checked first.",
   documents_unsupported: "This job needs documents we can't collect online yet. Contact Beeliv to apply.",
   test_unavailable: "This job needs a test we can't offer online yet. Contact Beeliv to apply.",
+  test_missing: "Answer the test for this job, then send your application.",
   screening_incomplete: "Please answer all the required screening questions.",
   already_scheduled: "An interview is already scheduled. Reschedule that one instead.",
   publication_not_ready: "This job can't be published yet. Remove the extra required documents and custom image, then try again.",

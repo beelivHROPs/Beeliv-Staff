@@ -44,7 +44,7 @@ export function JobBody({ job }: { job: Job }) {
   const submitted = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle !== "draft");
   const draft = pub ? undefined : store.applications.find((a) => a.vacancyId === job.id && a.lifecycle === "draft");
   const closed = Boolean(job.closed);
-  const questions = useMemo(() => (job.liveVacancy ? [] : screeningQuestionsFor(job)), [job]);
+  const questions = useMemo(() => (job.liveVacancy ? (job.screeningQuestions ?? []) : screeningQuestionsFor(job)), [job]);
   const shownStatus: Job["status"] = closed && job.status === "Published" ? "Closed" : job.status;
 
   // "All jobs" returns to the list exactly as it was left (search, filters, Saved tab).

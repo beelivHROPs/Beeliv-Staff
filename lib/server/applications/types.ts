@@ -16,6 +16,7 @@ export type ApplicationErrorCode =
   | "documents_missing"
   | "documents_unsupported"
   | "test_unavailable"
+  | "test_missing"
   | "screening_incomplete"
   | "note_required"
   | "invalid_transition"
