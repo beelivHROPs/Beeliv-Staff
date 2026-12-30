@@ -10,8 +10,10 @@ import { publicJobsEnabled } from "@/lib/server/public-jobs/runtime";
 import { liveApplicantJobs } from "@/lib/server/public-jobs/applicant-jobs";
 
 export const metadata: Metadata = {
-  title: "Find Jobs",
+  title: { absolute: "Hospitality Jobs - Beeliv Hospitality" },
   description: JOBS_HERO.body,
+  alternates: { canonical: "/jobs" },
+  openGraph: { title: "Hospitality Jobs - Beeliv Hospitality", description: JOBS_HERO.body, url: "/jobs", siteName: "Beeliv Hospitality", type: "website" },
 };
 
 /**

@@ -10,6 +10,7 @@ import type { ApplicantJob } from "@/lib/applicant/jobs";
 import { PageHeader } from "@/components/public/PageHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { MenuProvider } from "@/components/public/SiteHeader";
+import { jobPostingData, jobSummary, jsonLd } from "@/lib/public-site/job-seo";
 
 type Params = Promise<{ id: string }>;
 
@@ -34,7 +35,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params;
   if (publicJobsEnabled()) {
     if (!/^[a-zA-Z0-9-]{1,180}$/.test(id)) return {title:'Job not found'};
-    try {const job=(await getLivePublicJobs({lookup:id,limit:1})).items[0];return {title:job?.title??'Job not found',...(job?.availability==='closed'?{robots:{index:false,follow:true}}:{})};}
+    try {
+      const job=(await getLivePublicJobs({lookup:id,limit:1})).items[0];
+      if(!job)return {title:'Job not found'};
+      // Search result: "<Role> at <Company> - Beeliv Hospitality", the job's own summary, one address per job (the slug).
+      const title=`${job.title} at ${job.companyName} - Beeliv Hospitality`,description=jobSummary(job);
+      return {title:{absolute:title},description,alternates:{canonical:`/jobs/${job.slug}`},
+        openGraph:{title,description,url:`/jobs/${job.slug}`,siteName:'Beeliv Hospitality',type:'website'},
+        ...(job.availability==='closed'?{robots:{index:false,follow:true}}:{})};
+    }
     catch {return {title:'Jobs temporarily unavailable',robots:{index:false,follow:true}};}
   }
   const found = sampleDataOn() ? await findPublicJob(id) : null;
@@ -57,7 +66,12 @@ export default async function JobDetailPage({ params }: { params: Params }) {
     try { all = await liveApplicantJobs(); } catch { all = []; }
     const open=all.filter((j)=>j.id!==job.id&&!j.closed);
     const same=open.filter((j)=>j.department===job.department);
-    return <JobDetailBody job={job} related={[...same,...open.filter((j)=>!same.includes(j))].slice(0,3)} />;
+    // Google job listing data for open jobs only (a closed job is kept out of search).
+    const posting=result.items[0].availability==='closed'?null:jobPostingData(result.items[0]);
+    return <>
+      {posting?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(posting)}}/>:null}
+      <JobDetailBody job={job} related={[...same,...open.filter((j)=>!same.includes(j))].slice(0,3)} />
+    </>;
   }
   const found = sampleDataOn() ? await findPublicJob(id) : null;
   if (!found) notFound();
