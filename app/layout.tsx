@@ -13,6 +13,7 @@ import { authMode } from "@/lib/auth/mode";
 import { AuthLiveProvider } from "@/lib/ui/auth-live";
 import { MotionWatch } from "@/components/shared/MotionWatch";
 import { IntentPrefetch } from "@/components/shared/IntentPrefetch";
+import { ActionGuards } from "@/components/shared/ActionGuards";
 import "./globals.css";
 import "./dark-remap.css";
 
@@ -90,6 +91,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Toaster />
         <MotionWatch />
         <IntentPrefetch />
+        <ActionGuards />
         {isProductionEnv() || process.env.NODE_ENV === "production" ? null : <ScrollDebug />}
       </body>
     </html>
