@@ -39,6 +39,8 @@ const karlaBody = localFont({ src: [{ path: "./fonts/inter-latin.woff2", weight:
 // Non-production environments (local, staging) are never indexed; production keeps the default behaviour.
 export function generateMetadata(): Metadata {
   return {
+    // Page links and share cards resolve against the live Talent address.
+    metadataBase: new URL("https://talent.beeliv.co"),
     title: {
       default: "Beeliv HR/Ops",
       template: "%s | Beeliv",
