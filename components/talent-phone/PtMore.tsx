@@ -36,7 +36,7 @@ const GLOBE = i(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7
 function MoreRow({ row }: { row: Row }) {
   return (
     <Link href={row.href} className="pt-more-row">
-      <span className="pt-more-tile" style={{ background: row.tile[0], color: row.tile[1] }}>{row.icon}</span>
+      <span className="pt-more-tile" style={{ background: row.tile[0], color: row.tile[1], ["--tf" as string]: row.tile[1] }}>{row.icon}</span>
       <span className="min-w-0 flex-1">
         {row.label}
         <span className="pt-more-line">{row.line}</span>

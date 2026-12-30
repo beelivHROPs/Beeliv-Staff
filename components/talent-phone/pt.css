@@ -433,7 +433,39 @@ html[data-staff-theme="dark"] .pt-staff-sheet section[aria-labelledby] { backgro
    @layer components with !important; only an earlier layer's !important beats that, so this sits in base. */
 @layer base {
   html[data-staff-theme="dark"] .pt :is([class*="#5a44bb"], [class*="bg-[#4f3aa8]"], [class*="bg-(--pt-violet)"], [data-pt-tile]) :is([class~="bg-white"], [class~="bg-white!"]) { background-color: #ffffff !important; }
+  /* Faint white glows (bg-white/8, /10) on violet cards stay faint glows, not dark blobs. */
+  html[data-staff-theme="dark"] .pt :is([class*="#5a44bb"], [class*="bg-[#4f3aa8]"], [class*="bg-(--pt-violet)"]) :is([class~="bg-white/8"], [class~="bg-white/10"]) { background-color: rgba(255, 255, 255, 0.08) !important; }
 }
+
+/* Dark mode for the phone pieces that still had light colours written in (sweep 2026-12-30: More rows, icon tiles,
+   Help team card, search, pills, sheets, forms). Light mode is untouched. Coloured tiles keep their own hue. */
+html[data-staff-theme="dark"] .pt :is(.pt-more-tile, .pt-tile, .pt-tone, .pt-ic[style*="--tf"]) { background: color-mix(in srgb, var(--tf) 30%, #221d3a) !important; color: color-mix(in srgb, var(--tf) 38%, #ffffff) !important; }
+html[data-staff-theme="dark"] .pt .pt-ic { background: #2c2649; color: #d4ccff; }
+html[data-staff-theme="dark"] .pt .pt-ic.sand { background: #3a2a1a; color: #e9d7a6; }
+html[data-staff-theme="dark"] .pt .pt-ic.ok { background: #123d27; color: #9ff0bf; }
+html[data-staff-theme="dark"] .pt .pt-ic.mu { background: #2a2640; color: #b9b2d3; }
+html[data-staff-theme="dark"] .pt .pt-ic.ro { background: #4d1420; color: #ffb3bd; }
+html[data-staff-theme="dark"] .pt .pt-more-h { color: #b9b2d3; }
+html[data-staff-theme="dark"] .pt .pt-more-row { color: #f8f6ff; border-top-color: #332c55; }
+html[data-staff-theme="dark"] .pt .pt-more-line { color: #b9b2d3; }
+html[data-staff-theme="dark"] .pt .pt-more-out { color: #ff9aa8; }
+html[data-staff-theme="dark"] .pt [data-pt-team] { background: #2a2450 !important; }
+html[data-staff-theme="dark"] .pt [data-pt-team] [class*="text-[#9a7b3a]"] { color: #e9d7a6 !important; }
+html[data-staff-theme="dark"] .pt :is(.pt-fact, .pt-sheet-row) { border-color: #332c55; }
+html[data-staff-theme="dark"] .pt .pt-tl-dot:is(.now, .next) { background: #221d3a; }
+html[data-staff-theme="dark"] .pt .pt-tl-dot.next { border-color: #41396a; }
+html[data-staff-theme="dark"] .pt .pt-tl-line { background: #332c55; }
+html[data-staff-theme="dark"] .pt .pt-search { background: #221d3a; border-color: #41396a; color: #b9b2d3; }
+html[data-staff-theme="dark"] .pt .pt-search input { color: #f8f6ff; }
+html[data-staff-theme="dark"] .pt :is(.pt-pill:not([aria-pressed="true"]), .pt-tog:not([aria-pressed="true"])) { background: #221d3a; color: #dcd6f0; }
+html[data-staff-theme="dark"] :is(.pt-sheet, .pt .pt-opt:not(.on)) { background: #221d3a; }
+html[data-staff-theme="dark"] .pt .pt-opt:not(.on) { border-color: #41396a; }
+html[data-staff-theme="dark"] .pt-sheet-grab, html[data-staff-theme="dark"] .pt .pt-switch:not([aria-checked="true"]) { background: #41396a; }
+html[data-staff-theme="dark"] .pt-sheet .pt-sheet-x { background: #2c2649; }
+html[data-staff-theme="dark"] .pt :is(.pt-apply .ap-input, .pt-form .ap-input) { background: #221d3a; border-color: #41396a; color: #f8f6ff; }
+html[data-staff-theme="dark"] .pt :is(.pt-form [data-ap-field] > label, .pt-apply .ax-fld-float > label, .pt-apply [data-ap-field] > div > label) { color: #dcd6f0; }
+html[data-staff-theme="dark"] .pt .pt-ro { background: #2c2649; color: #dcd6f0; }
+html[data-staff-theme="dark"] .pt .pt-form .ap-btn-o { background: #221d3a; border-color: #41396a; }
 
 /* Dark mode for the phone confirm pop-up (fix 2026-12-30): it stayed white while its title took the dark-mode
    light ink, so the question could not be read. (Repeated class: must beat each app's own !important light rule.) In dark mode the card is dark too; its colour meaning stays. */

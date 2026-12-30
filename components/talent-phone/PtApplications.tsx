@@ -81,7 +81,7 @@ export function AppRow({ a, interviews, documents }: { a: Application; interview
   const t = TILE[tone];
   return (
     <Link href={href} className="pt-row">
-      <span className="pt-tile" style={{ background: t.bg, color: t.fg }}>{PtIcon.bag()}</span>
+      <span className="pt-tile" style={{ background: t.bg, color: t.fg, ["--tf" as string]: t.fg }}>{PtIcon.bag()}</span>
       <span className="min-w-0 flex-1">
         <span className="pt-nm">{a.role}</span>
         <span className="pt-sub">{[a.company, line.charAt(0).toLowerCase() + line.slice(1)].filter(Boolean).join(" · ")}</span>

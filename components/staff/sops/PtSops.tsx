@@ -188,7 +188,7 @@ function SopRow({ item, first }: { item: SopItem; first: boolean }) {
   const meta = [item.kind === "document" && item.file ? "PDF" : item.kind === "page" ? "Link" : SOP_KIND_LABEL[item.kind], item.minutes ? `${item.minutes} min` : null, item.dueDate ? dueLabel(item.dueDate) : "no due date"].filter(Boolean).join(" · ");
   return (
     <Link href={href(item.id)} className={`flex min-h-[72px] items-center gap-3.5 px-4 py-2.5 ${first ? "" : "border-t border-[#f3f0f5]"}`}>
-      <span className="flex size-11 flex-none items-center justify-center rounded-[14px]" style={{ background: t.bg, color: t.fg }}>{item.kind === "video" ? PtIcon.video(22) : item.kind === "page" ? PtIcon.eye(22) : PtIcon.doc(22)}</span>
+      <span className="pt-tone flex size-11 flex-none items-center justify-center rounded-[14px]" style={{ background: t.bg, color: t.fg, ["--tf" as string]: t.fg }}>{item.kind === "video" ? PtIcon.video(22) : item.kind === "page" ? PtIcon.eye(22) : PtIcon.doc(22)}</span>
       <span className="min-w-0 flex-1 leading-snug">
         <b className="block truncate text-[15.5px]">{item.title}</b>
         <span className="block text-[13px] text-[#625a64]">{meta}</span>

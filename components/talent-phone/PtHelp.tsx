@@ -42,7 +42,7 @@ export function PtHelp({ faqs = FAQS, home = "/applicant/more", team = "Beeliv r
         <PtBell />
       </div>
       <div className="pt-body" style={{ gap: 14 }}>
-        <div className="flex items-center gap-3 rounded-[22px] p-4" style={{ background: tint }}>
+        <div data-pt-team="" className="flex items-center gap-3 rounded-[22px] p-4" style={{ background: tint }}>
           <PtAvatar size={52} />
           <span className="min-w-0 flex-1">
             <span className="block text-[11.5px] font-bold tracking-[.08em] text-[#9a7b3a] uppercase">{team}</span>

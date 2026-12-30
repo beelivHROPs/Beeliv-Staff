@@ -52,12 +52,12 @@ export function PtStaffAccess({ name, firstShift, staffHref }: { name: string; f
         <div className="pt-card overflow-hidden">
           {firstShift ? (
             <div className="pt-row">
-              <span className="pt-ic" style={{ background: "#e0edf7", color: "#1f5f8b" }}>{CAL}</span>
+              <span className="pt-ic" style={{ background: "#e0edf7", color: "#1f5f8b", ["--tf" as string]: "#1f5f8b" }}>{CAL}</span>
               <span className="min-w-0 flex-1"><span className="pt-nm">You start</span><span className="pt-sub">{firstShift}</span></span>
             </div>
           ) : null}
           <div className="pt-row">
-            <span className="pt-ic" style={{ background: "#dcf1e4", color: "#1d6b3f" }}>{CLOCK}</span>
+            <span className="pt-ic" style={{ background: "#dcf1e4", color: "#1d6b3f", ["--tf" as string]: "#1d6b3f" }}>{CLOCK}</span>
             <span className="min-w-0 flex-1"><span className="pt-nm">Clock in from your phone</span><span className="pt-sub">At the outlet, scan your manager&apos;s code</span></span>
           </div>
         </div>
