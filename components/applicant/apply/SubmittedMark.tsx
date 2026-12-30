@@ -36,7 +36,7 @@ export function SubmittedMark({
   size = 132,
 }: { label?: string; plane?: boolean; sparks?: boolean; colors?: { core: string; disc: string; ring: string }; size?: number } = {}) {
   return (
-    <span className={`ap-sent relative block ${plane ? "" : "ap-sent-calm"}`} style={{ width: size, height: size }} role="img" aria-label={label}>
+    <span className={`ap-sent relative block ${plane ? "" : "ap-sent-calm"}`} style={{ width: size, height: size, ["--sent-glow" as string]: `color-mix(in srgb, ${colors.ring} 60%, transparent)` }} role="img" aria-label={label}>
       <svg viewBox="0 0 132 132" className="size-full overflow-visible" aria-hidden="true">
         {/* ripples */}
         <circle className="ap-sent-ring" cx="66" cy="66" r="38" fill="none" stroke={colors.ring} strokeWidth="2" />
