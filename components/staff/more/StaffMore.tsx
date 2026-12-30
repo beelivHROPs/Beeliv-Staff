@@ -43,7 +43,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function MoreRow({ row }: { row: Row }) {
   return (
     <Link href={row.href} className="pt-more-row">
-      <span className="pt-more-tile" style={{ background: row.tile[0], color: row.tile[1] }}>{row.icon}</span>
+      <span className="pt-more-tile" style={{ background: row.tile[0], color: row.tile[1], ["--tf" as string]: row.tile[1] }}>{row.icon}</span>
       <span className="min-w-0 flex-1">
         {row.label}
         {row.line ? <span className="pt-more-line">{row.line}</span> : null}
