@@ -483,3 +483,14 @@ html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme
 html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm.pt-confirm.pt-confirm.pt-confirm .ap-input { background: rgba(255, 255, 255, 0.05) !important; border-color: rgba(255, 255, 255, 0.16) !important; color: #f4eef1 !important; }
 html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm.pt-confirm.pt-confirm.pt-confirm .ap-btn-o { color: #ddd2d8 !important; }
 html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm.pt-confirm.pt-confirm.pt-confirm label { color: #ddd2d8; }
+
+/* Main buttons in the confirm pop-up style (lead 2026-12-31, phone only): 52px pill, extra bold 16px, a tighter glow
+   in the app colour; the second button in a form is plain text. Colours are unchanged; desktop is untouched. */
+@media (max-width: 767px) {
+  .pt :is(.pt-form, .sc-panel) :is(.ap-btn-p, .ap-btn-s),
+  .pt :is(button, a)[class*="rounded-full"]:is([class*="h-12 "], [class*="h-[50px]"], [class*="h-[48px]"], [class*="h-[52px]"]):is([class*="bg-(--ap-violet)"], [class*="bg-[#"]):not([class*="bg-white"]) {
+    height: 52px; min-height: 52px; border-radius: 26px; font-size: 16px; font-weight: 800;
+    box-shadow: 0 12px 24px -12px var(--pt-plum, #35044a);
+  }
+  .pt .pt-form .ap-btn-o { background: transparent; border-color: transparent; box-shadow: none; }
+}
